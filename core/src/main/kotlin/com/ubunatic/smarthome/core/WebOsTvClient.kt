@@ -20,6 +20,7 @@ class WebOsTvClient(
     private val keyStore: ClientKeyStore,
     private val socketFactory: TvSocketFactory = OkHttpTvSocketFactory,
     private val port: Int = SsapProtocol.DEFAULT_PORT,
+    private val securePort: Int = SsapProtocol.SECURE_PORT,
 ) {
     private var requestCounter = 0
     private fun nextId(prefix: String) = "${prefix}_${requestCounter++}"
@@ -37,7 +38,7 @@ class WebOsTvClient(
                 socket.close()
             },
             onError = { result.completeExceptionally(it) },
-            onClosed = { _, reason ->
+            onDisconnected = { _, reason ->
                 if (!result.isDone) {
                     result.completeExceptionally(WebOsTvException("connection closed before pairing completed: $reason"))
                 }
@@ -61,7 +62,7 @@ class WebOsTvClient(
                 }
             },
             onError = { result.completeExceptionally(it) },
-            onClosed = { _, reason ->
+            onDisconnected = { _, reason ->
                 if (!result.isDone) {
                     result.completeExceptionally(WebOsTvException("connection closed before turnOff completed: $reason"))
                 }
@@ -71,22 +72,55 @@ class WebOsTvClient(
     }
 
     /**
-     * Opens one socket, sends `register` (with the stored key if any), and dispatches
+     * Opens a socket, sends `register` (with the stored key if any), and dispatches
      * subsequent messages to the given callbacks. Shared by [pair] and [turnOff] so both
      * follow the same register → (prompt approval) → registered flow.
+     *
+     * Tries the plaintext port first (`ws://host:3000/`) and, only on a connection-level
+     * failure that happens before the socket ever opened (refused connection, TLS/handshake
+     * failure — NOT an SSAP-level rejection after a successful connection), falls back once
+     * to the TLS port (`wss://host:3001/`). Newer webOS firmware (webOS 22+) closes 3000
+     * entirely and only accepts 3001, so guessing a single port isn't robust — see ticket
+     * 002 §2 for the real-device finding that motivated this.
      */
     private fun openRegisteredSession(
         onRegistered: (TvSocket, String) -> Unit,
         onResponse: (TvSocket, JSONObject) -> Unit = { _, _ -> },
         onError: (Throwable) -> Unit,
-        onClosed: (Int, String) -> Unit,
+        onDisconnected: (Int, String) -> Unit,
     ) {
-        val socket = socketFactory.create(SsapProtocol.wsUri(host, port))
+        val candidateUris = listOf(
+            SsapProtocol.wsUri(host, port),
+            SsapProtocol.wssUri(host, securePort),
+        )
+        attemptSession(candidateUris, 0, onRegistered, onResponse, onError, onDisconnected)
+    }
+
+    private fun attemptSession(
+        candidateUris: List<String>,
+        attemptIndex: Int,
+        onRegistered: (TvSocket, String) -> Unit,
+        onResponse: (TvSocket, JSONObject) -> Unit,
+        onError: (Throwable) -> Unit,
+        onDisconnected: (Int, String) -> Unit,
+    ) {
+        val socket = socketFactory.create(candidateUris[attemptIndex])
         val storedKey = keyStore.loadKey(host)
+        var opened = false
         var registered = false
+        val hasFallback = attemptIndex + 1 < candidateUris.size
+
+        fun retryOrFail(finalCallback: () -> Unit) {
+            if (!opened && hasFallback) {
+                attemptSession(candidateUris, attemptIndex + 1, onRegistered, onResponse, onError, onDisconnected)
+            } else {
+                finalCallback()
+            }
+        }
 
         socket.connect(object : TvSocketListener {
             override fun onOpen() {
+                opened = true
                 socket.send(SsapProtocol.registerRequest(storedKey).toString())
             }
 
@@ -109,9 +143,11 @@ class WebOsTvClient(
                 }
             }
 
-            override fun onClosed(code: Int, reason: String) = onClosed(code, reason)
+            override fun onClosed(code: Int, reason: String) =
+                retryOrFail { onDisconnected(code, reason) }
 
-            override fun onFailure(error: Throwable) = onError(error)
+            override fun onFailure(error: Throwable) =
+                retryOrFail { onError(error) }
         })
     }
 }

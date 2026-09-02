@@ -147,4 +147,82 @@ class WebOsTvClientTest {
         assertTrue(ex.cause is WebOsTvException)
         assertNull(keyStore.loadKey(host))
     }
+
+    @Test
+    fun `falls back to the secure wss port when plaintext port 3000 refuses the connection`() {
+        // Newer webOS firmware closes plaintext port 3000 entirely and only accepts the
+        // TLS port 3001 — see ticket 002 §2. A connection-level failure on the first
+        // socket (closed before it ever opened) must trigger a retry against wss://:3001/,
+        // not a hard failure.
+        val keyStore = InMemoryClientKeyStore()
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.pair()
+        val firstSocket = factory.lastSocket
+        assertEquals("ws://$host:3000/", firstSocket.uri)
+
+        // Connection refused: closed without ever opening.
+        firstSocket.fireClosed(1006, "connection refused")
+
+        assertEquals(2, factory.created.size, "must retry against a second socket")
+        val secondSocket = factory.lastSocket
+        assertEquals("wss://$host:3001/", secondSocket.uri)
+        assertFalse(future.isDone, "must still be waiting on the fallback attempt")
+
+        secondSocket.fireOpen()
+        secondSocket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"abc123"}}""")
+
+        val key = future.get(1, TimeUnit.SECONDS)
+        assertEquals("abc123", key)
+        assertEquals("abc123", keyStore.loadKey(host))
+    }
+
+    @Test
+    fun `falls back to the secure wss port on a transport-level connect failure`() {
+        // Same fallback, but triggered via onFailure (e.g. a refused-connection exception)
+        // rather than onClosed, to cover both real-world failure shapes.
+        val keyStore = InMemoryClientKeyStore()
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.turnOff()
+        val firstSocket = factory.lastSocket
+        firstSocket.fireFailure(java.net.ConnectException("Connection refused"))
+
+        assertEquals(2, factory.created.size)
+        val secondSocket = factory.lastSocket
+        assertEquals("wss://$host:3001/", secondSocket.uri)
+
+        secondSocket.fireOpen()
+        secondSocket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"xyz789"}}""")
+        val turnOffRequest = JSONObject(secondSocket.sentMessages[1])
+        secondSocket.fireMessage(
+            """{"type":"response","id":"${turnOffRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+    }
+
+    @Test
+    fun `does not retry a connection failure that happens after the socket already opened`() {
+        // Only a failure to connect at all should trigger the port fallback. A failure
+        // after the socket opened (e.g. the TV drops mid-handshake) is a real error and
+        // must surface as one, not silently retry against the other port.
+        val keyStore = InMemoryClientKeyStore()
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.pair()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireClosed(1006, "connection reset")
+
+        assertEquals(1, factory.created.size, "must not retry once the socket had already opened")
+        org.junit.jupiter.api.assertThrows<java.util.concurrent.ExecutionException> {
+            future.get(1, TimeUnit.SECONDS)
+        }
+    }
 }
