@@ -133,7 +133,7 @@ func main() {
 
 	case "bonus":
 		fmt.Printf("Extending bonus time (+45m) for %s via FRITZ!Box TR-064...\n", *hostFlag)
-		cfg, err := fritzbox.LoadConfig("")
+		cfg, err := fritzbox.LoadConfig("", fritzbox.DefaultRole)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to load FRITZ!Box credentials: %v\n", err)
 			os.Exit(1)
@@ -156,7 +156,7 @@ func main() {
 
 	case "block":
 		fmt.Printf("Blocking internet access for %s via FRITZ!Box TR-064...\n", *hostFlag)
-		cfg, err := fritzbox.LoadConfig("")
+		cfg, err := fritzbox.LoadConfig("", fritzbox.DefaultRole)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to load FRITZ!Box credentials: %v\n", err)
 			os.Exit(1)
@@ -174,7 +174,7 @@ func main() {
 
 	case "unblock":
 		fmt.Printf("Unblocking internet access for %s via FRITZ!Box TR-064...\n", *hostFlag)
-		cfg, err := fritzbox.LoadConfig("")
+		cfg, err := fritzbox.LoadConfig("", fritzbox.DefaultRole)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to load FRITZ!Box credentials: %v\n", err)
 			os.Exit(1)

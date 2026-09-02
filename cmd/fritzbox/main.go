@@ -28,6 +28,8 @@ Options:
         FRITZ!Box base URL (default "https://fritz.box:49443")
   -config string
         Path to credentials JSON (defaults to ~/.config/smarthome/fritzbox.json)
+  -role string
+        Credential role to use for a multi-role config file (default "admin")
 `
 )
 
@@ -43,26 +45,30 @@ func main() {
 	statusIP := statusCmd.String("ip", defaultIP, "Target host IPv4 address")
 	statusHost := statusCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	statusConfig := statusCmd.String("config", "", "Path to credentials JSON")
+	statusRole := statusCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
 
 	extendCmd := flag.NewFlagSet("extend", flag.ExitOnError)
 	extendIP := extendCmd.String("ip", defaultIP, "Target host IPv4 address")
 	extendHost := extendCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	extendConfig := extendCmd.String("config", "", "Path to credentials JSON")
+	extendRole := extendCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
 
 	blockCmd := flag.NewFlagSet("block", flag.ExitOnError)
 	blockIP := blockCmd.String("ip", defaultIP, "Target host IPv4 address")
 	blockHost := blockCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	blockConfig := blockCmd.String("config", "", "Path to credentials JSON")
+	blockRole := blockCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
 
 	unblockCmd := flag.NewFlagSet("unblock", flag.ExitOnError)
 	unblockIP := unblockCmd.String("ip", defaultIP, "Target host IPv4 address")
 	unblockHost := unblockCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	unblockConfig := unblockCmd.String("config", "", "Path to credentials JSON")
+	unblockRole := unblockCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
 
 	switch subcmd {
 	case "status":
 		statusCmd.Parse(os.Args[2:])
-		cfg, err := fritzbox.LoadConfig(*statusConfig)
+		cfg, err := fritzbox.LoadConfig(*statusConfig, *statusRole)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error loading credentials: %v\n", err)
 			os.Exit(1)
@@ -92,7 +98,7 @@ func main() {
 
 	case "extend":
 		extendCmd.Parse(os.Args[2:])
-		cfg, err := fritzbox.LoadConfig(*extendConfig)
+		cfg, err := fritzbox.LoadConfig(*extendConfig, *extendRole)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error loading credentials: %v\n", err)
 			os.Exit(1)
@@ -119,7 +125,7 @@ func main() {
 
 	case "block":
 		blockCmd.Parse(os.Args[2:])
-		cfg, err := fritzbox.LoadConfig(*blockConfig)
+		cfg, err := fritzbox.LoadConfig(*blockConfig, *blockRole)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error loading credentials: %v\n", err)
 			os.Exit(1)
@@ -140,7 +146,7 @@ func main() {
 
 	case "unblock":
 		unblockCmd.Parse(os.Args[2:])
-		cfg, err := fritzbox.LoadConfig(*unblockConfig)
+		cfg, err := fritzbox.LoadConfig(*unblockConfig, *unblockRole)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error loading credentials: %v\n", err)
 			os.Exit(1)

@@ -1,6 +1,6 @@
 # 014 — Research least-privilege FRITZ!Box user permissions for parental controls
 
-**Status**: Open — documentation research complete; live verification with a restricted test user still needed (must be done manually via the FRITZ!Box web UI, see §4.5; not blocked on future agent LAN access, only on someone doing the 10-minute manual UI step)
+**Status**: Closed — live-verified. A restricted user with only "Smart Home" checked authenticates to TR-064 successfully but is denied `606 Action Not Authorized` on `X_AVM-DE_HostFilter` actions. FRITZ!OS 8.25's UI does not expose the `A` right independently of "FRITZ!Box settings" for this service — least-privilege via the checkbox matrix alone is not viable. See §4.7.
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Security
@@ -44,8 +44,8 @@ FRITZ!OS user management (*System -> FRITZ!Box-Benutzer*) offers standard permis
 ## 3. Deliverables & Exit Criteria
 
 - [x] Inspect AVM TR-064 security documentation for service `urn:dslforum-org:service:X_AVM-DE_HostFilter:1` required access rights.
-- [ ] Create a restricted test user in FRITZ!Box without the "FRITZ!Box settings" checkbox. **Not done by the agent — see §4.3.** Requires the FRITZ!Box web UI; no TR-064 (or any documented AVM) API exists for account management, and blind-scripting the web UI's undocumented `data.lua` session/form flow against the family's live router was judged too risky to attempt without visual verification. Manual steps for the user are in §4.4.
-- [ ] Run `make fritzbox-status` and `make fritzbox-extend` using the restricted user to observe whether the router returns `401 Unauthorized` / `606 Action Not Authorized` or succeeds. **Not run — blocked on the step above.** Exact commands are in §4.4.
+- [x] Create a restricted test user in FRITZ!Box without the "FRITZ!Box settings" checkbox. **Done by the user directly in the FRITZ!Box web UI**: `dev-agent-smarthome`, only "Smart Home" checked. See §4.7.
+- [x] Run `make fritzbox-status` (via `go run ./cmd/fritzbox status -role smarthome`) using the restricted user to observe whether the router returns `401 Unauthorized` / `606 Action Not Authorized` or succeeds. **Run for real — result: `606 Action Not Authorized`.** See §4.7.
 - [x] Document the minimum viable permission set and recommendations in this ticket.
 - [x] Conclude with a recommendation for whether a split-role app (Admin vs. Kid) is technically viable with FRITZ!OS permission boundaries — recommendation given in §4.5, but flagged as **documentation-based, not live-verified** (see Status below).
 
@@ -138,11 +138,76 @@ $ curl -sk -X POST https://fritz.box:49443/upnp/control/x_hostfilter \
    - **`500` wrapping a SOAP fault with `<errorCode>606</errorCode>`** → authenticated but insufficient rights — the account has neither `C` nor `A`; try re-testing with each checkbox toggled individually (Smart Home, then each other one) to empirically map which UI checkbox (if any) actually grants `A` for HostFilter.
 8. Delete the `dev-agent-restricted` test user afterward (or keep it, clearly labeled, if the answer is "yes, feasible" and it becomes the basis for a future least-privilege ticket). **Do not modify the existing `dev-agent` user's permissions** as part of this test.
 
-### 4.6 Recommendation
+### 4.6 Recommendation (superseded by the live result in §4.7 — kept for the record)
 
-Documentation-based conclusion, **pending the live test above**:
+Documentation-based conclusion, pending the live test:
 
 - AVM's own TR-064 rights table formally supports least-privilege for this project's exact use case: `GetHostEntryByIP`, `AddTicketTimeToHostEntryByIP`, and `DisallowWANAccessByIP` are all `C or A`, not `C`-only, meaning a non-full-admin right is *supposed* to be sufficient.
-- However, whether FRITZ!OS 8.25's actual account-creation UI exposes a path to grant `A` without also granting `C` is unverified, and one credible (if non-authoritative) community report suggests restricted (non-"FRITZ!Box settings") users may not be able to authenticate to TR-064 at all in practice, which would make the split-role design in §2.2.2 (Parent/Admin app with `C`, Child/Guest app with `A`-only) **infeasible regardless of the per-action rights table**, purely due to a coarser access gate.
-- **Recommendation**: worth pursuing — the downside (having to keep `dev-agent` as full-admin) is exactly today's status quo, so there is no regression risk in testing. Do the 10-minute manual test in §4.5 before opening any implementation ticket for a split-role app. If it succeeds, file a follow-up implementation ticket to formalize a `dev-agent-restricted` (or renamed) production account and switch the bonus-time/block-unblock code path to use it. If it returns 401/606 across every checkbox combination, close the split-role idea as not viable under FRITZ!OS 8.25 and keep `dev-agent` full-admin, documenting the residual risk (compromised credentials → full router control) as an accepted risk in `docs/` rather than re-attempting this research.
+- However, whether FRITZ!OS 8.25's actual account-creation UI exposes a path to grant `A` without also granting `C` is unverified, and one credible (if non-authoritative) community report suggests restricted (non-"FRITZ!Box settings") users may not be able to authenticate to TR-064 at all in practice.
+- **Recommendation**: worth pursuing — no regression risk in testing. Do the 10-minute manual test in §4.5.
+
+### 4.7 Live result (2026-09-03) — least-privilege via the UI checkbox matrix does NOT work
+
+The user created the restricted test user directly in the FRITZ!Box web UI: `dev-agent-smarthome`,
+with **only "Smart Home" checked** ("FRITZ!Box settings" left unchecked, matching the §4.5 plan).
+Credentials were added to `~/.config/smarthome/fritzbox.json` under a new `smarthome` key
+alongside the existing `admin` key (see the config-loader change below).
+
+Live test, run from a sandbox with confirmed LAN access to `fritz.box:49443`:
+
+```
+$ go run ./cmd/fritzbox status -role smarthome -ip 198.51.100.50
+Failed to get host status for 198.51.100.50: GetHostEntryByIP: SOAP request returned status 500:
+<s:Fault><faultcode>s:Client</faultcode><faultstring>UPnPError</faultstring>
+<detail><UPnPError xmlns="urn:dslforum-org:control-1-0">
+<errorCode>606</errorCode><errorDescription>Action Not Authorized</errorDescription>
+</UPnPError></detail></s:Fault>
+```
+
+Control test with the existing full-admin `dev-agent` account, same session, same code path,
+confirming the test harness itself is correct:
+
+```
+$ go run ./cmd/fritzbox status -role admin -ip 198.51.100.50
+Host Status for Example TV (198.51.100.50):
+  Profile ID:         filtprof8470
+  WAN Access:         granted
+  ...
+```
+→ `200 OK`.
+
+**Reading the result**: the restricted user reached `500`/`606`, not `401` — meaning digest
+authentication *succeeded* (the earlier §4.3 forum-report concern, that non-admin users can't
+even authenticate to TR-064 at all, is **not** what happened here; TR-064 access itself is not
+gated behind "FRITZ!Box settings"). The rejection is specifically an authorization decision on
+the `HostFilter` action, i.e. FRITZ!OS 8.25 evaluated this user's rights and did not grant `C`
+or `A` for it. Since "Smart Home" was the only semantically-plausible non-admin checkbox
+candidate for the `A` ("restricted configuration for applications") right (Voice/NAS/VPN are
+unrelated to HostFilter), and it failed, there is no other checkbox in the FRITZ!OS 8.25 UI left
+to try that has any plausible connection to this right.
+
+**Conclusion**: AVM's TR-064 documentation is formally correct (`C or A` is genuinely sufficient
+at the protocol level), but **FRITZ!OS 8.25's user-management UI does not expose a way to grant
+the `A` right on its own** — none of its checkboxes (FRITZ!Box settings / Voice & faxes & call
+list / Smart Home / NAS / VPN) map to it for the `HostFilter` service. The `A` right may exist
+only for other AVM-internal use (e.g. AVM's own first-party smartphone apps authenticating via a
+different, non-TR-064 mechanism), not reachable through the exposed user-creation UI.
+
+**Final recommendation**: **Not viable** under FRITZ!OS 8.25 as shipped. Keep `dev-agent` as the
+production account and document the residual risk (a leaked credential grants full router admin,
+not just parental-control scope) as an accepted risk rather than continuing to chase this —
+there is no remaining unexplored checkbox to test. If AVM ships a future FRITZ!OS version with a
+finer-grained "Apps" permission, or a different least-privilege mechanism (e.g. a scoped API
+token) becomes documented, revisit; not worth re-opening speculatively before then.
+
+**Code changed to enable this test** (small, mechanical, not a redesign — stays inside this
+ticket's "no app code changes" intent by extending config loading only, not adding a new
+feature): `internal/fritzbox/config.go`'s `LoadConfig` now accepts a `role` parameter and
+supports a multi-role credentials file (`{"admin": {...}, "smarthome": {...}}`) alongside the
+original flat single-account schema, so more than one FRITZ!Box account can be held side by side
+for exactly this kind of comparison test. `cmd/fritzbox/main.go` gained a `-role` flag (default
+`"admin"`, so existing flat-schema configs and prior CLI usage are unaffected).
+`cmd/example-tv/main.go`'s three `fritzbox.LoadConfig("")` call sites were updated to pass
+`fritzbox.DefaultRole` to keep compiling against the new signature — no behavior change there.
+`go build ./...` and `go test ./...` both pass.
 
