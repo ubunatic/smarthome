@@ -1,0 +1,75 @@
+package com.ubunatic.smarthome.core
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * LG webOS SSAP (Simple Service Access Protocol) message framing.
+ *
+ * Reverse-engineered from publicly documented webOS remote-control clients
+ * (e.g. the long-standing `hobbyquaker/lgtv2` / `WebOS-Remote` community clients);
+ * NOT confirmed against a real Example TV in this environment — see ticket 002 §2
+ * for why the live canary probe could not run here. Treat exact field names/values as
+ * "best documented understanding," swappable/testable so a real on-device run can
+ * confirm or correct them later.
+ */
+object SsapProtocol {
+
+    const val DEFAULT_PORT = 3000
+    const val SECURE_PORT = 3001
+
+    fun wsUri(host: String, port: Int = DEFAULT_PORT): String = "ws://$host:$port/"
+    fun wssUri(host: String, port: Int = SECURE_PORT): String = "wss://$host:$port/"
+
+    /** The permission manifest requested at pairing time — scoped to power control only. */
+    private val PERMISSIONS = JSONArray(
+        listOf(
+            "CONTROL_POWER",
+            "CONTROL_TV_STANBY",
+            "CONTROL_TV_SCREEN",
+            "READ_POWER_STATE",
+            "TEST_SECURE",
+        )
+    )
+
+    private fun manifest(): JSONObject = JSONObject()
+        .put("manifestVersion", 1)
+        .put("appVersion", "1.0")
+        .put(
+            "signed",
+            JSONObject()
+                .put("created", "20140509")
+                .put("appId", "com.ubunatic.smarthome")
+                .put("vendorId", "com.ubunatic")
+                .put("localizedAppNames", JSONObject().put("", "smarthome"))
+                .put("localizedVendorNames", JSONObject().put("", "ubunatic"))
+                .put("permissions", PERMISSIONS)
+                .put("serial", "smarthome-core")
+        )
+        .put("permissions", PERMISSIONS)
+
+    /**
+     * Builds the initial `register` request. When [clientKey] is non-null (a previously
+     * paired TV), the TV should accept the connection silently; when null, the TV shows
+     * an on-screen pairing prompt and the response arrives only after the user approves it.
+     */
+    fun registerRequest(clientKey: String?): JSONObject {
+        val payload = manifest().put("forcePairing", false).put("pairingType", "PROMPT")
+        if (clientKey != null) {
+            payload.put("client-key", clientKey)
+        }
+        return JSONObject()
+            .put("type", "register")
+            .put("id", "register_0")
+            .put("payload", payload)
+    }
+
+    /** Builds a `request` message for the given SSAP [uri], e.g. `ssap://system/turnOff`. */
+    fun request(id: String, uri: String): JSONObject =
+        JSONObject()
+            .put("type", "request")
+            .put("id", id)
+            .put("uri", uri)
+
+    const val URI_TURN_OFF = "ssap://system/turnOff"
+}
