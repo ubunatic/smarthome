@@ -12,5 +12,4 @@
 | 008 | [008-add-tagesschau-and-ard-launcher-buttons.md](008-add-tagesschau-and-ard-launcher-buttons.md) | Add Tagesschau and ARD launcher buttons to Android app and Go CLI | Closed |
 | 009 | [009-phase-2-fritzbox-kindersicherung-bonus-time.md](009-phase-2-fritzbox-kindersicherung-bonus-time.md) | Phase 2: FRITZ!Box Kindersicherung bonus-time booking client & UI | In Progress |
 | 010 | [010-fix-tagesschau-launcher-404.md](010-fix-tagesschau-launcher-404.md) | Fix Tagesschau launcher button (returns 404 in ARD app) | Open |
-| 011 | [011-go-client-cli-for-fritz-box-bonus-time-45m-via-tr-064.md](011-go-client-cli-for-fritz-box-bonus-time-45m-via-tr-064.md) | Go client & CLI for FRITZ!Box bonus time (+45m) via TR-064 | Draft |
-| 011 | [011-go-fritzbox-tr064-bonus-time-client.md](011-go-fritzbox-tr064-bonus-time-client.md) | Go client & CLI for FRITZ!Box bonus time (+45m) via TR-064 | In Progress |
+| 011 | [011-go-fritzbox-tr064-bonus-time-client.md](011-go-fritzbox-tr064-bonus-time-client.md) | Go client & CLI for FRITZ!Box bonus time (+45m) via TR-064 | Closed |
