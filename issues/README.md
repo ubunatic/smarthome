@@ -15,3 +15,5 @@
 | 011 | [011-go-fritzbox-tr064-bonus-time-client.md](011-go-fritzbox-tr064-bonus-time-client.md) | Go client & CLI for FRITZ!Box bonus time (+45m) via TR-064 | Closed |
 | 012 | [012-add-refresh-button-and-periodic-refresh-for-fritzbox-budget.md](012-add-refresh-button-and-periodic-refresh-for-fritzbox-budget.md) | Add manual refresh button and periodic auto-refresh for FRITZ!Box budget | Closed |
 | 013 | [013-add-block-and-unblock-internet-access-controls.md](013-add-block-and-unblock-internet-access-controls.md) | Add block and unblock internet access controls via TR-064 | Closed |
+| 014 | [014-research-least-privilege-fritz-box-user-permissions-for-parental-controls.md](014-research-least-privilege-fritz-box-user-permissions-for-parental-controls.md) | Research least-privilege FRITZ!Box user permissions for parental controls | Draft |
+| 014 | [014-research-least-privilege-fritzbox-user-permissions.md](014-research-least-privilege-fritzbox-user-permissions.md) | Research least-privilege FRITZ!Box user permissions for parental controls | Open |
