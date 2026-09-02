@@ -6,3 +6,4 @@
 | 002 | [002-phase-1-turn-off-example-tv-lg-webos-tv.md](002-phase-1-turn-off-example-tv-lg-webos-tv.md) | Phase 1: turn off Example TV (LG webOS TV) | Open — paused for today. Two real bugs found and fixed on-device (crash, then |
 | 003 | [003-standalone-host-side-cli-to-turn-off-example-tv.md](003-standalone-host-side-cli-to-turn-off-example-tv.md) | Standalone host-side CLI to turn off Example TV (Go) | Closed |
 | 004 | [004-add-play-pause-button-to-pause-device-playback.md](004-add-play-pause-button-to-pause-device-playback.md) | Add play/pause button to pause device playback | Open |
+| 005 | [005-add-explicit-connection-and-handshake-timeouts-to-okhttptvsocket.md](005-add-explicit-connection-and-handshake-timeouts-to-okhttptvsocket.md) | Add explicit connection and handshake timeouts to OkHttpTvSocket | Open |
