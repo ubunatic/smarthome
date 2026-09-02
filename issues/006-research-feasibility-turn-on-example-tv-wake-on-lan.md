@@ -1,6 +1,6 @@
 # 006 — Research feasibility of turning on Example TV (Wake-on-LAN / WoL)
 
-**Status**: Open
+**Status**: In Progress
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Architecture
