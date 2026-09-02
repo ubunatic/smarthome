@@ -49,9 +49,9 @@ We want a one-tap action in the smarthome app (and Go CLI) to:
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Canary-probe FRITZ!Box web session API from host (`login_sid.lua` challenge-response) to confirm auth handshake and `data.lua` payload format on FRITZ!OS 8.25.
-- [ ] Implement Go client in `internal/fritzbox` and CLI command to test querying and booking bonus time.
-- [ ] Implement `FritzBoxClient` in Kotlin `core/` with headless unit tests (mocked HTTP server).
-- [ ] Implement `EncryptedFritzCredentialsStore` on Android.
-- [ ] Add Bonus Time Card / Dialog to Android dashboard (`MainActivity` / bottom sheet).
+- [x] Canary-probe FRITZ!Box web session API from host (`login_sid.lua` challenge-response) to confirm auth handshake and `data.lua` payload format on FRITZ!OS 8.25 (superseded by official TR-064 finding).
+- [x] Implement Go client in `internal/fritzbox` and CLI command to test querying and booking bonus time.
+- [x] Implement `FritzBoxClient` in Kotlin `core/` with headless unit tests (mocked HTTP server).
+- [x] Implement `EncryptedFritzCredentialsStore` on Android.
+- [x] Add Bonus Time Card / Dialog to Android dashboard (`MainActivity` / bottom sheet).
 - [ ] Verify live bonus-time booking reflects in FRITZ!Box's Kindersicherung web UI.
