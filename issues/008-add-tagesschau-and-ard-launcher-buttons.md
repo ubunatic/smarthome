@@ -1,6 +1,6 @@
 # 008 — Add Tagesschau and ARD launcher buttons to Android app and Go CLI
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
@@ -34,9 +34,9 @@ Following the research in issue 007, Example TV has both `tagesschau` (dedicated
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Implement `LaunchApp(ctx, appId)` in Go `internal/webos/client.go` with unit tests.
-- [ ] Add CLI commands in `cmd/example-tv/main.go` and Makefile shortcuts.
-- [ ] Implement `launchApp(appId)` in Kotlin `core/` (`WebOsTvClient.kt`) with unit tests.
-- [ ] Add Tagesschau and ARD buttons to `activity_main.xml` and wire in `MainActivity.kt`.
-- [ ] Build and verify tests (`make test`).
-- [ ] Deploy APK via `make install`. User tests buttons directly on phone.
+- [x] Implement `LaunchApp(ctx, appId)` in Go `internal/webos/client.go` with unit tests.
+- [x] Add CLI commands in `cmd/example-tv/main.go` and Makefile shortcuts.
+- [x] Implement `launchApp(appId)` in Kotlin `core/` (`WebOsTvClient.kt`) with unit tests.
+- [x] Add Tagesschau and ARD buttons to `activity_main.xml` and wire in `MainActivity.kt`.
+- [x] Build and verify tests (`make test`).
+- [x] Deploy APK via `make install`. User tests buttons directly on phone.
