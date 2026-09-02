@@ -7,3 +7,5 @@
 | 003 | [003-standalone-host-side-cli-to-turn-off-example-tv.md](003-standalone-host-side-cli-to-turn-off-example-tv.md) | Standalone host-side CLI to turn off Example TV (Go) | Closed |
 | 004 | [004-add-play-pause-button-to-pause-device-playback.md](004-add-play-pause-button-to-pause-device-playback.md) | Add play/pause button to pause device playback | In Progress |
 | 005 | [005-add-explicit-connection-and-handshake-timeouts-to-okhttptvsocket.md](005-add-explicit-connection-and-handshake-timeouts-to-okhttptvsocket.md) | Add explicit connection and handshake timeouts to OkHttpTvSocket | Open |
+| 006 | [006-research-feasibility-of-turning-on-example-tv-wake-on-lan-wol.md](006-research-feasibility-of-turning-on-example-tv-wake-on-lan-wol.md) | Research feasibility of turning on Example TV (Wake-on-LAN / WoL) | Draft |
+| 006 | [006-research-feasibility-turn-on-example-tv-wake-on-lan.md](006-research-feasibility-turn-on-example-tv-wake-on-lan.md) | Research feasibility of turning on Example TV (Wake-on-LAN / WoL) | Open |
