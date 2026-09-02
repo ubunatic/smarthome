@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -21,6 +22,9 @@ Commands:
   pair    Pair with Example TV and save the client-key
   play    Resume/play media playback
   pause   Pause media playback
+  apps    List installed applications / launch points
+  launch  Launch an application by ID (optional: JSON params)
+  open    Open a URL / target URI
 `
 )
 
@@ -95,6 +99,50 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println("Pause sent.")
+
+	case "apps":
+		fmt.Printf("Querying launch points from %s...\n", *hostFlag)
+		payload, err := client.ListLaunchPoints(ctx)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to list launch points: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(string(payload))
+
+	case "launch":
+		if len(args) < 2 {
+			fmt.Fprintf(os.Stderr, "Usage: example-tv launch <appId> [params-json]\n")
+			os.Exit(1)
+		}
+		appID := args[1]
+		var params map[string]any
+		if len(args) >= 3 {
+			if err := json.Unmarshal([]byte(args[2]), &params); err != nil {
+				fmt.Fprintf(os.Stderr, "Invalid params JSON: %v\n", err)
+				os.Exit(1)
+			}
+		}
+		fmt.Printf("Launching %s on %s...\n", appID, *hostFlag)
+		resp, err := client.LaunchApp(ctx, appID, params)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to launch app: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(string(resp))
+
+	case "open":
+		if len(args) < 2 {
+			fmt.Fprintf(os.Stderr, "Usage: example-tv open <target-uri>\n")
+			os.Exit(1)
+		}
+		target := args[1]
+		fmt.Printf("Opening target %s on %s...\n", target, *hostFlag)
+		resp, err := client.Open(ctx, target)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to open target: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(string(resp))
 
 	default:
 		fmt.Fprintf(os.Stderr, "Unknown command: %s\n\n", subcmd)

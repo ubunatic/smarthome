@@ -21,7 +21,7 @@ object SsapProtocol {
     fun wsUri(host: String, port: Int = DEFAULT_PORT): String = "ws://$host:$port/"
     fun wssUri(host: String, port: Int = SECURE_PORT): String = "wss://$host:$port/"
 
-    /** The permission manifest requested at pairing time — includes power and media playback. */
+    /** The permission manifest requested at pairing time — includes power, media playback, and app launching. */
     private val PERMISSIONS = JSONArray(
         listOf(
             "CONTROL_POWER",
@@ -30,6 +30,9 @@ object SsapProtocol {
             "READ_POWER_STATE",
             "TEST_SECURE",
             "CONTROL_INPUT_MEDIA_PLAYBACK",
+            "READ_INSTALLED_APPS",
+            "LAUNCH",
+            "LAUNCH_WEBAPP",
         )
     )
 

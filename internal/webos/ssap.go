@@ -27,7 +27,7 @@ const URIPlay = "ssap://media.controls/play"
 // URIPause is the SSAP request URI to pause media.
 const URIPause = "ssap://media.controls/pause"
 
-// permissions requested at pairing time — includes power and media playback controls.
+// permissions requested at pairing time — includes power, media playback, and app launching.
 var permissions = []string{
 	"CONTROL_POWER",
 	"CONTROL_TV_STANBY",
@@ -35,6 +35,9 @@ var permissions = []string{
 	"READ_POWER_STATE",
 	"TEST_SECURE",
 	"CONTROL_INPUT_MEDIA_PLAYBACK",
+	"READ_INSTALLED_APPS",
+	"LAUNCH",
+	"LAUNCH_WEBAPP",
 }
 
 func manifest() map[string]any {
@@ -82,11 +85,20 @@ func RegisterRequest(clientKey string) map[string]any {
 // Request builds a `request` message for the given SSAP uri, e.g.
 // "ssap://system/turnOff".
 func Request(id, uri string) map[string]any {
-	return map[string]any{
+	return RequestWithPayload(id, uri, nil)
+}
+
+// RequestWithPayload builds a `request` message with an optional payload dictionary.
+func RequestWithPayload(id, uri string, payload map[string]any) map[string]any {
+	msg := map[string]any{
 		"type": "request",
 		"id":   id,
 		"uri":  uri,
 	}
+	if payload != nil {
+		msg["payload"] = payload
+	}
+	return msg
 }
 
 // Marshal is a small helper to JSON-encode a message built above; it panics

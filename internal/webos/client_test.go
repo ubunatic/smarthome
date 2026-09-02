@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/ubunatic/smarthome/internal/webos"
@@ -235,6 +236,74 @@ func TestPauseSuccess(t *testing.T) {
 	}
 	if !fake.closed {
 		t.Errorf("expected conn to be closed after Pause")
+	}
+}
+
+func TestLaunchAppSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"launch_0","payload":{"returnValue":true,"sessionId":"abc"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	resp, err := client.LaunchApp(context.Background(), "ard.mediathek", map[string]any{"contentId": "123"})
+	if err != nil {
+		t.Fatalf("LaunchApp failed: %v", err)
+	}
+	if string(resp) != `{"returnValue":true,"sessionId":"abc"}` {
+		t.Errorf("unexpected resp: %s", string(resp))
+	}
+
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages, got %d", len(fake.written))
+	}
+
+	var launchMsg struct {
+		Type    string         `json:"type"`
+		ID      string         `json:"id"`
+		URI     string         `json:"uri"`
+		Payload map[string]any `json:"payload"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &launchMsg); err != nil {
+		t.Fatalf("failed to unmarshal launch msg: %v", err)
+	}
+	if launchMsg.URI != "ssap://system.launcher/launch" {
+		t.Errorf("expected launch URI, got %s", launchMsg.URI)
+	}
+	if launchMsg.Payload["id"] != "ard.mediathek" {
+		t.Errorf("expected app ID ard.mediathek, got %v", launchMsg.Payload["id"])
+	}
+}
+
+func TestListLaunchPointsSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"launchPoints_0","payload":{"launchPoints":[{"id":"ard.mediathek","title":"ARD Mediathek"}]}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	resp, err := client.ListLaunchPoints(context.Background())
+	if err != nil {
+		t.Fatalf("ListLaunchPoints failed: %v", err)
+	}
+	if !strings.Contains(string(resp), "ard.mediathek") {
+		t.Errorf("expected launch points to contain ard.mediathek, got: %s", string(resp))
 	}
 }
 

@@ -2,6 +2,7 @@ package webos
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 )
@@ -112,23 +113,28 @@ func (c *Client) Pair(ctx context.Context) (string, error) {
 }
 
 func (c *Client) sendRequest(ctx context.Context, requestID, uri string) error {
+	_, err := c.sendRequestWithPayload(ctx, requestID, uri, nil)
+	return err
+}
+
+func (c *Client) sendRequestWithPayload(ctx context.Context, requestID, uri string, payload map[string]any) (json.RawMessage, error) {
 	conn, err := c.connect(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer conn.Close()
 
 	if _, err := c.register(ctx, conn); err != nil {
-		return err
+		return nil, err
 	}
 
-	if err := conn.WriteText(ctx, Marshal(Request(requestID, uri))); err != nil {
-		return fmt.Errorf("sending %s request: %w", uri, err)
+	if err := conn.WriteText(ctx, Marshal(RequestWithPayload(requestID, uri, payload))); err != nil {
+		return nil, fmt.Errorf("sending %s request: %w", uri, err)
 	}
 	for {
 		text, err := conn.ReadText(ctx)
 		if err != nil {
-			return fmt.Errorf("waiting for %s response: %w", uri, err)
+			return nil, fmt.Errorf("waiting for %s response: %w", uri, err)
 		}
 		msg, err := ParseMessage(text)
 		if err != nil {
@@ -137,10 +143,12 @@ func (c *Client) sendRequest(ctx context.Context, requestID, uri string) error {
 		switch msg.Type {
 		case "response":
 			if msg.ID == requestID {
-				return nil
+				return msg.Payload, nil
 			}
 		case "error":
-			return fmt.Errorf("SSAP %s error: %s", uri, msg.Error)
+			if msg.ID == requestID || msg.ID == "" {
+				return nil, fmt.Errorf("SSAP %s error: %s", uri, msg.Error)
+			}
 		}
 	}
 }
@@ -170,6 +178,35 @@ func (c *Client) Play(ctx context.Context) error {
 // ssap://media.controls/pause, returning once the TV acknowledges the request.
 func (c *Client) Pause(ctx context.Context) error {
 	return c.sendRequest(ctx, "pause_0", URIPause)
+}
+
+// ListLaunchPoints retrieves the launch points (installed apps visible on the launcher).
+func (c *Client) ListLaunchPoints(ctx context.Context) (json.RawMessage, error) {
+	return c.sendRequestWithPayload(ctx, "launchPoints_0", "ssap://com.webos.applicationManager/listLaunchPoints", nil)
+}
+
+// ListApps retrieves the full list of installed apps.
+func (c *Client) ListApps(ctx context.Context) (json.RawMessage, error) {
+	return c.sendRequestWithPayload(ctx, "listApps_0", "ssap://com.webos.applicationManager/listApps", nil)
+}
+
+// LaunchApp launches an application by its ID, with optional params.
+func (c *Client) LaunchApp(ctx context.Context, appID string, params map[string]any) (json.RawMessage, error) {
+	payload := map[string]any{
+		"id": appID,
+	}
+	if len(params) > 0 {
+		payload["params"] = params
+	}
+	return c.sendRequestWithPayload(ctx, "launch_0", "ssap://system.launcher/launch", payload)
+}
+
+// Open launches the given URI target (e.g. web or content target).
+func (c *Client) Open(ctx context.Context, target string) (json.RawMessage, error) {
+	payload := map[string]any{
+		"target": target,
+	}
+	return c.sendRequestWithPayload(ctx, "open_0", "ssap://system.launcher/open", payload)
 }
 
 
