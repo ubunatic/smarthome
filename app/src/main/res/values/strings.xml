@@ -24,5 +24,11 @@
     <string name="bonus_time_failed">Failed to add bonus time. Check connection or credentials.</string>
     <string name="refresh_budget">Refresh</string>
     <string name="refreshing_budget">Refreshing…</string>
+    <string name="block_internet">Block Internet</string>
+    <string name="unblock_internet">Unblock Internet</string>
+    <string name="blocking_internet">Blocking internet…</string>
+    <string name="unblocking_internet">Unblocking internet…</string>
+    <string name="internet_blocked">Internet blocked!</string>
+    <string name="internet_unblocked">Internet unblocked!</string>
 </resources>
 

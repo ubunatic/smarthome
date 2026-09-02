@@ -1,6 +1,6 @@
 # 013 — Add block and unblock internet access controls via TR-064
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature
@@ -39,10 +39,10 @@ The official MyFRITZ!App provides a direct device toggle to block/unblock intern
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Implement `DisallowWANAccessByIP` in Go `internal/fritzbox/tr064.go` with unit tests.
-- [ ] Add CLI commands `block` and `unblock` in `cmd/fritzbox`.
-- [ ] Implement `disallowWANAccessByIP` in Kotlin `core/` with unit tests.
-- [ ] Add Block / Unblock controls in `activity_main.xml` and wire in `MainActivity.kt`.
-- [ ] Build and verify tests (`make test`).
-- [ ] Install updated APK on phone (`make install`).
-- [ ] User verifies button on device.
+- [x] Implement `DisallowWANAccessByIP` in Go `internal/fritzbox/tr064.go` with unit tests.
+- [x] Add CLI commands `block` and `unblock` in `cmd/fritzbox`.
+- [x] Implement `disallowWANAccessByIP` in Kotlin `core/` with unit tests.
+- [x] Add Block / Unblock controls in `activity_main.xml` and wire in `MainActivity.kt`.
+- [x] Build and verify tests (`make test`).
+- [x] Install updated APK on phone (`make install`).
+- [x] User verifies button on device.

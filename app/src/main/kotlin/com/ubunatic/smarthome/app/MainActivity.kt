@@ -51,6 +51,8 @@ class MainActivity : AppCompatActivity() {
         binding.tagesschauButton.setOnClickListener { onTagesschauClicked() }
         binding.ardButton.setOnClickListener { onArdClicked() }
         binding.addBonusTimeButton.setOnClickListener { onAddBonusTimeClicked() }
+        binding.blockInternetButton.setOnClickListener { onBlockInternetClicked() }
+        binding.unblockInternetButton.setOnClickListener { onUnblockInternetClicked() }
         binding.refreshBudgetButton.setOnClickListener { refreshFritzStatus(showFeedback = true) }
     }
 
@@ -146,6 +148,48 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun onBlockInternetClicked() {
+        setControlsEnabled(false)
+        binding.fritzActionStatusText.text = getString(R.string.blocking_internet)
+        android.util.Log.d("SmarthomeFritz", "onBlockInternetClicked calling disallowWANAccessByIP(true)")
+
+        fritzClient.disallowWANAccessByIP(EXAMPLE_TV_IP, disallow = true).whenComplete { _, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null) {
+                    android.util.Log.d("SmarthomeFritz", "disallowWANAccessByIP(true) success")
+                    binding.fritzActionStatusText.text = getString(R.string.internet_blocked)
+                    refreshFritzStatus(showFeedback = false)
+                } else {
+                    android.util.Log.e("SmarthomeFritz", "disallowWANAccessByIP(true) failed", error)
+                    val msg = error.message ?: "Unknown error"
+                    binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"
+                }
+            }
+        }
+    }
+
+    private fun onUnblockInternetClicked() {
+        setControlsEnabled(false)
+        binding.fritzActionStatusText.text = getString(R.string.unblocking_internet)
+        android.util.Log.d("SmarthomeFritz", "onUnblockInternetClicked calling disallowWANAccessByIP(false)")
+
+        fritzClient.disallowWANAccessByIP(EXAMPLE_TV_IP, disallow = false).whenComplete { _, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null) {
+                    android.util.Log.d("SmarthomeFritz", "disallowWANAccessByIP(false) success")
+                    binding.fritzActionStatusText.text = getString(R.string.internet_unblocked)
+                    refreshFritzStatus(showFeedback = false)
+                } else {
+                    android.util.Log.e("SmarthomeFritz", "disallowWANAccessByIP(false) failed", error)
+                    val msg = error.message ?: "Unknown error"
+                    binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"
+                }
+            }
+        }
+    }
+
     private fun setControlsEnabled(enabled: Boolean) {
         binding.turnOnButton.isEnabled = enabled
         binding.turnOffButton.isEnabled = enabled
@@ -154,6 +198,8 @@ class MainActivity : AppCompatActivity() {
         binding.tagesschauButton.isEnabled = enabled
         binding.ardButton.isEnabled = enabled
         binding.addBonusTimeButton.isEnabled = enabled
+        binding.blockInternetButton.isEnabled = enabled
+        binding.unblockInternetButton.isEnabled = enabled
     }
 
     private fun onTagesschauClicked() {

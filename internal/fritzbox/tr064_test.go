@@ -143,3 +143,100 @@ func TestTR064_AddTicketTimeToHostEntryByIP(t *testing.T) {
 		t.Errorf("Expected TicketValid 45, got %d", res.TicketValid)
 	}
 }
+
+func TestTR064_DisallowWANAccessByIP(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		if auth == "" {
+			w.Header().Set("WWW-Authenticate", `Digest realm="HTTPS Access",nonce="NONCE789",algorithm=MD5,qop="auth"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+
+		soapAction := r.Header.Get("SoapAction")
+		if soapAction != `"urn:dslforum-org:service:X_AVM-DE_HostFilter:1#DisallowWANAccessByIP"` {
+			t.Errorf("Unexpected SoapAction: %s", soapAction)
+		}
+
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatalf("reading body: %v", err)
+		}
+		if !strings.Contains(string(body), "<NewIPv4Address>198.51.100.50</NewIPv4Address>") {
+			t.Errorf("Expected IP in body, got: %s", string(body))
+		}
+		if !strings.Contains(string(body), "<NewDisallow>1</NewDisallow>") {
+			t.Errorf("Expected NewDisallow 1 in body, got: %s", string(body))
+		}
+
+		respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:DisallowWANAccessByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+</u:DisallowWANAccessByIPResponse>
+</s:Body>
+</s:Envelope>`
+		w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, respXML)
+	}))
+	defer ts.Close()
+
+	client := fritzbox.NewTR064Client(ts.URL, "admin", "secret")
+	err := client.DisallowWANAccessByIP(context.Background(), "198.51.100.50", true)
+	if err != nil {
+		t.Fatalf("DisallowWANAccessByIP failed: %v", err)
+	}
+}
+
+func TestTR064_GetWANAccessByIP(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		if auth == "" {
+			w.Header().Set("WWW-Authenticate", `Digest realm="HTTPS Access",nonce="NONCE789",algorithm=MD5,qop="auth"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+
+		soapAction := r.Header.Get("SoapAction")
+		if soapAction != `"urn:dslforum-org:service:X_AVM-DE_HostFilter:1#GetWANAccessByIP"` {
+			t.Errorf("Unexpected SoapAction: %s", soapAction)
+		}
+
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatalf("reading body: %v", err)
+		}
+		if !strings.Contains(string(body), "<NewIPv4Address>198.51.100.50</NewIPv4Address>") {
+			t.Errorf("Expected IP in body, got: %s", string(body))
+		}
+
+		respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:GetWANAccessByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+<NewDisallow>1</NewDisallow>
+<NewWANAccess>denied</NewWANAccess>
+</u:GetWANAccessByIPResponse>
+</s:Body>
+</s:Envelope>`
+		w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, respXML)
+	}))
+	defer ts.Close()
+
+	client := fritzbox.NewTR064Client(ts.URL, "admin", "secret")
+	disallowed, wanAccess, err := client.GetWANAccessByIP(context.Background(), "198.51.100.50")
+	if err != nil {
+		t.Fatalf("GetWANAccessByIP failed: %v", err)
+	}
+
+	if !disallowed {
+		t.Errorf("Expected disallowed true, got false")
+	}
+	if wanAccess != "denied" {
+		t.Errorf("Expected WANAccess 'denied', got %q", wanAccess)
+	}
+}
+

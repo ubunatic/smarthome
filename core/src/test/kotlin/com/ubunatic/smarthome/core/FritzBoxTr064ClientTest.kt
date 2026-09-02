@@ -175,4 +175,107 @@ class FritzBoxTr064ClientTest {
         assertTrue(header.contains("""uri="/dir/index.html""""))
         assertTrue(header.contains("""response="1949323746fe6a43ef61f9606e7febea""""))
     }
+
+    @Test
+    fun `disallowWANAccessByIP sends DisallowWANAccessByIP action`() {
+        var recordedBody = ""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="NONCE789",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                assertEquals(
+                    "\"urn:dslforum-org:service:X_AVM-DE_HostFilter:1#DisallowWANAccessByIP\"",
+                    request.getHeader("SoapAction")
+                )
+                recordedBody = request.body.readUtf8()
+
+                val respXml = """
+                    <?xml version="1.0"?>
+                    <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                    <s:Body>
+                    <u:DisallowWANAccessByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+                    </u:DisallowWANAccessByIPResponse>
+                    </s:Body>
+                    </s:Envelope>
+                """.trimIndent()
+
+                return MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "text/xml; charset=utf-8")
+                    .setBody(respXml)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "admin",
+            password = "secret",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        client.disallowWANAccessByIP("198.51.100.50", true).get(5, TimeUnit.SECONDS)
+        assertTrue(recordedBody.contains("<NewIPv4Address>198.51.100.50</NewIPv4Address>"))
+        assertTrue(recordedBody.contains("<NewDisallow>1</NewDisallow>"))
+    }
+
+    @Test
+    fun `getWANAccessByIP sends GetWANAccessByIP action and parses result`() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="NONCE789",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                assertEquals(
+                    "\"urn:dslforum-org:service:X_AVM-DE_HostFilter:1#GetWANAccessByIP\"",
+                    request.getHeader("SoapAction")
+                )
+
+                val respXml = """
+                    <?xml version="1.0"?>
+                    <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                    <s:Body>
+                    <u:GetWANAccessByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+                    <NewDisallow>1</NewDisallow>
+                    <NewWANAccess>denied</NewWANAccess>
+                    </u:GetWANAccessByIPResponse>
+                    </s:Body>
+                    </s:Envelope>
+                """.trimIndent()
+
+                return MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "text/xml; charset=utf-8")
+                    .setBody(respXml)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "admin",
+            password = "secret",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        val (disallowed, wanAccess) = client.getWANAccessByIP("198.51.100.50").get(5, TimeUnit.SECONDS)
+        assertTrue(disallowed)
+        assertEquals("denied", wanAccess)
+    }
 }
+

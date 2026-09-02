@@ -14,5 +14,4 @@
 | 010 | [010-fix-tagesschau-launcher-404.md](010-fix-tagesschau-launcher-404.md) | Fix Tagesschau launcher button (returns 404 in ARD app) | Open |
 | 011 | [011-go-fritzbox-tr064-bonus-time-client.md](011-go-fritzbox-tr064-bonus-time-client.md) | Go client & CLI for FRITZ!Box bonus time (+45m) via TR-064 | Closed |
 | 012 | [012-add-refresh-button-and-periodic-refresh-for-fritzbox-budget.md](012-add-refresh-button-and-periodic-refresh-for-fritzbox-budget.md) | Add manual refresh button and periodic auto-refresh for FRITZ!Box budget | Closed |
-| 013 | [013-add-block-and-unblock-internet-access-controls-via-tr-064.md](013-add-block-and-unblock-internet-access-controls-via-tr-064.md) | Add block and unblock internet access controls via TR-064 | Draft |
-| 013 | [013-add-block-and-unblock-internet-access-controls.md](013-add-block-and-unblock-internet-access-controls.md) | Add block and unblock internet access controls via TR-064 | In Progress |
+| 013 | [013-add-block-and-unblock-internet-access-controls.md](013-add-block-and-unblock-internet-access-controls.md) | Add block and unblock internet access controls via TR-064 | Closed |

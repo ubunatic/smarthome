@@ -27,6 +27,8 @@ Commands:
   tagesschau  Launch Tagesschau app
   ard         Launch ARD Mediathek app
   bonus       Add 45-minute bonus time (+45m) via FRITZ!Box TR-064
+  block       Block internet access via FRITZ!Box TR-064
+  unblock     Unblock internet access via FRITZ!Box TR-064
   launch      Launch an application by ID (optional: JSON params)
   open        Open a URL / target URI
 `
@@ -151,6 +153,42 @@ func main() {
 		fmt.Printf("  Time Max:           %d min\n", res.TimeMax)
 		fmt.Printf("  Ticket Valid:       %d min\n", res.TicketValid)
 		fmt.Printf("  Tickets In Advance: %d\n", res.TicketsInAdvance)
+
+	case "block":
+		fmt.Printf("Blocking internet access for %s via FRITZ!Box TR-064...\n", *hostFlag)
+		cfg, err := fritzbox.LoadConfig("")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to load FRITZ!Box credentials: %v\n", err)
+			os.Exit(1)
+		}
+		host := fritzbox.DefaultBaseURL
+		if cfg.Host != "" {
+			host = cfg.Host
+		}
+		fbClient := fritzbox.NewTR064Client(host, cfg.User, cfg.Pass)
+		if err := fbClient.DisallowWANAccessByIP(ctx, *hostFlag, true); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to block internet: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Internet access blocked for %s.\n", *hostFlag)
+
+	case "unblock":
+		fmt.Printf("Unblocking internet access for %s via FRITZ!Box TR-064...\n", *hostFlag)
+		cfg, err := fritzbox.LoadConfig("")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to load FRITZ!Box credentials: %v\n", err)
+			os.Exit(1)
+		}
+		host := fritzbox.DefaultBaseURL
+		if cfg.Host != "" {
+			host = cfg.Host
+		}
+		fbClient := fritzbox.NewTR064Client(host, cfg.User, cfg.Pass)
+		if err := fbClient.DisallowWANAccessByIP(ctx, *hostFlag, false); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to unblock internet: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Internet access unblocked for %s.\n", *hostFlag)
 
 	case "launch":
 		if len(args) < 2 {

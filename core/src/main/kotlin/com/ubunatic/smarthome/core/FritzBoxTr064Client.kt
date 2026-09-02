@@ -79,6 +79,32 @@ class FritzBoxTr064Client(
         }
     }
 
+    /**
+     * Blocks ([disallow] = true) or unblocks ([disallow] = false) internet access for [ip].
+     */
+    fun disallowWANAccessByIP(ip: String, disallow: Boolean): CompletableFuture<Unit> {
+        val action = "DisallowWANAccessByIP"
+        val disallowVal = if (disallow) "1" else "0"
+        val payloadXml = "<u:$action xmlns:u=\"$SERVICE_URN\"><NewIPv4Address>$ip</NewIPv4Address><NewDisallow>$disallowVal</NewDisallow></u:$action>"
+        return CompletableFuture.supplyAsync {
+            executeSoapAction(action, payloadXml)
+            Unit
+        }
+    }
+
+    /**
+     * Queries whether WAN access is disallowed and current WAN access state for [ip].
+     * Returns Pair(disallowed, wanAccess).
+     */
+    fun getWANAccessByIP(ip: String): CompletableFuture<Pair<Boolean, String>> {
+        val action = "GetWANAccessByIP"
+        val payloadXml = "<u:$action xmlns:u=\"$SERVICE_URN\"><NewIPv4Address>$ip</NewIPv4Address></u:$action>"
+        return CompletableFuture.supplyAsync {
+            val responseXml = executeSoapAction(action, payloadXml)
+            parseWANAccess(responseXml)
+        }
+    }
+
     private fun executeSoapAction(action: String, actionPayloadXml: String): String {
         val soapBody = """
             <?xml version="1.0"?>
@@ -174,6 +200,17 @@ class FritzBoxTr064Client(
             )
         } catch (e: Exception) {
             throw FritzBoxException("Failed to parse AddTicketTimeToHostEntryByIP response: ${e.message}", e)
+        }
+    }
+
+    private fun parseWANAccess(xml: String): Pair<Boolean, String> {
+        try {
+            val doc = parseXmlDocument(xml)
+            val disallowed = doc.getTagText("NewDisallow") == "1"
+            val wanAccess = doc.getTagText("NewWANAccess")
+            return disallowed to wanAccess
+        } catch (e: Exception) {
+            throw FritzBoxException("Failed to parse GetWANAccessByIP response: ${e.message}", e)
         }
     }
 

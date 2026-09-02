@@ -115,6 +115,61 @@ type addTicketTimeToHostEntryByIPResponse struct {
 	NewTicketValid      int `xml:"NewTicketValid"`
 }
 
+type disallowWANAccessByIPRequest struct {
+	XMLName        xml.Name `xml:"urn:dslforum-org:service:X_AVM-DE_HostFilter:1 DisallowWANAccessByIP"`
+	NewIPv4Address string   `xml:"NewIPv4Address"`
+	NewDisallow    int      `xml:"NewDisallow"`
+}
+
+type getWANAccessByIPRequest struct {
+	XMLName        xml.Name `xml:"urn:dslforum-org:service:X_AVM-DE_HostFilter:1 GetWANAccessByIP"`
+	NewIPv4Address string   `xml:"NewIPv4Address"`
+}
+
+type getWANAccessByIPResponseBody struct {
+	XMLName            xml.Name                 `xml:"Envelope"`
+	GetWANAccessByIPRes getWANAccessByIPResponse `xml:"Body>GetWANAccessByIPResponse"`
+}
+
+type getWANAccessByIPResponse struct {
+	NewDisallow  int    `xml:"NewDisallow"`
+	NewWANAccess string `xml:"NewWANAccess"`
+}
+
+// DisallowWANAccessByIP blocks (disallow=true) or unblocks (disallow=false) internet access for an IP.
+func (c *TR064Client) DisallowWANAccessByIP(ctx context.Context, ip string, disallow bool) error {
+	disallowVal := 0
+	if disallow {
+		disallowVal = 1
+	}
+	reqBody := disallowWANAccessByIPRequest{
+		NewIPv4Address: ip,
+		NewDisallow:    disallowVal,
+	}
+	_, err := c.doSOAP(ctx, hostFilterPath, hostFilterURN, "DisallowWANAccessByIP", reqBody)
+	if err != nil {
+		return fmt.Errorf("DisallowWANAccessByIP: %w", err)
+	}
+	return nil
+}
+
+// GetWANAccessByIP queries whether WAN access is disallowed and current WAN access state for an IP.
+func (c *TR064Client) GetWANAccessByIP(ctx context.Context, ip string) (bool, string, error) {
+	reqBody := getWANAccessByIPRequest{NewIPv4Address: ip}
+	respData, err := c.doSOAP(ctx, hostFilterPath, hostFilterURN, "GetWANAccessByIP", reqBody)
+	if err != nil {
+		return false, "", fmt.Errorf("GetWANAccessByIP: %w", err)
+	}
+
+	var parsed getWANAccessByIPResponseBody
+	if err := xml.Unmarshal(respData, &parsed); err != nil {
+		return false, "", fmt.Errorf("parsing GetWANAccessByIPResponse: %w", err)
+	}
+
+	r := parsed.GetWANAccessByIPRes
+	return r.NewDisallow != 0, r.NewWANAccess, nil
+}
+
 // GetHostEntryByIP queries current filter and time budget status for an IP.
 func (c *TR064Client) GetHostEntryByIP(ctx context.Context, ip string) (*HostEntry, error) {
 	reqBody := getHostEntryByIPRequest{NewIPv4Address: ip}

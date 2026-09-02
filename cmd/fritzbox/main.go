@@ -18,8 +18,10 @@ const (
 Commands:
   status   Show filter and time budget status for a host
   extend   Add 45-minute bonus ticket to a host
+  block    Block WAN/internet access for a host
+  unblock  Unblock WAN/internet access for a host
 
-Options for status and extend:
+Options:
   -ip string
         Target host IPv4 address (default "198.51.100.50")
   -host string
@@ -46,6 +48,16 @@ func main() {
 	extendIP := extendCmd.String("ip", defaultIP, "Target host IPv4 address")
 	extendHost := extendCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	extendConfig := extendCmd.String("config", "", "Path to credentials JSON")
+
+	blockCmd := flag.NewFlagSet("block", flag.ExitOnError)
+	blockIP := blockCmd.String("ip", defaultIP, "Target host IPv4 address")
+	blockHost := blockCmd.String("host", defaultURL, "FRITZ!Box base URL")
+	blockConfig := blockCmd.String("config", "", "Path to credentials JSON")
+
+	unblockCmd := flag.NewFlagSet("unblock", flag.ExitOnError)
+	unblockIP := unblockCmd.String("ip", defaultIP, "Target host IPv4 address")
+	unblockHost := unblockCmd.String("host", defaultURL, "FRITZ!Box base URL")
+	unblockConfig := unblockCmd.String("config", "", "Path to credentials JSON")
 
 	switch subcmd {
 	case "status":
@@ -104,6 +116,48 @@ func main() {
 		fmt.Printf("  Time Max:           %d min\n", res.TimeMax)
 		fmt.Printf("  Ticket Valid:       %d min\n", res.TicketValid)
 		fmt.Printf("  Tickets In Advance: %d\n", res.TicketsInAdvance)
+
+	case "block":
+		blockCmd.Parse(os.Args[2:])
+		cfg, err := fritzbox.LoadConfig(*blockConfig)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error loading credentials: %v\n", err)
+			os.Exit(1)
+		}
+		host := *blockHost
+		if cfg.Host != "" && *blockHost == defaultURL {
+			host = cfg.Host
+		}
+		client := fritzbox.NewTR064Client(host, cfg.User, cfg.Pass)
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if err := client.DisallowWANAccessByIP(ctx, *blockIP, true); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to block internet for %s: %v\n", *blockIP, err)
+			os.Exit(1)
+		}
+		fmt.Printf("Internet access blocked for %s.\n", *blockIP)
+
+	case "unblock":
+		unblockCmd.Parse(os.Args[2:])
+		cfg, err := fritzbox.LoadConfig(*unblockConfig)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error loading credentials: %v\n", err)
+			os.Exit(1)
+		}
+		host := *unblockHost
+		if cfg.Host != "" && *unblockHost == defaultURL {
+			host = cfg.Host
+		}
+		client := fritzbox.NewTR064Client(host, cfg.User, cfg.Pass)
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if err := client.DisallowWANAccessByIP(ctx, *unblockIP, false); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to unblock internet for %s: %v\n", *unblockIP, err)
+			os.Exit(1)
+		}
+		fmt.Printf("Internet access unblocked for %s.\n", *unblockIP)
 
 	case "-h", "--help", "help":
 		fmt.Print(usageText)
