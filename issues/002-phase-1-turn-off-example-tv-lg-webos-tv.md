@@ -1,7 +1,7 @@
 # 002 — Phase 1: turn off Example TV (LG webOS TV)
 
-**Status**: Open (blocked on live TV access — see §2 canary findings; automated tests
-also currently blocked in this sandbox by a missing `javac`, see below)
+**Status**: Open (blocked on live TV access only — see §2 canary findings; automated
+`core/` tests now pass, see below)
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature
@@ -68,10 +68,34 @@ the client, per `docs/Canary.md`.
   publicly documented/reverse-engineered SSAP wire format (the same shape used by the
   long-standing `hobbyquaker/lgtv2` community client), not a confirmed capture from this
   specific TV.
-- Separately: this sandbox has **no `javac`** at all (only `java-25-openjdk-headless`,
-  no `-devel` package) and **no Android SDK**, so neither `./gradlew :core:test` nor an
-  app build could actually execute here — see the new root `Makefile`'s `setup` /
-  `setup-android-sdk` targets for how to unblock both on the user's own machine.
+- Update (after `sudo dnf install -y java-25-openjdk-devel android-tools unzip`): `javac`
+  and `adb` are now present (JDK 25.0.4.1). `./gradlew :core:test` was then actually run
+  in this sandbox (not just code-reviewed) and **passes**: `BUILD SUCCESSFUL`, JUnit XML
+  reports `tests="6" skipped="0" failures="0" errors="0"`. Getting there required two
+  build-config fixes, both now committed:
+  - `core/build.gradle.kts` previously pinned `jvmToolchain(17)`, but this machine only
+    has JDK 25 installed and Gradle wasn't configured to auto-download a toolchain — fix:
+    drop the toolchain pin (core has no Android-driven language constraint) and instead
+    target JVM 21 bytecode directly (`kotlin { compilerOptions { jvmTarget.set(JVM_21) } }`
+    + `java { sourceCompatibility/targetCompatibility = VERSION_21 }`), which JDK 25's
+    `javac --release 21` can emit without needing a second JDK installed. Also required
+    bumping the Kotlin Gradle plugin from 2.0.21 → 2.3.21: 2.0.21's compiler crashed
+    (`IllegalArgumentException: 25.0.4.1`) trying to parse the JDK's own 4-component
+    version string — a Kotlin compiler bug against very new JDK builds, fixed upstream by
+    2.3.21. `app/build.gradle.kts`'s `kotlinOptions { jvmTarget = "17" }` was migrated to
+    the `compilerOptions` DSL in the same pass (deprecated-API usage that had escalated to
+    a hard configuration error under 2.3.21) purely so it stops blocking `:core:test`'s
+    project-wide configuration phase — `app/` itself still can't build (no Android SDK in
+    this sandbox), see the `Makefile`'s `setup-android-sdk` target.
+  - `SsapProtocol.registerRequest`'s real bug, caught by the actual test run: the app
+    manifest fields were being merged directly onto the `register` payload instead of
+    nested under a `"manifest"` key (i.e. `payload = {forcePairing, pairingType, ...manifest
+    fields flattened...}` instead of the correct `payload = {forcePairing, pairingType,
+    manifest: {...}}`). Fixed in `core/src/main/kotlin/.../SsapProtocol.kt`; this is
+    exactly the kind of protocol-framing bug the headless test suite exists to catch before
+    it ever reaches a real TV.
+  - `app/` itself still cannot be built here — no Android SDK — see the `Makefile`'s
+    `setup-android-sdk` target for how to unblock that on the user's own machine.
 
 ## 3. Implementation & Verification Plan
 
@@ -82,10 +106,12 @@ the client, per `docs/Canary.md`.
       `SsapProtocol.kt`, `TvSocket.kt`, `JdkTvSocket.kt`, `ClientKeyStore.kt`).
 - [x] `core/` tests: headless JUnit against a mocked WebSocket — pairing handshake, turnOff
       request framing, reconnect-with-stored-key path, error handling. See
-      `core/src/test/kotlin/.../WebOsTvClientTest.kt` + `FakeTvSocket.kt`. **Not yet run**
-      in this sandbox (`javac` missing — see above); code review confirms the assertions
-      are content-specific (message `type`, `uri`, permissions, key persistence), not just
-      execute-and-pass.
+      `core/src/test/kotlin/.../WebOsTvClientTest.kt` + `FakeTvSocket.kt`. **Actually run**
+      in this sandbox once `javac` was installed: `./gradlew :core:test` → `BUILD
+      SUCCESSFUL`, 6/6 tests passing (`tests="6" skipped="0" failures="0" errors="0"` in
+      the JUnit XML report). The run also caught and fixed a real bug in
+      `SsapProtocol.registerRequest` (manifest fields weren't nested under `"manifest"` in
+      the payload) — see §2 update above.
 - [x] `app/`: single-screen Home dashboard (per the Phase 1 slice of the mockup —
       https://claude.ai/code/artifact/acf73ff5-dc8d-44ee-8c36-5e8b72cf7601) with the
       Example TV card wired to the real `turnOff()` call; on/off pill reflects last known
@@ -97,12 +123,12 @@ the client, per `docs/Canary.md`.
 - **Exit criteria**: pressing "Turn off TV" in the installed app turns off the real
   Example TV. Headless `core/` tests pass (`./gradlew :core:test`) before this is
   considered done — per `docs/AgenticLoop.md` Invariant 2, the real device check is required
-  in addition to, not instead of, the test suite.
+  in addition to, not instead of, the test suite. **`core/` test half: done.** On-device
+  half: still open.
 
-**Not closing this ticket**: neither the automated test run nor the on-device check has
-actually passed in this environment (both blocked by sandbox tooling/network gaps, not by
-a code or design problem found so far). Re-open work here once the user runs
-`make setup` (installs `javac`) and `make test` for the automated side, and
-`make setup-android-sdk` + `make install` + a real pairing/turnOff attempt for the
-on-device side. Close this ticket only after both pass. Update `issues/README.md` via
+**Not closing this ticket**: the automated `core/` test suite now genuinely passes, but
+the on-device check (installed app, real Example TV, physical power-off) has not — that
+needs an Android SDK (`make setup-android-sdk`), a connected phone on the same LAN as the
+TV, and a real pairing-prompt approval, none of which are available in this sandbox. Close
+this ticket only once that on-device check also passes. Update `issues/README.md` via
 `harnez index` when status changes.
