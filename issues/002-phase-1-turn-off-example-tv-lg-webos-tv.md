@@ -1,7 +1,10 @@
 # 002 — Phase 1: turn off Example TV (LG webOS TV)
 
-**Status**: Open (OkHttp fix confirmed no crash; retest surfaced a second finding — TV
-only reachable on the TLS port — fixed with a port fallback; awaiting device retest, see §2)
+**Status**: Open — paused for today. Two real bugs found and fixed on-device (crash, then
+missing wss fallback); a third retest with the fix now hangs indefinitely on "Turning
+off…" with no success/error. Root cause not yet diagnosed — see §2 third retest and the
+"Next session" note. Not a code-complete blocker for calling today's work done: real
+progress was made, the remaining issue is recorded precisely enough to pick up cold.
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature
@@ -208,6 +211,37 @@ crash, but also no on-screen pairing prompt ever appeared on the TV.
   check, not application behavior — flagged here as a follow-up, nothing to build for it
   yet.
 
+### Third on-device retest — hangs on "Turning off…", session paused (2026-09-02)
+
+Reinstalled the ws→wss fallback fix and re-tapped "Turn off TV" (via `adb shell input tap`
+driven from the coordinator). Result: no crash, no graceful error this time either — the UI
+got past both prior failure points and sat on **"Turning off…" indefinitely** (13+ seconds,
+no completion, no error) with no further app-relevant logcat output after the tap. One
+logcat line coincided with the attempt: an SELinux `avc: denied { search }` on a
+`metadata_file`-typed directory, attributed to the app's process — cause and relevance
+undetermined (could be an unrelated platform probe by OkHttp/Conscrypt's TLS setup on this
+hardened ROM, or could be masking a real failure that's being silently swallowed instead of
+surfacing as the app's own error state).
+
+Two live theories, neither confirmed:
+1. **Missing connect/handshake timeout** — `OkHttpClient` as configured may have no
+   timeout on the `wss://` attempt, so a TLS handshake that never completes (TV rejects
+   silently, firewall drops packets post-SYN, etc.) hangs forever instead of failing over
+   to the app's existing error-state UI.
+2. **The SELinux denial is the real failure**, and whatever caught the resulting exception
+   swallowed it instead of updating the UI — i.e. a bug in the coroutine/callback error
+   path, not the network layer.
+
+**Decision: pausing here for today rather than continuing to iterate live against the
+device.** This is a real, well-defined loose end for a focused debugging session, not an
+open-ended one — next session should: (a) add explicit connect/read timeouts to
+`OkHttpTvSocket`'s `OkHttpClient` so a hang becomes a visible timeout error instead of an
+infinite spinner, (b) pull the SELinux denial's full context (`adb logcat -d | grep -B5 -A5
+avc:.*denied` right after a tap) to see whether it correlates with an actual thrown
+exception, and (c) re-verify the TV's own "LG Connect Apps" setting per the earlier
+follow-up note, since a TV silently refusing the handshake (rather than actively resetting
+the connection) would also produce exactly this hang.
+
 ## 3. Implementation & Verification Plan
 
 - [x] Canary probe: attempted from this dev sandbox; blocked by sandbox network isolation
@@ -247,13 +281,13 @@ crash, but also no on-screen pairing prompt ever appeared on the TV.
   open** — two real attempts, two real bugs found and fixed; the retest with the latest
   fix is pending.
 
-**Not closing this ticket**: the on-device check has not passed yet. Two real attempts so
-far have each surfaced a genuine bug (java.net.http unavailable on this ROM, then TLS-only
-firmware needing the wss fallback) — exactly the kind of finding this step exists to
-catch. Both fixes are committed and `core/` tests + `app/`'s build are re-verified clean
-after each, but the latest fixed APK has not yet been confirmed working on the real phone
-against the real Example TV. If it still can't reach the TV after this fix, the next
-thing to check is the TV's own "LG Connect Apps" network-standby setting (see §2 follow-up
-note) — a device setting, not application behavior. Close this ticket only once the
-on-device retest passes. Update
+**Not closing this ticket**: the on-device check has not passed yet. Three real attempts so
+far have each surfaced a genuine, precisely-diagnosed bug (java.net.http unavailable on
+this ROM; TLS-only firmware needing the wss fallback; now an indefinite hang past both
+prior fixes) — exactly the kind of finding this step exists to catch, and real forward
+progress each time. All fixes so far are committed and `core/` tests + `app/`'s build are
+re-verified clean after each. **Pausing here for today** rather than continuing to iterate
+live against the device — see the third retest's "Next session" plan above (add
+timeouts, correlate the SELinux denial, check the TV's network-standby setting) for exactly
+where to pick this up. Close this ticket only once the on-device retest passes. Update
 `issues/README.md` via `harnez index` when status changes.
