@@ -54,7 +54,10 @@ object SsapProtocol {
      * an on-screen pairing prompt and the response arrives only after the user approves it.
      */
     fun registerRequest(clientKey: String?): JSONObject {
-        val payload = manifest().put("forcePairing", false).put("pairingType", "PROMPT")
+        val payload = JSONObject()
+            .put("forcePairing", false)
+            .put("pairingType", "PROMPT")
+            .put("manifest", manifest())
         if (clientKey != null) {
             payload.put("client-key", clientKey)
         }

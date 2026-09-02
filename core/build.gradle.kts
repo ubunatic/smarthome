@@ -9,8 +9,24 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
 }
 
+// No jvmToolchain(): core/ is pure JVM with no Android-driven language-level constraint,
+// so it compiles/runs with whatever JDK is running Gradle rather than requiring a second,
+// specific JDK to be installed (pinning languageVersion = 17 previously broke on a
+// machine with only JDK 25 present, and Gradle wasn't configured to auto-download one).
+//
+// Kotlin 2.0.21 doesn't yet know how to target bytecode for a JDK-25 host directly, so
+// pin both the Kotlin and javac output to JVM 21 (a target release the JDK 25 compiler
+// can still emit via --release) to keep compileJava/compileKotlin bytecode versions
+// consistent without requiring a JDK 21 install.
 kotlin {
-    jvmToolchain(17)
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 tasks.test {
