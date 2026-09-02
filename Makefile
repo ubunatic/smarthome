@@ -62,6 +62,15 @@ example-tv-tagesschau:
 example-tv-ard:
 	go run ./cmd/example-tv ard
 
+example-tv-bonus:
+	go run ./cmd/example-tv bonus
+
+fritzbox-status:
+	go run ./cmd/fritzbox status
+
+fritzbox-extend:
+	go run ./cmd/fritzbox extend
+
 # Build the debug APK and push it to a connected device, mirroring the
 # workspace-wide "run make install so the installed binary is current" rule.
 install:

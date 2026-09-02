@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/ubunatic/smarthome/internal/fritzbox"
 	"github.com/ubunatic/smarthome/internal/webos"
 )
 
@@ -25,6 +26,7 @@ Commands:
   apps        List installed applications / launch points
   tagesschau  Launch Tagesschau app
   ard         Launch ARD Mediathek app
+  bonus       Add 45-minute bonus time (+45m) via FRITZ!Box TR-064
   launch      Launch an application by ID (optional: JSON params)
   open        Open a URL / target URI
 `
@@ -126,6 +128,29 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println("ARD Mediathek launched.")
+
+	case "bonus":
+		fmt.Printf("Extending bonus time (+45m) for %s via FRITZ!Box TR-064...\n", *hostFlag)
+		cfg, err := fritzbox.LoadConfig("")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to load FRITZ!Box credentials: %v\n", err)
+			os.Exit(1)
+		}
+		host := fritzbox.DefaultBaseURL
+		if cfg.Host != "" {
+			host = cfg.Host
+		}
+		fbClient := fritzbox.NewTR064Client(host, cfg.User, cfg.Pass)
+		res, err := fbClient.AddTicketTimeToHostEntryByIP(ctx, *hostFlag)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to add bonus time: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Bonus time added (+45m) for %s!\n", *hostFlag)
+		fmt.Printf("  Time Used:          %d min\n", res.TimeUsed)
+		fmt.Printf("  Time Max:           %d min\n", res.TimeMax)
+		fmt.Printf("  Ticket Valid:       %d min\n", res.TicketValid)
+		fmt.Printf("  Tickets In Advance: %d\n", res.TicketsInAdvance)
 
 	case "launch":
 		if len(args) < 2 {
