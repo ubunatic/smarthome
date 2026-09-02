@@ -1,6 +1,6 @@
 # 009 — Phase 2: FRITZ!Box Kindersicherung bonus-time booking client & UI
 
-**Status**: Open
+**Status**: In Progress
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature
