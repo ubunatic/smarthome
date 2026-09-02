@@ -56,6 +56,12 @@ example-tv-on:
 example-tv-off:
 	go run ./cmd/example-tv off
 
+example-tv-tagesschau:
+	go run ./cmd/example-tv tagesschau
+
+example-tv-ard:
+	go run ./cmd/example-tv ard
+
 # Build the debug APK and push it to a connected device, mirroring the
 # workspace-wide "run make install so the installed binary is current" rule.
 install:

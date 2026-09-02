@@ -60,12 +60,22 @@ class WebOsTvClient(
     /** Pairs (reusing a stored key when available), then sends `ssap://media.controls/pause`. */
     fun pause(): CompletableFuture<Unit> = sendRequest("pause", SsapProtocol.URI_PAUSE)
 
-    private fun sendRequest(prefix: String, uri: String): CompletableFuture<Unit> {
+    /** Pairs (reusing a stored key when available), then launches an application by [appId]. */
+    fun launchApp(appId: String): CompletableFuture<Unit> =
+        sendRequest("launch", SsapProtocol.URI_LAUNCH, JSONObject().put("id", appId))
+
+    /** Pairs (reusing a stored key when available), then launches the Tagesschau app. */
+    fun launchTagesschau(): CompletableFuture<Unit> = launchApp(SsapProtocol.APP_TAGESSCHAU)
+
+    /** Pairs (reusing a stored key when available), then launches the ARD Mediathek app. */
+    fun launchArd(): CompletableFuture<Unit> = launchApp(SsapProtocol.APP_ARD)
+
+    private fun sendRequest(prefix: String, uri: String, payload: JSONObject? = null): CompletableFuture<Unit> {
         val result = CompletableFuture<Unit>()
         val requestId = nextId(prefix)
         openRegisteredSession(
             onRegistered = { socket, _ ->
-                socket.send(SsapProtocol.request(requestId, uri).toString())
+                socket.send(SsapProtocol.request(requestId, uri, payload).toString())
             },
             onResponse = { socket, json ->
                 if (json.optString("id") == requestId) {

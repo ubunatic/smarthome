@@ -72,14 +72,23 @@ object SsapProtocol {
     }
 
     /** Builds a `request` message for the given SSAP [uri], e.g. `ssap://system/turnOff`. */
-    fun request(id: String, uri: String): JSONObject =
-        JSONObject()
+    fun request(id: String, uri: String, payload: JSONObject? = null): JSONObject {
+        val msg = JSONObject()
             .put("type", "request")
             .put("id", id)
             .put("uri", uri)
+        if (payload != null) {
+            msg.put("payload", payload)
+        }
+        return msg
+    }
 
     const val URI_TURN_OFF = "ssap://system/turnOff"
     const val URI_PLAY = "ssap://media.controls/play"
     const val URI_PAUSE = "ssap://media.controls/pause"
+    const val URI_LAUNCH = "ssap://system.launcher/launch"
+
+    const val APP_TAGESSCHAU = "tagesschau"
+    const val APP_ARD = "ard.mediathek"
 }
 

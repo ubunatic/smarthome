@@ -33,6 +33,8 @@ class MainActivity : AppCompatActivity() {
         binding.turnOffButton.setOnClickListener { onTurnOffClicked() }
         binding.playButton.setOnClickListener { onPlayClicked() }
         binding.pauseButton.setOnClickListener { onPauseClicked() }
+        binding.tagesschauButton.setOnClickListener { onTagesschauClicked() }
+        binding.ardButton.setOnClickListener { onArdClicked() }
     }
 
     private fun setControlsEnabled(enabled: Boolean) {
@@ -40,6 +42,34 @@ class MainActivity : AppCompatActivity() {
         binding.turnOffButton.isEnabled = enabled
         binding.playButton.isEnabled = enabled
         binding.pauseButton.isEnabled = enabled
+        binding.tagesschauButton.isEnabled = enabled
+        binding.ardButton.isEnabled = enabled
+    }
+
+    private fun onTagesschauClicked() {
+        launchApp(getString(R.string.launch_tagesschau)) { tvClient.launchTagesschau() }
+    }
+
+    private fun onArdClicked() {
+        launchApp(getString(R.string.launch_ard)) { tvClient.launchArd() }
+    }
+
+    private fun launchApp(appName: String, action: () -> java.util.concurrent.CompletableFuture<Unit>) {
+        setControlsEnabled(false)
+        binding.statusText.text = getString(R.string.launching_app, appName)
+
+        action().whenComplete { _, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null) {
+                    state = TvState.ON
+                    binding.statusText.text = ""
+                } else {
+                    binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
+                }
+                render()
+            }
+        }
     }
 
     private fun onPlayClicked() {

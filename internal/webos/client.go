@@ -190,15 +190,31 @@ func (c *Client) ListApps(ctx context.Context) (json.RawMessage, error) {
 	return c.sendRequestWithPayload(ctx, "listApps_0", "ssap://com.webos.applicationManager/listApps", nil)
 }
 
-// LaunchApp launches an application by its ID, with optional params.
-func (c *Client) LaunchApp(ctx context.Context, appID string, params map[string]any) (json.RawMessage, error) {
+// LaunchApp launches an application by its ID.
+func (c *Client) LaunchApp(ctx context.Context, appID string) error {
+	_, err := c.LaunchAppWithParams(ctx, appID, nil)
+	return err
+}
+
+// LaunchAppWithParams launches an application by its ID with optional params and returns the raw response.
+func (c *Client) LaunchAppWithParams(ctx context.Context, appID string, params map[string]any) (json.RawMessage, error) {
 	payload := map[string]any{
 		"id": appID,
 	}
 	if len(params) > 0 {
 		payload["params"] = params
 	}
-	return c.sendRequestWithPayload(ctx, "launch_0", "ssap://system.launcher/launch", payload)
+	return c.sendRequestWithPayload(ctx, "launch_0", URILaunch, payload)
+}
+
+// LaunchTagesschau pairs (reusing a stored key when available) and launches the Tagesschau app.
+func (c *Client) LaunchTagesschau(ctx context.Context) error {
+	return c.LaunchApp(ctx, AppIDTagesschau)
+}
+
+// LaunchArd pairs (reusing a stored key when available) and launches the ARD Mediathek app.
+func (c *Client) LaunchArd(ctx context.Context) error {
+	return c.LaunchApp(ctx, AppIDArd)
 }
 
 // Open launches the given URI target (e.g. web or content target).

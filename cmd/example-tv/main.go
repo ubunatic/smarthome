@@ -22,9 +22,11 @@ Commands:
   pair    Pair with Example TV and save the client-key
   play    Resume/play media playback
   pause   Pause media playback
-  apps    List installed applications / launch points
-  launch  Launch an application by ID (optional: JSON params)
-  open    Open a URL / target URI
+  apps        List installed applications / launch points
+  tagesschau  Launch Tagesschau app
+  ard         Launch ARD Mediathek app
+  launch      Launch an application by ID (optional: JSON params)
+  open        Open a URL / target URI
 `
 )
 
@@ -109,6 +111,22 @@ func main() {
 		}
 		fmt.Println(string(payload))
 
+	case "tagesschau":
+		fmt.Printf("Launching Tagesschau on %s...\n", *hostFlag)
+		if err := client.LaunchTagesschau(ctx); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to launch Tagesschau: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("Tagesschau launched.")
+
+	case "ard":
+		fmt.Printf("Launching ARD Mediathek on %s...\n", *hostFlag)
+		if err := client.LaunchArd(ctx); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to launch ARD Mediathek: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("ARD Mediathek launched.")
+
 	case "launch":
 		if len(args) < 2 {
 			fmt.Fprintf(os.Stderr, "Usage: example-tv launch <appId> [params-json]\n")
@@ -123,7 +141,7 @@ func main() {
 			}
 		}
 		fmt.Printf("Launching %s on %s...\n", appID, *hostFlag)
-		resp, err := client.LaunchApp(ctx, appID, params)
+		resp, err := client.LaunchAppWithParams(ctx, appID, params)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Failed to launch app: %v\n", err)
 			os.Exit(1)

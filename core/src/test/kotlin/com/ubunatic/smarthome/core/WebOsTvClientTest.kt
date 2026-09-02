@@ -143,6 +143,80 @@ class WebOsTvClientTest {
         assertTrue(socket.closed)
     }
 
+    @Test
+    fun `launchApp sends the ssap system launcher launch request with appId payload`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.launchApp("test.app.id")
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val launchRequest = JSONObject(socket.sentMessages[1])
+        assertEquals("request", launchRequest.getString("type"))
+        assertEquals("ssap://system.launcher/launch", launchRequest.getString("uri"))
+        assertEquals("test.app.id", launchRequest.getJSONObject("payload").getString("id"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${launchRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+        assertTrue(socket.closed)
+    }
+
+    @Test
+    fun `launchTagesschau launches tagesschau app`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.launchTagesschau()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        val launchRequest = JSONObject(socket.sentMessages[1])
+        assertEquals("tagesschau", launchRequest.getJSONObject("payload").getString("id"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${launchRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+    }
+
+    @Test
+    fun `launchArd launches ard mediathek app`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.launchArd()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        val launchRequest = JSONObject(socket.sentMessages[1])
+        assertEquals("ard.mediathek", launchRequest.getJSONObject("payload").getString("id"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${launchRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+    }
+
 
     @Test
     fun `reconnect with a stored key sends register with the client-key and skips the prompt wait`() {

@@ -27,6 +27,15 @@ const URIPlay = "ssap://media.controls/play"
 // URIPause is the SSAP request URI to pause media.
 const URIPause = "ssap://media.controls/pause"
 
+// URILaunch is the SSAP request URI to launch an application.
+const URILaunch = "ssap://system.launcher/launch"
+
+// AppIDTagesschau is the application ID for the Tagesschau app on webOS.
+const AppIDTagesschau = "tagesschau"
+
+// AppIDArd is the application ID for the ARD Mediathek app on webOS.
+const AppIDArd = "ard.mediathek"
+
 // permissions requested at pairing time — includes power, media playback, and app launching.
 var permissions = []string{
 	"CONTROL_POWER",

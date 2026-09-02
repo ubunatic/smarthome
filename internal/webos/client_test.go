@@ -254,12 +254,9 @@ func TestLaunchAppSuccess(t *testing.T) {
 		return fake, nil
 	}
 
-	resp, err := client.LaunchApp(context.Background(), "ard.mediathek", map[string]any{"contentId": "123"})
+	err := client.LaunchApp(context.Background(), "ard.mediathek")
 	if err != nil {
 		t.Fatalf("LaunchApp failed: %v", err)
-	}
-	if string(resp) != `{"returnValue":true,"sessionId":"abc"}` {
-		t.Errorf("unexpected resp: %s", string(resp))
 	}
 
 	if len(fake.written) != 2 {
@@ -275,11 +272,73 @@ func TestLaunchAppSuccess(t *testing.T) {
 	if err := json.Unmarshal([]byte(fake.written[1]), &launchMsg); err != nil {
 		t.Fatalf("failed to unmarshal launch msg: %v", err)
 	}
-	if launchMsg.URI != "ssap://system.launcher/launch" {
-		t.Errorf("expected launch URI, got %s", launchMsg.URI)
+	if launchMsg.URI != webos.URILaunch {
+		t.Errorf("expected launch URI %s, got %s", webos.URILaunch, launchMsg.URI)
 	}
 	if launchMsg.Payload["id"] != "ard.mediathek" {
 		t.Errorf("expected app ID ard.mediathek, got %v", launchMsg.Payload["id"])
+	}
+}
+
+func TestLaunchTagesschauSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"launch_0","payload":{"returnValue":true,"sessionId":"abc"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.LaunchTagesschau(context.Background())
+	if err != nil {
+		t.Fatalf("LaunchTagesschau failed: %v", err)
+	}
+
+	var launchMsg struct {
+		Payload map[string]any `json:"payload"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &launchMsg); err != nil {
+		t.Fatalf("failed to unmarshal launch msg: %v", err)
+	}
+	if launchMsg.Payload["id"] != webos.AppIDTagesschau {
+		t.Errorf("expected app ID %s, got %v", webos.AppIDTagesschau, launchMsg.Payload["id"])
+	}
+}
+
+func TestLaunchArdSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"launch_0","payload":{"returnValue":true,"sessionId":"abc"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.LaunchArd(context.Background())
+	if err != nil {
+		t.Fatalf("LaunchArd failed: %v", err)
+	}
+
+	var launchMsg struct {
+		Payload map[string]any `json:"payload"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &launchMsg); err != nil {
+		t.Fatalf("failed to unmarshal launch msg: %v", err)
+	}
+	if launchMsg.Payload["id"] != webos.AppIDArd {
+		t.Errorf("expected app ID %s, got %v", webos.AppIDArd, launchMsg.Payload["id"])
 	}
 }
 
