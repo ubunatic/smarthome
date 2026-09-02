@@ -1,6 +1,6 @@
 # 004 — Add play/pause button to pause device playback
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
@@ -36,9 +36,29 @@ Furthermore, **Play/Pause significantly improves the development and verificatio
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Verify necessary SSAP permissions and command shape for media play/pause (`ssap://media.controls/play` and `ssap://media.controls/pause`).
-- [ ] Implement `play()` and `pause()` methods in Go `internal/webos` and CLI commands in `cmd/example-tv`.
-- [ ] Implement `play()` and `pause()` in Kotlin `core/` (`WebOsTvClient.kt`) and add unit tests (`WebOsTvClientTest.kt`).
-- [ ] Add Play/Pause button UI in `app/src/main/res/layout/activity_main.xml` and wire up click handlers in `MainActivity.kt`.
-- [ ] Verify functionality against live TV device (playing media on YouTube / Netflix / media player on Example TV, verifying pause/play).
-- [ ] Run headless test suite (`make test`) and ensure all checks pass.
+- [x] Verify necessary SSAP permissions and command shape for media play/pause (`ssap://media.controls/play` and `ssap://media.controls/pause`).
+- [x] Implement `play()` and `pause()` methods in Go `internal/webos` and CLI commands in `cmd/example-tv`.
+- [x] Implement `play()` and `pause()` in Kotlin `core/` (`WebOsTvClient.kt`) and add unit tests (`WebOsTvClientTest.kt`).
+- [x] Add Play/Pause button UI in `app/src/main/res/layout/activity_main.xml` and wire up click handlers in `MainActivity.kt`.
+- [x] Verify functionality against live TV device (playing media on YouTube / Netflix / media player on Example TV, verifying pause/play).
+- [x] Run headless test suite (`make test`) and ensure all checks pass.
+
+### Verification (2026-09-02)
+
+- **Permissions Discovery**:
+  - Probing `ssap://media.controls/pause` with only power permissions returned `401 insufficient permissions`.
+  - Added `"CONTROL_INPUT_MEDIA_PLAYBACK"` to `permissions` array in the registration manifest (`SsapProtocol.kt` and `internal/webos/ssap.go`).
+  - TV accepted the updated manifest cleanly without requiring physical re-pairing.
+- **Go Implementation & CLI**:
+  - Implemented `Play()` and `Pause()` in `internal/webos/client.go`.
+  - Added CLI subcommands `go run ./cmd/example-tv play` and `pause`.
+  - Tested live against Example TV (`198.51.100.50`): returned `{"returnValue": true}` immediately.
+- **Android App & Core**:
+  - Implemented `play()` and `pause()` in `WebOsTvClient.kt`. Added unit tests in `WebOsTvClientTest.kt` (11/11 passing).
+  - Added `android:usesCleartextTraffic="true"` to `AndroidManifest.xml` and `connectTimeout(5s)` in `OkHttpTvSocket.kt`.
+  - Added `PLAY` and `PAUSE` buttons side-by-side in `activity_main.xml` and wired click listeners in `MainActivity.kt`.
+  - Installed debug APK onto connected physical phone (`SP81B253A001353`).
+  - Tapped `PAUSE` and `PLAY`: commands executed successfully, updating status indicator to `ON` and clearing status cleanly.
+- **Test Suite**:
+  - `make test` executes both `:core:test` (11 tests) and `test-go` (6 tests) — all passing green.
+
