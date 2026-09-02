@@ -12,6 +12,11 @@
 
 Now that basic pairing and power-off control for Example TV (LG webOS TV) are functional, users need active media control from the app and CLI while watching content. A common daily use case is quickly pausing or resuming playback (e.g. streaming videos, live TV, music, or media apps) without having to reach for the physical remote.
 
+Furthermore, **Play/Pause significantly improves the development and verification loop**:
+- Once the TV is powered off, it cannot be reached over WebSocket (turning it back on requires Wake-on-LAN / Magic Packet or physically pressing the TV remote/power button).
+- Verifying the app's connectivity and commands via `turnOff` forces manual intervention to power the TV back on each cycle.
+- Testing against Play/Pause (or playback commands) allows non-destructive, rapid end-to-end iteration while keeping the TV online.
+
 ## 2. Technical Specification / Findings
 
 - **LG webOS SSAP Media Controls**:
