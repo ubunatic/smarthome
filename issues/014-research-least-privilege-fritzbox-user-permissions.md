@@ -24,25 +24,28 @@ FRITZ!OS user management (*System -> FRITZ!Box-Benutzer*) offers standard permis
 - **Access to NAS contents**: Storage read/write permissions.
 - **VPN**: VPN connection rights.
 
-### 2.2 Research Questions & App Architecture Implications
+### 2.2 Research Questions
+> [!NOTE]
+> **Strict Research Scope**: This ticket is strictly for research and feasibility findings. No app code changes or redesign work should be performed in this ticket. Findings will inform future implementation tickets if split-role apps or restricted modes are deemed feasible.
+
 1. **TR-064 Service Permissions for `X_AVM-DE_HostFilter`**:
    - What specific right does AVM require to invoke `AddTicketTimeToHostEntryByIP`, `GetHostEntryByIP`, and `DisallowWANAccessByIP`?
    - Does unchecking "FRITZ!Box settings" and enabling only e.g. "Smart Home" or a specific subset still allow calling `X_AVM-DE_HostFilter` actions over TR-064?
    - Or does AVM categorize the `HostFilter` TR-064 service under the global "FRITZ!Box settings" administrative role?
-2. **App Architecture: Role-Based App Redesign (Super-Admin vs Restricted App)**:
-   - This research may guide an app redesign split into two profiles/tiers:
-     - **Super Administrator Mode (Parent)**: Has full access to all controls — TV power, media, blocking/unblocking internet access, and bonus time booking. Configured with parent credentials.
-     - **Restricted / Self-Service Mode (Child/Guest)**: Only displays remaining budget and allows booking the allowed daily bonus time (+45 min), without the power to unblock permanently or change TV settings.
-   - Investigate whether FRITZ!OS user accounts can be scoped so a kid's phone cannot invoke `DisallowWANAccessByIP` or modify profiles, even if they inspect the app network traffic.
+2. **Feasibility of Role-Based Separation (Super-Admin vs. Restricted App)**:
+   - Can a restricted user account be created that is cryptographically limited to *only* checking status and booking bonus time, without having the right to call `DisallowWANAccessByIP` or change router settings?
+   - If yes, document how this could enable a future separation into:
+     - Parent/Admin app: full control over power, media, internet blocking, and bonus time.
+     - Child/Guest app: restricted to viewing remaining budget and self-booking allowed bonus time.
 3. **FRITZ!OS Built-in vs Custom User Profiles**:
    - What default user profile templates exist in FRITZ!OS 8.25?
    - Can custom user groups or restricted API tokens be defined, or are we limited to the standard FRITZ!OS checkbox matrix?
 
-
-## 3. Implementation & Verification Plan
+## 3. Deliverables & Exit Criteria
 
 - [ ] Inspect AVM TR-064 security documentation for service `urn:dslforum-org:service:X_AVM-DE_HostFilter:1` required access rights.
 - [ ] Create a restricted test user in FRITZ!Box without the "FRITZ!Box settings" checkbox.
 - [ ] Run `make fritzbox-status` and `make fritzbox-extend` using the restricted user to observe whether the router returns `401 Unauthorized` / `500 Action Not Authorized` or succeeds.
-- [ ] Document the minimum viable permission set in this ticket.
-- [ ] Update documentation and setup guides with recommended least-privilege user configuration.
+- [ ] Document the minimum viable permission set and recommendations in this ticket.
+- [ ] Conclude with a recommendation for whether a split-role app (Admin vs. Kid) is technically viable with FRITZ!OS permission boundaries.
+
