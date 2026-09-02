@@ -1,0 +1,149 @@
+package webos
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+// Client talks to a single LG webOS TV over the local-network SSAP
+// WebSocket protocol. Mirrors WebOsTvClient.kt's shape (pair, turnOff,
+// ws->wss fallback), ported to Go against a real network stack instead of
+// Android's.
+type Client struct {
+	Host       string
+	Port       int
+	SecurePort int
+	KeyStore   KeyStore
+	Dial       Dialer
+}
+
+// NewClient builds a Client with sane defaults (standard ports, the real
+// network dialer). Callers only need to override KeyStore/Dial in tests.
+func NewClient(host string, keyStore KeyStore) *Client {
+	return &Client{
+		Host:       host,
+		Port:       DefaultPort,
+		SecurePort: SecurePort,
+		KeyStore:   keyStore,
+		Dial:       DefaultDialer,
+	}
+}
+
+func (c *Client) candidateURLs() []string {
+	return []string{
+		fmt.Sprintf("ws://%s:%d/", c.Host, c.Port),
+		fmt.Sprintf("wss://%s:%d/", c.Host, c.SecurePort),
+	}
+}
+
+// connect tries the plaintext port first and, only on a connection-level
+// failure (the dial itself erroring — refused connection, handshake/TLS
+// failure, timeout), falls back once to the TLS port. This mirrors
+// WebOsTvClient.kt's attemptSession: a failure here is categorically a
+// connection-level one, since Dial only returns successfully once the
+// WebSocket handshake has actually completed — an SSAP-level rejection can
+// only happen afterward, over an already-open connection, and is handled
+// separately in register()/TurnOff() without triggering a fallback retry.
+func (c *Client) connect(ctx context.Context) (Conn, error) {
+	var errs []error
+	for _, url := range c.candidateURLs() {
+		conn, err := c.Dial(ctx, url)
+		if err == nil {
+			return conn, nil
+		}
+		errs = append(errs, err)
+	}
+	return nil, fmt.Errorf("could not connect to %s on any candidate port: %w", c.Host, errors.Join(errs...))
+}
+
+// register sends the `register` request (with the stored client key, if
+// any) over an already-open conn and waits for either `registered` or an
+// SSAP-level `error` response. On success the returned client-key is
+// persisted via KeyStore.
+func (c *Client) register(ctx context.Context, conn Conn) (string, error) {
+	storedKey, err := c.KeyStore.LoadKey(c.Host)
+	if err != nil {
+		return "", fmt.Errorf("loading stored client key: %w", err)
+	}
+	if err := conn.WriteText(ctx, Marshal(RegisterRequest(storedKey))); err != nil {
+		return "", fmt.Errorf("sending register request: %w", err)
+	}
+	for {
+		text, err := conn.ReadText(ctx)
+		if err != nil {
+			return "", fmt.Errorf("waiting for registration: %w", err)
+		}
+		msg, err := ParseMessage(text)
+		if err != nil {
+			continue // ignore anything that isn't a well-formed SSAP message
+		}
+		switch msg.Type {
+		case "registered":
+			key, err := msg.ClientKey()
+			if err != nil {
+				return "", fmt.Errorf("parsing client-key from registered message: %w", err)
+			}
+			if err := c.KeyStore.SaveKey(c.Host, key); err != nil {
+				return "", fmt.Errorf("persisting client key: %w", err)
+			}
+			return key, nil
+		case "error":
+			return "", fmt.Errorf("SSAP register error: %s", msg.Error)
+		default:
+			// e.g. an informational ack before the pairing prompt is approved
+			// on the TV — keep waiting.
+		}
+	}
+}
+
+// Pair performs (or reuses) the pairing handshake and returns the resulting
+// client-key. For a never-before-paired TV this only completes once the
+// user approves the on-screen prompt, so callers should give ctx enough
+// budget for a human to react — the per-port connect/handshake step itself
+// is still bounded by DialTimeout regardless of ctx's overall deadline.
+func (c *Client) Pair(ctx context.Context) (string, error) {
+	conn, err := c.connect(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer conn.Close()
+	return c.register(ctx, conn)
+}
+
+// TurnOff pairs (reusing a stored key when available) and sends
+// ssap://system/turnOff, returning once the TV acknowledges the request.
+func (c *Client) TurnOff(ctx context.Context) error {
+	conn, err := c.connect(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
+	if _, err := c.register(ctx, conn); err != nil {
+		return err
+	}
+
+	const requestID = "turnOff_0"
+	if err := conn.WriteText(ctx, Marshal(Request(requestID, URITurnOff))); err != nil {
+		return fmt.Errorf("sending turnOff request: %w", err)
+	}
+	for {
+		text, err := conn.ReadText(ctx)
+		if err != nil {
+			return fmt.Errorf("waiting for turnOff response: %w", err)
+		}
+		msg, err := ParseMessage(text)
+		if err != nil {
+			continue
+		}
+		switch msg.Type {
+		case "response":
+			if msg.ID == requestID {
+				return nil
+			}
+		case "error":
+			return fmt.Errorf("SSAP turnOff error: %s", msg.Error)
+		}
+	}
+}

@@ -1,0 +1,196 @@
+package webos_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+
+	"github.com/ubunatic/smarthome/internal/webos"
+)
+
+type memoryKeyStore struct {
+	keys map[string]string
+}
+
+func newMemoryKeyStore() *memoryKeyStore {
+	return &memoryKeyStore{keys: make(map[string]string)}
+}
+
+func (m *memoryKeyStore) LoadKey(host string) (string, error) {
+	return m.keys[host], nil
+}
+
+func (m *memoryKeyStore) SaveKey(host, key string) error {
+	m.keys[host] = key
+	return nil
+}
+
+type fakeConn struct {
+	written []string
+	toRead  []string
+	closed  bool
+}
+
+func (f *fakeConn) WriteText(ctx context.Context, data string) error {
+	f.written = append(f.written, data)
+	return nil
+}
+
+func (f *fakeConn) ReadText(ctx context.Context) (string, error) {
+	if len(f.toRead) == 0 {
+		return "", errors.New("EOF")
+	}
+	msg := f.toRead[0]
+	f.toRead = f.toRead[1:]
+	return msg, nil
+}
+
+func (f *fakeConn) Close() error {
+	f.closed = true
+	return nil
+}
+
+func TestRegisterRequestShape(t *testing.T) {
+	req := webos.RegisterRequest("")
+	data := webos.Marshal(req)
+
+	var parsed struct {
+		Type    string `json:"type"`
+		ID      string `json:"id"`
+		Payload struct {
+			ForcePairing bool     `json:"forcePairing"`
+			PairingType  string   `json:"pairingType"`
+			ClientKey    string   `json:"client-key"`
+			Manifest     struct {
+				Permissions []string `json:"permissions"`
+			} `json:"manifest"`
+		} `json:"payload"`
+	}
+	if err := json.Unmarshal([]byte(data), &parsed); err != nil {
+		t.Fatalf("unmarshal error: %v", err)
+	}
+
+	if parsed.Type != "register" {
+		t.Errorf("expected type 'register', got %q", parsed.Type)
+	}
+	if parsed.Payload.PairingType != "PROMPT" {
+		t.Errorf("expected pairingType 'PROMPT', got %q", parsed.Payload.PairingType)
+	}
+	if parsed.Payload.ClientKey != "" {
+		t.Errorf("expected empty client-key on first pairing, got %q", parsed.Payload.ClientKey)
+	}
+	foundPower := false
+	for _, p := range parsed.Payload.Manifest.Permissions {
+		if p == "CONTROL_POWER" {
+			foundPower = true
+			break
+		}
+	}
+	if !foundPower {
+		t.Errorf("expected CONTROL_POWER permission in manifest")
+	}
+}
+
+func TestPairSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"response","id":"register_0","payload":{"pairingType":"PROMPT"}}`,
+			`{"type":"registered","id":"register_0","payload":{"client-key":"key-12345"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	key, err := client.Pair(context.Background())
+	if err != nil {
+		t.Fatalf("Pair failed: %v", err)
+	}
+	if key != "key-12345" {
+		t.Errorf("expected key 'key-12345', got %q", key)
+	}
+	saved, _ := ks.LoadKey("tv.local")
+	if saved != "key-12345" {
+		t.Errorf("expected saved key 'key-12345', got %q", saved)
+	}
+	if !fake.closed {
+		t.Errorf("expected conn to be closed after Pair")
+	}
+}
+
+func TestTurnOffSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"turnOff_0","payload":{"returnValue":true}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.TurnOff(context.Background())
+	if err != nil {
+		t.Fatalf("TurnOff failed: %v", err)
+	}
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages (register, turnOff), got %d", len(fake.written))
+	}
+
+	var turnOffMsg struct {
+		Type string `json:"type"`
+		ID   string `json:"id"`
+		URI  string `json:"uri"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &turnOffMsg); err != nil {
+		t.Fatalf("failed to unmarshal turnOff msg: %v", err)
+	}
+	if turnOffMsg.URI != webos.URITurnOff {
+		t.Errorf("expected URI %q, got %q", webos.URITurnOff, turnOffMsg.URI)
+	}
+	if !fake.closed {
+		t.Errorf("expected conn to be closed after TurnOff")
+	}
+}
+
+func TestFallbackToWss(t *testing.T) {
+	var dialedURLs []string
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"key-fallback"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		dialedURLs = append(dialedURLs, url)
+		if url == "ws://tv.local:3000/" {
+			return nil, errors.New("connection refused")
+		}
+		return fake, nil
+	}
+
+	key, err := client.Pair(context.Background())
+	if err != nil {
+		t.Fatalf("Pair failed: %v", err)
+	}
+	if key != "key-fallback" {
+		t.Errorf("expected key 'key-fallback', got %q", key)
+	}
+	if len(dialedURLs) != 2 {
+		t.Fatalf("expected 2 dial attempts, got %d: %v", len(dialedURLs), dialedURLs)
+	}
+	if dialedURLs[0] != "ws://tv.local:3000/" {
+		t.Errorf("expected first dial ws, got %s", dialedURLs[0])
+	}
+	if dialedURLs[1] != "wss://tv.local:3001/" {
+		t.Errorf("expected second dial wss, got %s", dialedURLs[1])
+	}
+}

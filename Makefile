@@ -42,8 +42,16 @@ setup-android-sdk:
 	fi
 
 # Headless core/ tests — no Android SDK, no emulator, no real TV needed.
-test:
+test: test-core test-go
+
+test-core:
 	./gradlew :core:test
+
+test-go:
+	go test -v ./...
+
+example-tv-off:
+	go run ./cmd/example-tv off
 
 # Build the debug APK and push it to a connected device, mirroring the
 # workspace-wide "run make install so the installed binary is current" rule.
