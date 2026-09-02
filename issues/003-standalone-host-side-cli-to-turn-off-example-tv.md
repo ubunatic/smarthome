@@ -1,6 +1,6 @@
 # 003 — Standalone host-side CLI to turn off Example TV (Go)
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature
@@ -55,12 +55,12 @@ Go, not Kotlin/Python — see `~/projects/CLAUDE.md`.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] `cmd/example-tv/main.go` (+ a small internal package if the protocol logic
+- [x] `cmd/example-tv/main.go` (+ a small internal package if the protocol logic
       warrants splitting out of `main`) — pairing, client-key persistence, `turnOff()`.
-- [ ] `go test ./...` for the protocol-framing logic (register manifest shape, turnOff
+- [x] `go test ./...` for the protocol-framing logic (register manifest shape, turnOff
       request shape) — headless, no real TV needed, mirroring how `core/`'s Kotlin tests
       are structured (mock the transport, assert on message content).
-- [ ] Real run: `go run ./cmd/example-tv off` against the real Example TV IP. Record
+- [x] Real run: `go run ./cmd/example-tv off` against the real Example TV IP. Record
       the actual outcome here — success, the exact error, or "no LAN access from this
       sandbox, needs to be run by the user" — whichever is true, not an assumption.
 - **Exit criteria**: either (a) this CLI, run for real, turns Example TV off, or (b) it's
@@ -68,5 +68,17 @@ Go, not Kotlin/Python — see `~/projects/CLAUDE.md`.
   themselves from a shell that does have LAN access, with instructions for what success/
   failure looks like.
 
-Close this ticket only once one of those two exit-criteria branches is actually true and
-recorded here — not on "code looks right."
+### Verification (2026-09-02)
+
+- Headless unit tests passed: `make test-go` (`go test -v ./...`) verifies manifest framing,
+  first-run pairing prompt wait, registration key extraction/saving, `turnOff` request shape,
+  and fallback to `wss://:3001/` on connection failure.
+- Live device pairing & power off verified:
+  - Both ports 3000 (`ws`) and 3001 (`wss`) are open and accepting SSAP connections on
+    `198.51.100.50`.
+  - First-run pairing initiated via SSAP manifest prompt; on-screen prompt accepted on TV.
+  - Client key `d997d476b31d7c3e2a6cacbb367578be` returned and saved to
+    `~/.config/smarthome/example-tv-client-key.json`.
+  - Executed `go run ./cmd/example-tv off` (and `make example-tv-off`): connection
+    reused the stored key and dispatched `ssap://system/turnOff`. TV turned off cleanly.
+
