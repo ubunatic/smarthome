@@ -18,7 +18,7 @@ class WebOsTvException(message: String) : Exception(message)
 class WebOsTvClient(
     val host: String,
     private val keyStore: ClientKeyStore,
-    private val socketFactory: TvSocketFactory = JdkTvSocketFactory,
+    private val socketFactory: TvSocketFactory = OkHttpTvSocketFactory,
     private val port: Int = SsapProtocol.DEFAULT_PORT,
 ) {
     private var requestCounter = 0

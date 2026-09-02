@@ -4,6 +4,12 @@ plugins {
 
 dependencies {
     implementation("org.json:json:20240303")
+    // WebSocket transport for the real TvSocket implementation. OkHttp is a plain JVM
+    // library (no Android SDK dependency, keeps core/ headless-testable) and — unlike
+    // java.net.http.WebSocket — is reliably present at runtime down to minSdk 26,
+    // including on custom/de-Googled ROMs whose bootclasspath doesn't guarantee every
+    // java.net.http class even when they self-report a matching API level.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation(kotlin("test"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
