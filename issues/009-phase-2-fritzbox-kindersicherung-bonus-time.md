@@ -20,15 +20,22 @@ We want a one-tap action in the smarthome app (and Go CLI) to:
 
 ## 2. Technical Specification / Findings
 
-### 2.1 API Selection & Auth Flow
-- **TR-064 (SOAP) Limitations**:
-  - The standard TR-064 protocol covers device information and WLAN switches, but AVM has never published an official TR-064 action for Kindersicherung bonus time grants.
-- **Internal Web-UI Session API (`login_sid.lua` + `data.lua`)**:
-  - Auth: PBKDF2 / SHA-256 (or MD5 legacy) challenge-response via `http://<fritzbox-ip>/login_sid.lua` to acquire a temporary `sid`.
-  - Query: Fetch profile status and remaining time via `data.lua` (or `filter_profile.lua`).
-  - Grant: POST to `http://<fritzbox-ip>/data.lua` with profile identifier, action (`grant_time` / `add_time`), and minutes (e.g. 45).
-- **Target Network**:
-  - FRITZ!Box is reachable on LAN at `http://fritz.box/` (or `http://fritz.box/`).
+### 2.1 API Selection & Breakthrough Finding
+- **Breakthrough in TR-064 (`X_AVM-DE_HostFilter`)**:
+  - Contrary to initial assumptions from older community forum posts, **AVM's TR-064 interface on FRITZ!OS 8.25 explicitly exposes official actions for this exact feature**!
+  - Service: `urn:dslforum-org:service:X_AVM-DE_HostFilter:1` at `/upnp/control/x_hostfilter`
+  - Target Action: **`AddTicketTimeToHostEntryByIP`**:
+    - Input: `NewIPv4Address` (`198.51.100.50`)
+    - Output: `NewTimeUsed`, `NewTimeMax`, `NewTicketsInAdvance`, `NewTicketValid`
+    - Description: Directly adds ticket time (default `TicketTime`: 45 minutes) to the device identified by its IP!
+  - Additional Actions available:
+    - `GetHostEntryByIP`: Returns `NewHostName`, `NewFilterProfileID`, `NewTimeUsed`, `NewTimeMax`, `NewTicketValid`, `NewWANAccess` (`denied` / `granted`).
+    - `DisallowWANAccessByIP`: Allows locking/unlocking WAN access.
+- **Why TR-064 `AddTicketTimeToHostEntryByIP` is superior to `data.lua` scraping**:
+  - Official, strongly-typed XML SOAP protocol supported across FRITZ!OS versions.
+  - Exactly matches what MyFRITZ!App does when clicking the 3 dots on a device and selecting "Extend online time by 45 minutes".
+  - Requires only standard HTTP Digest authentication or session authentication with the FRITZ!Box user credentials.
+  - Operates directly by device IP (`198.51.100.50`), eliminating the need to manually parse ticket codes or HTML scraping.
 
 ### 2.2 Shared Core & Storage
 - Implement a pure-JVM Kotlin client in `core/src/main/kotlin/com/ubunatic/smarthome/core/` (`FritzBoxClient`).
