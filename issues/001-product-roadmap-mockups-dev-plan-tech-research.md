@@ -11,13 +11,14 @@
 ## 1. Problem & Motivation
 
 `smarthome` is a new project for tools/apps controlling household devices: FRITZ!Box
-parental-control profiles, media devices (Smart TV), Google Home speakers, and more over
-time. Before writing code we need a shared plan: what the first app does, what it looks
-like, and which APIs it actually talks to.
+parental-control profiles, media devices, and more over time (Google Home and other
+product integrations are explicitly deferred — see 3.4). Before writing code we need a
+shared plan: what the first app does, what it looks like, and which APIs it actually talks
+to.
 
 First concrete app: an Android app (used by both spouses) whose v1 does exactly two things:
 
-1. Turn off the living-room Smart TV (LG webOS).
+1. Turn off the living-room Smart TV, "Example TV" (LG webOS).
 2. Book +45 min of bonus online time on the FRITZ!Box "TV" parental-control profile
    assigned to that TV.
 
@@ -120,15 +121,14 @@ device discovery).
 this specific 6690/8.25 box (endpoint field names have shifted across FRITZ!OS major
 versions) and confirm the "TV" profile's internal identifier before wiring the app to it.
 
-### 3.4 Google Home speakers (future phase, research-only for now)
+### 3.4 Further integrations (deferred)
 
-Google Home device control is realistically reached either via the **Google Home Local
-Home SDK** (device-present, local-network control, requires a published Google Home app
-with a Google Cloud project) or the **Smart Home / Assistant APIs** (cloud-to-cloud,
-heavier setup, meant for commercial integrations). Both are materially more setup than
-webOS SSAP or FRITZ!Box's session API — no code needed yet, flagged here so Phase 4 scoping
-starts from the right expectation: this is the most expensive integration on the roadmap,
-not a quick add-on.
+Google Home speakers and any other device family are explicitly out of scope for now —
+dropped from this roadmap rather than parked as a named phase. When a concrete next device
+shows up, research its API the same way 3.2/3.3 did before scoping a phase for it (Google
+Home in particular is heavier than webOS/FRITZ!Box: Local Home SDK or Smart Home/Assistant
+API, both requiring a published app and cloud project — worth knowing going in if it comes
+back).
 
 ---
 
@@ -141,6 +141,8 @@ later one.
 - Repo, `AGENTS.md`, issue tracker, roadmap, mockups. Done once this ticket closes.
 
 **Phase 1 — Turn off the TV**
+- Constraint: SSAP is local-network only — phone and "Example TV" must be on the same
+  Wi-Fi/LAN (no cloud fallback in v1; document this as a known limitation, not a bug).
 - `core/` module with a webOS SSAP client (pair, store client key, `system/turnOff`).
 - Canary probe against the real TV first (see 3.2).
 - `app/` with Screen 1 (Home dashboard), TV card wired to the real action.
@@ -166,10 +168,11 @@ later one.
 - Basic error states in both screens (TV unreachable, FRITZ!Box login failure) — the two
   realistic failure modes for a two-person household tool.
 
-**Phase 4 — Expand device coverage (research first, per 3.4)**
-- Google Home speaker control (scope after Local Home SDK vs. Smart Home API research).
+**Phase 4 — Expand device coverage (deferred, unscoped)**
 - Additional FRITZ!Box parental-control profiles beyond "TV".
-- Additional media devices as they show up in the household.
+- Additional media devices and product integrations (e.g. Google Home) as they become
+  relevant — research each one's API (per 3.4) before scoping its own ticket. Not planned
+  in detail yet.
 
 ---
 
