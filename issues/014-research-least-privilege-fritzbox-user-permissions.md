@@ -24,14 +24,20 @@ FRITZ!OS user management (*System -> FRITZ!Box-Benutzer*) offers standard permis
 - **Access to NAS contents**: Storage read/write permissions.
 - **VPN**: VPN connection rights.
 
-### 2.2 Research Questions
+### 2.2 Research Questions & App Architecture Implications
 1. **TR-064 Service Permissions for `X_AVM-DE_HostFilter`**:
    - What specific right does AVM require to invoke `AddTicketTimeToHostEntryByIP`, `GetHostEntryByIP`, and `DisallowWANAccessByIP`?
    - Does unchecking "FRITZ!Box settings" and enabling only e.g. "Smart Home" or a specific subset still allow calling `X_AVM-DE_HostFilter` actions over TR-064?
    - Or does AVM categorize the `HostFilter` TR-064 service under the global "FRITZ!Box settings" administrative role?
-2. **App Permissions & Session Security**:
-   - Does FRITZ!OS provide an "App-only" or "Restricted Parental Controls" role for TR-064?
-   - Can we test this live by modifying `dev-agent` permissions in the FRITZ!Box UI or creating a `smarthome-restricted` test user without admin privileges?
+2. **App Architecture: Role-Based App Redesign (Super-Admin vs Restricted App)**:
+   - This research may guide an app redesign split into two profiles/tiers:
+     - **Super Administrator Mode (Parent)**: Has full access to all controls — TV power, media, blocking/unblocking internet access, and bonus time booking. Configured with parent credentials.
+     - **Restricted / Self-Service Mode (Child/Guest)**: Only displays remaining budget and allows booking the allowed daily bonus time (+45 min), without the power to unblock permanently or change TV settings.
+   - Investigate whether FRITZ!OS user accounts can be scoped so a kid's phone cannot invoke `DisallowWANAccessByIP` or modify profiles, even if they inspect the app network traffic.
+3. **FRITZ!OS Built-in vs Custom User Profiles**:
+   - What default user profile templates exist in FRITZ!OS 8.25?
+   - Can custom user groups or restricted API tokens be defined, or are we limited to the standard FRITZ!OS checkbox matrix?
+
 
 ## 3. Implementation & Verification Plan
 
