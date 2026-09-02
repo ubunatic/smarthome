@@ -11,3 +11,5 @@
 | 007 | [007-research-launching-ard-app-and-playing-tagesschau-streams.md](007-research-launching-ard-app-and-playing-tagesschau-streams.md) | Research launching ARD app and playing Tagesschau streams | Resolved |
 | 008 | [008-add-tagesschau-and-ard-launcher-buttons-to-android-app-and-go-cli.md](008-add-tagesschau-and-ard-launcher-buttons-to-android-app-and-go-cli.md) | Add Tagesschau and ARD launcher buttons to Android app and Go CLI | Draft |
 | 008 | [008-add-tagesschau-and-ard-launcher-buttons.md](008-add-tagesschau-and-ard-launcher-buttons.md) | Add Tagesschau and ARD launcher buttons to Android app and Go CLI | In Progress |
+| 009 | [009-phase-2-fritz-box-kindersicherung-bonus-time-booking-client-ui.md](009-phase-2-fritz-box-kindersicherung-bonus-time-booking-client-ui.md) | Phase 2: FRITZ!Box Kindersicherung bonus-time booking client & UI | Draft |
+| 009 | [009-phase-2-fritzbox-kindersicherung-bonus-time.md](009-phase-2-fritzbox-kindersicherung-bonus-time.md) | Phase 2: FRITZ!Box Kindersicherung bonus-time booking client & UI | Open |
