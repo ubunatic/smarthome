@@ -1,7 +1,7 @@
 # 002 — Phase 1: turn off Example TV (LG webOS TV)
 
-**Status**: Open (blocked on live TV access only — see §2 canary findings; automated
-`core/` tests now pass, see below)
+**Status**: Open (code complete, both modules build clean and `core/` tests pass —
+only the physical on-device power-off check remains, see §2)
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature
@@ -94,8 +94,23 @@ the client, per `docs/Canary.md`.
     manifest: {...}}`). Fixed in `core/src/main/kotlin/.../SsapProtocol.kt`; this is
     exactly the kind of protocol-framing bug the headless test suite exists to catch before
     it ever reaches a real TV.
-  - `app/` itself still cannot be built here — no Android SDK — see the `Makefile`'s
-    `setup-android-sdk` target for how to unblock that on the user's own machine.
+- Update (after `make setup-android-sdk` — `platform-tools`, `platforms;android-34`,
+  `build-tools;34.0.0` installed under `~/Android/Sdk`): added the project's
+  `local.properties` (`sdk.dir=/home/uwe/Android/Sdk`, gitignored — not committed) and a
+  `gradle.properties` (`android.useAndroidX=true`, required — AGP refused to resolve the
+  AndroidX dependency graph without it, since `useAndroidX` isn't on by default). With
+  both in place, `./gradlew :app:assembleDebug` was run for real — the first actual build
+  attempt of `app/` — and it **succeeded outright**, no code changes needed beyond the two
+  properties files: `BUILD SUCCESSFUL`, APK produced at
+  `app/build/outputs/apk/debug/app-debug.apk` (~6.9 MB). Re-ran `./gradlew :core:test`
+  immediately after (forced, no cache) to confirm no regression from touching build files:
+  still `BUILD SUCCESSFUL`, 6/6 tests passing.
+- On the network side: re-confirmed independently (separate run, same host) that this
+  sandbox still has no LAN route to Example TV (`198.51.100.50`) — `ping` and raw TCP
+  to port 3000 both fail with "No route to host", consistent with the original canary
+  finding above. This is a sandbox-wide restriction, not specific to any one run; the live
+  pairing/turnOff probe genuinely requires the user's own device on their own LAN and is
+  not achievable from here.
 
 ## 3. Implementation & Verification Plan
 
@@ -115,20 +130,25 @@ the client, per `docs/Canary.md`.
 - [x] `app/`: single-screen Home dashboard (per the Phase 1 slice of the mockup —
       https://claude.ai/code/artifact/acf73ff5-dc8d-44ee-8c36-5e8b72cf7601) with the
       Example TV card wired to the real `turnOff()` call; on/off pill reflects last known
-      state. See `app/src/main/kotlin/.../MainActivity.kt`. **Not compiled** — no Android
-      SDK in this sandbox; TV IP is currently a hardcoded constant (`MainActivity.EXAMPLE_TV_IP`)
-      per the v1 "manual setting" scope.
+      state. See `app/src/main/kotlin/.../MainActivity.kt`. **Builds clean**:
+      `./gradlew :app:assembleDebug` → `BUILD SUCCESSFUL`, APK at
+      `app/build/outputs/apk/debug/app-debug.apk`. TV IP is currently a hardcoded constant
+      (`MainActivity.EXAMPLE_TV_IP`) per the v1 "manual setting" scope.
 - [ ] Manual on-device check: install on phone, same Wi-Fi as Example TV, confirm the TV
-      physically turns off. **Not done** — needs the user's own device/network.
+      physically turns off. **Not done** — genuinely requires the user's own device and LAN;
+      confirmed (twice, independently) that this sandbox has no route to the TV at all.
 - **Exit criteria**: pressing "Turn off TV" in the installed app turns off the real
   Example TV. Headless `core/` tests pass (`./gradlew :core:test`) before this is
   considered done — per `docs/AgenticLoop.md` Invariant 2, the real device check is required
-  in addition to, not instead of, the test suite. **`core/` test half: done.** On-device
-  half: still open.
+  in addition to, not instead of, the test suite. **Code, build, and test half: done** —
+  both `core/` and `app/` build clean, `core/` tests pass 6/6. **On-device half: still
+  open**, and is expected to be the user's own final step (this sandbox cannot reach the
+  TV).
 
-**Not closing this ticket**: the automated `core/` test suite now genuinely passes, but
-the on-device check (installed app, real Example TV, physical power-off) has not — that
-needs an Android SDK (`make setup-android-sdk`), a connected phone on the same LAN as the
-TV, and a real pairing-prompt approval, none of which are available in this sandbox. Close
-this ticket only once that on-device check also passes. Update `issues/README.md` via
-`harnez index` when status changes.
+**Not closing this ticket**: the code is complete and both modules build/test clean, but
+the on-device check (installed app, real Example TV, physical power-off) has not
+happened — that step is not achievable in this sandbox (no LAN route to the TV) and needs
+the user to install the built APK on a phone on the same Wi-Fi as Example TV and confirm
+the "Turn off TV" button actually turns it off, including approving the one-time on-screen
+pairing prompt. Close this ticket only once that on-device check passes. Update
+`issues/README.md` via `harnez index` when status changes.
