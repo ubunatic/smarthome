@@ -1,6 +1,6 @@
 # 004 — Add play/pause button to pause device playback
 
-**Status**: Open
+**Status**: In Progress
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
