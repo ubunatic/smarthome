@@ -1,6 +1,6 @@
 # 015 — Research editing/combining permissions on an existing FRITZ!Box user
 
-**Status**: Open
+**Status**: Closed — live-verified, not viable. Editing an existing user's permissions works fine (no recreation needed), but checking all four non-admin boxes together still returns `606 Action Not Authorized` on `HostFilter`. This exhausts the FRITZ!OS 8.25 checkbox space; 014's "not viable" conclusion is now airtight. See §4.
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Security
@@ -79,14 +79,54 @@ combinations.
 
 ## 3. Deliverables & Exit Criteria
 
-- [ ] Edit the existing `dev-agent-smarthome` user in the FRITZ!Box web UI to add all
+- [x] Edit the existing `dev-agent-smarthome` user in the FRITZ!Box web UI to add all
       remaining non-admin checkboxes (Voice/NAS/VPN, keeping Smart Home checked, "FRITZ!Box
       settings" still unchecked). Record whether the edit UI worked as expected.
-- [ ] Re-run `go run ./cmd/fritzbox status -role smarthome -ip 198.51.100.50` against the
+- [x] Re-run `go run ./cmd/fritzbox status -role smarthome -ip 198.51.100.50` against the
       updated account and record the real result (200/401/606 — exact response, not a guess).
-- [ ] Update this ticket with the live result and a final recommendation.
-- **Exit criteria**: either (a) a checkbox combination is found that grants `HostFilter`
-  access without "FRITZ!Box settings", with a concrete recommendation to act on it, or (b) the
-  combination also fails, in which case close this as confirmation that 014's "not viable"
-  finding is exhaustive — no further checkbox permutations remain to test, and this line of
+- [x] Update this ticket with the live result and a final recommendation.
+- **Exit criteria met**: (b) — the combination also fails. This confirms 014's "not viable"
+  finding is exhaustive; no further checkbox permutations remain to test, and this line of
   research should not be reopened without a new FRITZ!OS version or a different mechanism.
+
+## 4. Live result (2026-09-03)
+
+The user edited the existing `dev-agent-smarthome` account in place via *System →
+FRITZ!Box-Benutzer* — no need to delete/recreate the user; the standard edit form let all
+four non-admin checkboxes be checked directly (Voice messages/faxes/FRITZ!App Fon and call
+list, Smart Home, Access to NAS content, VPN), with "FRITZ!Box settings" left unchecked. No
+surprises: no forced re-login, no password reset, the change was live for the next request.
+
+Live TR-064 test, same account, same code path used in 014:
+
+```
+$ go run ./cmd/fritzbox status -role smarthome -ip 198.51.100.50
+Failed to get host status for 198.51.100.50: GetHostEntryByIP: SOAP request returned status 500:
+<s:Fault><faultcode>s:Client</faultcode><faultstring>UPnPError</faultstring>
+<detail><UPnPError xmlns="urn:dslforum-org:control-1-0">
+<errorCode>606</errorCode><errorDescription>Action Not Authorized</errorDescription>
+</UPnPError></detail></s:Fault>
+```
+
+Same `606 Action Not Authorized` as 014's single-checkbox ("Smart Home" only) test — checking
+all four non-admin boxes together made no difference. Control check against the existing
+full-admin `dev-agent` account, same session, confirms the harness itself is still correct:
+
+```
+$ go run ./cmd/fritzbox status -role admin -ip 198.51.100.50
+Host Status for Example TV (198.51.100.50):
+  ...
+```
+→ `200 OK`.
+
+**Conclusion**: this closes the last open variable from 014. Editing an existing user works
+exactly as expected (no operational surprise there), and the full combination of every
+non-"FRITZ!Box settings" checkbox still yields `606` — confirming AVM's per-service rights
+model (`C or A`) is genuinely not reachable through any combination of FRITZ!OS 8.25's UI
+checkboxes for the `X_AVM-DE_HostFilter` service. There is no remaining checkbox permutation
+to test. **Final recommendation, now fully confirmed**: keep `dev-agent` as the production
+full-admin account; the residual risk (a leaked credential grants full router control, not
+just parental-control scope) is accepted and documented, not further mitigable via FRITZ!OS
+8.25's user-permission model. Do not reopen this line of research without a new FRITZ!OS
+version or a different, non-checkbox mechanism (e.g. a documented scoped API token) becoming
+available.
