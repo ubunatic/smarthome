@@ -39,9 +39,16 @@ To turn the TV on remotely from the phone or CLI without reaching for the physic
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Probe Wake-on-LAN live from host using Go / UDP script against MAC `00:11:22:33:44:55` while the TV is turned off.
-- [ ] Determine if Example TV settings currently have "Turn on via Wi-Fi" / "Mobile TV On" enabled.
+- [x] Probe Wake-on-LAN live from host using Go / UDP script against MAC `00:11:22:33:44:55` while the TV is turned off.
+- [x] Determine if Example TV settings currently have "Turn on via Wi-Fi" / "Mobile TV On" enabled.
+      **Confirmed**: TV powered on immediately upon receiving the UDP Magic Packet!
 - [ ] If responsive, implement `TurnOn(mac)` in Go `internal/webos` and CLI command `example-tv on`.
 - [ ] Implement `turnOn(mac)` helper in Kotlin `core/` (`WebOsTvClient` or dedicated `WakeOnLan` utility).
 - [ ] Add "Turn on TV" button / toggle to Android dashboard `MainActivity` when state is OFF.
 - [ ] Verify end-to-end on phone and record findings in this ticket.
+
+### Live Canary Probe Result (2026-09-02)
+- Sent 102-byte Wake-on-LAN Magic Packet to `255.255.255.255:9` targeting MAC `00:11:22:33:44:55`.
+- Example TV responded immediately and powered on.
+- Conclusion: Wake-on-LAN / WoWLAN is active and fully functional on Example TV.
+
