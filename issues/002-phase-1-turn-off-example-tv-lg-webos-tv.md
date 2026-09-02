@@ -1,7 +1,7 @@
 # 002 — Phase 1: turn off Example TV (LG webOS TV)
 
-**Status**: Open (real on-device test found a crash — `java.net.http` unavailable on a
-custom-ROM device — fixed by swapping to OkHttp; fix awaiting device retest, see §2)
+**Status**: Open (OkHttp fix confirmed no crash; retest surfaced a second finding — TV
+only reachable on the TLS port — fixed with a port fallback; awaiting device retest, see §2)
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature
@@ -159,6 +159,55 @@ java.lang.ClassNotFoundException: Didn't find class "java.net.http.HttpClient" o
     reliably available from this sandbox); that retest result isn't in yet as of this
     write-up.
 
+### Second on-device retest — reachable but no pairing prompt, TLS-only port (2026-09-02)
+
+The OkHttp fix worked: no more crash. Retest confirmed the phone (`198.51.100.10/24`)
+and the TV (`198.51.100.50`) are genuinely on the same subnet — the phone pings the TV
+in 27-33ms, so this is not a network-reachability problem. Result: the app showed its own
+graceful error state ("Could not reach Example TV. Check it's on the same Wi-Fi.") — no
+crash, but also no on-screen pairing prompt ever appeared on the TV.
+
+- **Root cause**: `SsapProtocol.kt` defines both `wsUri()`/`DEFAULT_PORT` (3000, plaintext)
+  and `wssUri()`/`SECURE_PORT` (3001, TLS), but `WebOsTvClient` only ever attempted the
+  plaintext port — `wssUri()` existed but was never actually wired up as a fallback. This
+  is a known real-world webOS wrinkle: firmware from webOS 22+ (most TVs from ~2022 on)
+  closes port 3000 entirely and only accepts the TLS-secured 3001, presenting LG's own
+  self-signed certificate. Community clients (`bscpylgtv`, `lgtv2`) all handle both ports
+  plus the self-signed cert for exactly this reason; guessing one port up front isn't
+  robust when Example TV's exact webOS version isn't known.
+- **Fix**:
+  - `WebOsTvClient.openRegisteredSession` (now backed by a new private `attemptSession`)
+    tries `ws://host:3000/` first and, only on a **connection-level** failure that happens
+    before the socket ever opened (`TvSocketListener.onClosed`/`onFailure` firing with
+    `opened == false` — a refused connection or TLS/handshake failure, distinct from an
+    SSAP-level rejection after a successful connection), retries once against
+    `wss://host:3001/`. A failure *after* the socket opened is a real error and still
+    surfaces as one — no blind retry-forever.
+  - `OkHttpTvSocket.connect` now branches on the URI scheme: for `wss://` it builds the
+    `OkHttpClient` with a trust-all `SSLSocketFactory`/`X509TrustManager` and a
+    permissive hostname verifier, since LG's self-signed cert will never validate against
+    the platform trust store. Scoped and commented as intentional: this is a LAN-only,
+    user-initiated pairing to one device the user physically owns and approves on-screen,
+    not a general-purpose HTTPS client — the trust-all factory is a private helper local
+    to this file, not reused anywhere else.
+  - Added 3 new `core/` tests (`WebOsTvClientTest.kt`) using the existing
+    `FakeTvSocket`/`FakeTvSocketFactory` pattern: fallback triggered via `onClosed` before
+    open, fallback triggered via `onFailure` before open (asserting the second socket's
+    URI is exactly `wss://<host>:3001/` and that pairing/turnOff still completes through
+    it), and a negative case confirming a failure *after* the socket opened does **not**
+    trigger a retry.
+  - `./gradlew :core:test` re-run: `BUILD SUCCESSFUL`, now 9/9 tests passing
+    (`tests="9" skipped="0" failures="0" errors="0"`).
+  - `./gradlew :app:assembleDebug` re-run: `BUILD SUCCESSFUL`.
+  - **Not yet re-verified on the actual phone** — same as before, the coordinator is
+    handling reinstall/retest directly.
+- **Known follow-up, not a code fix**: if the app still can't reach the TV after this fix,
+  the next suspect is a TV-side setting — LG's "LG Connect Apps" / mobile-app network
+  standby needs to be enabled on the TV itself for it to accept pairing connections at
+  all, including while the screen is off. That's a physical device setting for the user to
+  check, not application behavior — flagged here as a follow-up, nothing to build for it
+  yet.
+
 ## 3. Implementation & Verification Plan
 
 - [x] Canary probe: attempted from this dev sandbox; blocked by sandbox network isolation
@@ -169,13 +218,13 @@ java.lang.ClassNotFoundException: Didn't find class "java.net.http.HttpClient" o
       `OkHttpTvSocket` (formerly `JdkTvSocket`) — see the on-device crash finding above for
       why the real `TvSocket` implementation is OkHttp-based, not `java.net.http`-based.
 - [x] `core/` tests: headless JUnit against a mocked WebSocket — pairing handshake, turnOff
-      request framing, reconnect-with-stored-key path, error handling. See
+      request framing, reconnect-with-stored-key path, error handling, ws→wss port
+      fallback (both `onClosed`- and `onFailure`-triggered, plus a negative case). See
       `core/src/test/kotlin/.../WebOsTvClientTest.kt` + `FakeTvSocket.kt`. **Actually run**
-      in this sandbox once `javac` was installed: `./gradlew :core:test` → `BUILD
-      SUCCESSFUL`, 6/6 tests passing (`tests="6" skipped="0" failures="0" errors="0"` in
-      the JUnit XML report). The run also caught and fixed a real bug in
-      `SsapProtocol.registerRequest` (manifest fields weren't nested under `"manifest"` in
-      the payload) — see §2 update above.
+      in this sandbox: `./gradlew :core:test` → `BUILD SUCCESSFUL`, 9/9 tests passing
+      (`tests="9" skipped="0" failures="0" errors="0"` in the JUnit XML report). Along the
+      way this caught two real bugs: `SsapProtocol.registerRequest`'s manifest nesting
+      (see §2) and the missing ws→wss fallback (see §2 second retest).
 - [x] `app/`: single-screen Home dashboard (per the Phase 1 slice of the mockup —
       https://claude.ai/code/artifact/acf73ff5-dc8d-44ee-8c36-5e8b72cf7601) with the
       Example TV card wired to the real `turnOff()` call; on/off pill reflects last known
@@ -184,23 +233,27 @@ java.lang.ClassNotFoundException: Didn't find class "java.net.http.HttpClient" o
       `app/build/outputs/apk/debug/app-debug.apk`. TV IP is currently a hardcoded constant
       (`MainActivity.EXAMPLE_TV_IP`) per the v1 "manual setting" scope.
 - [~] Manual on-device check: install on phone, same Wi-Fi as Example TV, confirm the TV
-      physically turns off. **In progress, real finding**: first attempt crashed (see
-      on-device crash finding above); fix (OkHttp swap) committed, `core/` tests and
-      `app/` build both re-verified green, but the fixed build has **not yet been
-      reinstalled/retested on the actual phone** — the coordinator is handling that
-      retest directly.
+      physically turns off. **In progress, two real findings so far, both fixed**:
+      (1) `java.net.http` crash on the custom-ROM phone → fixed with OkHttp; (2) TV
+      reachable but no pairing prompt, TLS-only firmware → fixed with ws→wss port
+      fallback. `core/` tests and `app/` build both re-verified green after each fix, but
+      the latest fixed build has **not yet been reinstalled/retested on the actual
+      phone** — the coordinator is handling that retest directly.
 - **Exit criteria**: pressing "Turn off TV" in the installed app turns off the real
   Example TV. Headless `core/` tests pass (`./gradlew :core:test`) before this is
   considered done — per `docs/AgenticLoop.md` Invariant 2, the real device check is required
   in addition to, not instead of, the test suite. **Code, build, and test half: done** —
-  both `core/` and `app/` build clean, `core/` tests pass 6/6. **On-device half: still
-  open** — first real attempt crashed and surfaced a genuine bug (now fixed); the retest
-  with the fix is pending.
+  both `core/` and `app/` build clean, `core/` tests pass 9/9. **On-device half: still
+  open** — two real attempts, two real bugs found and fixed; the retest with the latest
+  fix is pending.
 
-**Not closing this ticket**: the on-device check has not passed yet — its first real run
-crashed (java.net.http missing on the user's custom-ROM device), which is exactly the kind
-of finding this step exists to catch. The fix (OkHttp-based `TvSocket`) is committed and
-both `core/` tests and `app/`'s build are re-verified clean, but the fixed APK has not yet
-been confirmed working on the real phone against the real Example TV. Close this ticket
-only once that retest passes. Update
+**Not closing this ticket**: the on-device check has not passed yet. Two real attempts so
+far have each surfaced a genuine bug (java.net.http unavailable on this ROM, then TLS-only
+firmware needing the wss fallback) — exactly the kind of finding this step exists to
+catch. Both fixes are committed and `core/` tests + `app/`'s build are re-verified clean
+after each, but the latest fixed APK has not yet been confirmed working on the real phone
+against the real Example TV. If it still can't reach the TV after this fix, the next
+thing to check is the TV's own "LG Connect Apps" network-standby setting (see §2 follow-up
+note) — a device setting, not application behavior. Close this ticket only once the
+on-device retest passes. Update
 `issues/README.md` via `harnez index` when status changes.
