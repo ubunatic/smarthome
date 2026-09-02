@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Smarthome" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+</resources>
