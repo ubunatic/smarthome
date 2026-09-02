@@ -1,7 +1,7 @@
 # 002 — Phase 1: turn off Example TV (LG webOS TV)
 
-**Status**: Open (code complete, both modules build clean and `core/` tests pass —
-only the physical on-device power-off check remains, see §2)
+**Status**: Open (real on-device test found a crash — `java.net.http` unavailable on a
+custom-ROM device — fixed by swapping to OkHttp; fix awaiting device retest, see §2)
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature
@@ -112,13 +112,62 @@ the client, per `docs/Canary.md`.
   pairing/turnOff probe genuinely requires the user's own device on their own LAN and is
   not achievable from here.
 
+### First real on-device test — crash found and fixed (2026-09-02)
+
+The user installed the built APK on their own phone (SHIFTphone_8, Android 14 / API 34,
+SHIFTOS — a de-Googled, Lineage-based custom ROM) and tapped "Turn off TV". The app
+crashed. Full logcat trace:
+
+```
+java.lang.ClassNotFoundException: Didn't find class "java.net.http.HttpClient" on path: DexPathList[[zip file ".../base.apk"], nativeLibraryDirectories=[...]]
+	at com.ubunatic.smarthome.core.JdkTvSocket.connect(JdkTvSocket.kt:17)
+	at com.ubunatic.smarthome.core.WebOsTvClient.openRegisteredSession(WebOsTvClient.kt:88)
+	at com.ubunatic.smarthome.core.WebOsTvClient.turnOff(WebOsTvClient.kt:53)
+	at com.ubunatic.smarthome.app.MainActivity.onTurnOffClicked(MainActivity.kt:39)
+```
+
+- **Root cause**: `java.net.http.HttpClient`/`WebSocket` is documented as available from
+  Android API 34, and the device self-reports API 34 — but its bootclasspath doesn't
+  actually ship that class, plausibly because it's a mainline-module-delivered piece of
+  libcore that a de-Googled/custom ROM doesn't guarantee even at the "right" API level.
+  More fundamentally: this project's own `minSdk` is 26, so depending on a class that's
+  only conditionally present at API 34 was the wrong choice from the start — not an edge
+  case to special-case around.
+  - This is exactly the outcome the on-device check step exists to catch — a real crash
+    on real hardware that no amount of headless JUnit testing (which mocks `TvSocket`
+    entirely) or `assembleDebug` success (which only proves the code compiles, not that
+    every referenced platform class exists at runtime on every device) could have caught.
+    Both had already passed; this device is real, running real SHIFTOS.
+- **Fix**: replaced the `java.net.http`-based `TvSocket` implementation with one built on
+  OkHttp (`com.squareup.okhttp3:okhttp:4.12.0`) — a plain JVM library bundled into the
+  APK itself, so its availability doesn't depend on what the platform's bootclasspath
+  happens to ship. `core/src/main/kotlin/.../JdkTvSocket.kt` (+ `JdkTvSocketFactory`) was
+  renamed to `OkHttpTvSocket.kt` (+ `OkHttpTvSocketFactory`) and rewritten against
+  OkHttp's `WebSocketListener` API; `WebOsTvClient`'s default `socketFactory` now points
+  at `OkHttpTvSocketFactory`. The `TvSocket`/`TvSocketListener` interface, `WebOsTvClient`,
+  and all existing tests were untouched — this is a pure implementation swap behind an
+  existing seam, which is exactly why that seam (`TvSocket`) was built as an interface in
+  the first place.
+  - Added `implementation("com.squareup.okhttp3:okhttp:4.12.0")` to `core/build.gradle.kts`.
+  - `./gradlew :core:test` re-run after the swap: still `BUILD SUCCESSFUL`, 6/6 tests
+    passing — confirms the swap didn't change any observable request/response framing.
+  - `./gradlew :app:assembleDebug` re-run: still `BUILD SUCCESSFUL`, fresh APK at
+    `app/build/outputs/apk/debug/app-debug.apk` (now ~8.7 MB, up from ~6.9 MB — the OkHttp
+    jar bundled into the APK).
+  - **Not yet re-verified on the actual phone** — the coordinator is handling
+    reinstall/retest on the device directly (adb access to the physical phone isn't
+    reliably available from this sandbox); that retest result isn't in yet as of this
+    write-up.
+
 ## 3. Implementation & Verification Plan
 
 - [x] Canary probe: attempted from this dev sandbox; blocked by sandbox network isolation
       (see findings above) — not a TV or protocol issue. Re-run required on a real LAN.
 - [x] `core/`: `WebOsTvClient` — pair (persist client key), connect, `turnOff()`. See
       `core/src/main/kotlin/com/ubunatic/smarthome/core/` (`WebOsTvClient.kt`,
-      `SsapProtocol.kt`, `TvSocket.kt`, `JdkTvSocket.kt`, `ClientKeyStore.kt`).
+      `SsapProtocol.kt`, `TvSocket.kt`, `OkHttpTvSocket.kt`, `ClientKeyStore.kt`).
+      `OkHttpTvSocket` (formerly `JdkTvSocket`) — see the on-device crash finding above for
+      why the real `TvSocket` implementation is OkHttp-based, not `java.net.http`-based.
 - [x] `core/` tests: headless JUnit against a mocked WebSocket — pairing handshake, turnOff
       request framing, reconnect-with-stored-key path, error handling. See
       `core/src/test/kotlin/.../WebOsTvClientTest.kt` + `FakeTvSocket.kt`. **Actually run**
@@ -134,21 +183,24 @@ the client, per `docs/Canary.md`.
       `./gradlew :app:assembleDebug` → `BUILD SUCCESSFUL`, APK at
       `app/build/outputs/apk/debug/app-debug.apk`. TV IP is currently a hardcoded constant
       (`MainActivity.EXAMPLE_TV_IP`) per the v1 "manual setting" scope.
-- [ ] Manual on-device check: install on phone, same Wi-Fi as Example TV, confirm the TV
-      physically turns off. **Not done** — genuinely requires the user's own device and LAN;
-      confirmed (twice, independently) that this sandbox has no route to the TV at all.
+- [~] Manual on-device check: install on phone, same Wi-Fi as Example TV, confirm the TV
+      physically turns off. **In progress, real finding**: first attempt crashed (see
+      on-device crash finding above); fix (OkHttp swap) committed, `core/` tests and
+      `app/` build both re-verified green, but the fixed build has **not yet been
+      reinstalled/retested on the actual phone** — the coordinator is handling that
+      retest directly.
 - **Exit criteria**: pressing "Turn off TV" in the installed app turns off the real
   Example TV. Headless `core/` tests pass (`./gradlew :core:test`) before this is
   considered done — per `docs/AgenticLoop.md` Invariant 2, the real device check is required
   in addition to, not instead of, the test suite. **Code, build, and test half: done** —
   both `core/` and `app/` build clean, `core/` tests pass 6/6. **On-device half: still
-  open**, and is expected to be the user's own final step (this sandbox cannot reach the
-  TV).
+  open** — first real attempt crashed and surfaced a genuine bug (now fixed); the retest
+  with the fix is pending.
 
-**Not closing this ticket**: the code is complete and both modules build/test clean, but
-the on-device check (installed app, real Example TV, physical power-off) has not
-happened — that step is not achievable in this sandbox (no LAN route to the TV) and needs
-the user to install the built APK on a phone on the same Wi-Fi as Example TV and confirm
-the "Turn off TV" button actually turns it off, including approving the one-time on-screen
-pairing prompt. Close this ticket only once that on-device check passes. Update
+**Not closing this ticket**: the on-device check has not passed yet — its first real run
+crashed (java.net.http missing on the user's custom-ROM device), which is exactly the kind
+of finding this step exists to catch. The fix (OkHttp-based `TvSocket`) is committed and
+both `core/` tests and `app/`'s build are re-verified clean, but the fixed APK has not yet
+been confirmed working on the real phone against the real Example TV. Close this ticket
+only once that retest passes. Update
 `issues/README.md` via `harnez index` when status changes.
