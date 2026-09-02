@@ -8,4 +8,4 @@
 | 004 | [004-add-play-pause-button-to-pause-device-playback.md](004-add-play-pause-button-to-pause-device-playback.md) | Add play/pause button to pause device playback | Closed |
 | 005 | [005-add-explicit-connection-and-handshake-timeouts-to-okhttptvsocket.md](005-add-explicit-connection-and-handshake-timeouts-to-okhttptvsocket.md) | Add explicit connection and handshake timeouts to OkHttpTvSocket | Open |
 | 006 | [006-research-feasibility-turn-on-example-tv-wake-on-lan.md](006-research-feasibility-turn-on-example-tv-wake-on-lan.md) | Research feasibility of turning on Example TV (Wake-on-LAN / WoL) | In Progress |
-| 007 | [007-research-launching-ard-app-and-playing-tagesschau-streams.md](007-research-launching-ard-app-and-playing-tagesschau-streams.md) | Research launching ARD app and playing Tagesschau streams | In Progress |
+| 007 | [007-research-launching-ard-app-and-playing-tagesschau-streams.md](007-research-launching-ard-app-and-playing-tagesschau-streams.md) | Research launching ARD app and playing Tagesschau streams | Resolved |
