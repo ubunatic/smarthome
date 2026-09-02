@@ -1,0 +1,68 @@
+package com.ubunatic.smarthome.core
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+
+class WakeOnLanTest {
+
+    @Test
+    fun `parses colon-separated and hyphen-separated MAC addresses`() {
+        val colon = WakeOnLan.parseMac("00:11:22:33:44:55")
+        val hyphen = WakeOnLan.parseMac("00-11-22-33-44-55")
+
+        val expected = byteArrayOf(
+            0x00.toByte(), 0x11.toByte(), 0x22.toByte(),
+            0x33.toByte(), 0x44.toByte(), 0x55.toByte()
+        )
+
+        assertEquals(expected.toList(), colon.toList())
+        assertEquals(expected.toList(), hyphen.toList())
+    }
+
+    @Test
+    fun `rejects invalid MAC format`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            WakeOnLan.parseMac("invalid-mac")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            WakeOnLan.parseMac("b0:37:95:3b:1c") // only 5 octets
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            WakeOnLan.parseMac("00:11:22:33:44:55:aa") // 7 octets
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            WakeOnLan.parseMac("b0:37:95:3b:1c:zz") // non-hex
+        }
+    }
+
+    @Test
+    fun `builds valid 102-byte Wake-on-LAN magic packet`() {
+        val mac = "00:11:22:33:44:55"
+        val packet = WakeOnLan.buildMagicPacket(mac)
+
+        assertEquals(102, packet.size)
+
+        // First 6 bytes must be 0xFF
+        for (i in 0 until 6) {
+            assertEquals(0xFF.toByte(), packet[i], "Header byte $i must be 0xFF")
+        }
+
+        val expectedMac = byteArrayOf(
+            0x00.toByte(), 0x11.toByte(), 0x22.toByte(),
+            0x33.toByte(), 0x44.toByte(), 0x55.toByte()
+        )
+
+        // 16 repetitions of the MAC
+        for (rep in 0 until 16) {
+            val offset = 6 + rep * 6
+            for (b in 0 until 6) {
+                assertEquals(
+                    expectedMac[b],
+                    packet[offset + b],
+                    "Mismatch in repetition $rep, byte $b"
+                )
+            }
+        }
+    }
+}

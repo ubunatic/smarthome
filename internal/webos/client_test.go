@@ -273,3 +273,39 @@ func TestFallbackToWss(t *testing.T) {
 		t.Errorf("expected second dial wss, got %s", dialedURLs[1])
 	}
 }
+
+func TestBuildMagicPacket(t *testing.T) {
+	mac := "00:11:22:33:44:55"
+	packet, err := webos.BuildMagicPacket(mac)
+	if err != nil {
+		t.Fatalf("BuildMagicPacket failed: %v", err)
+	}
+
+	if len(packet) != 102 {
+		t.Fatalf("expected packet length 102, got %d", len(packet))
+	}
+
+	for i := 0; i < 6; i++ {
+		if packet[i] != 0xFF {
+			t.Errorf("expected header byte %d to be 0xFF, got 0x%02X", i, packet[i])
+		}
+	}
+
+	expectedMacBytes := []byte{0x00, 0x11, 0x22, 0x33, 0x44, 0x55}
+	for rep := 0; rep < 16; rep++ {
+		offset := 6 + rep*6
+		for b := 0; b < 6; b++ {
+			if packet[offset+b] != expectedMacBytes[b] {
+				t.Errorf("rep %d byte %d mismatch: expected 0x%02X, got 0x%02X", rep, b, expectedMacBytes[b], packet[offset+b])
+			}
+		}
+	}
+}
+
+func TestBuildMagicPacketInvalidMac(t *testing.T) {
+	_, err := webos.BuildMagicPacket("invalid-mac")
+	if err == nil {
+		t.Errorf("expected error for invalid MAC, got nil")
+	}
+}
+

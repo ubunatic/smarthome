@@ -50,6 +50,9 @@ test-core:
 test-go:
 	go test -v ./...
 
+example-tv-on:
+	go run ./cmd/example-tv on
+
 example-tv-off:
 	go run ./cmd/example-tv off
 

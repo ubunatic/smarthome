@@ -151,6 +151,15 @@ func (c *Client) TurnOff(ctx context.Context) error {
 	return c.sendRequest(ctx, "turnOff_0", URITurnOff)
 }
 
+// TurnOn sends a Wake-on-LAN Magic Packet to wake the TV.
+// If mac is empty, DefaultMAC is used.
+func (c *Client) TurnOn(mac string) error {
+	if mac == "" {
+		mac = DefaultMAC
+	}
+	return WakeOnLan(mac, DefaultBroadcast)
+}
+
 // Play pairs (reusing a stored key when available) and sends
 // ssap://media.controls/play, returning once the TV acknowledges the request.
 func (c *Client) Play(ctx context.Context) error {
@@ -162,4 +171,5 @@ func (c *Client) Play(ctx context.Context) error {
 func (c *Client) Pause(ctx context.Context) error {
 	return c.sendRequest(ctx, "pause_0", URIPause)
 }
+
 

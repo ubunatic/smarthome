@@ -29,12 +29,14 @@ class MainActivity : AppCompatActivity() {
         tvClient = WebOsTvClient(host = EXAMPLE_TV_IP, keyStore = EncryptedClientKeyStore(this))
 
         render()
+        binding.turnOnButton.setOnClickListener { onTurnOnClicked() }
         binding.turnOffButton.setOnClickListener { onTurnOffClicked() }
         binding.playButton.setOnClickListener { onPlayClicked() }
         binding.pauseButton.setOnClickListener { onPauseClicked() }
     }
 
     private fun setControlsEnabled(enabled: Boolean) {
+        binding.turnOnButton.isEnabled = enabled
         binding.turnOffButton.isEnabled = enabled
         binding.playButton.isEnabled = enabled
         binding.pauseButton.isEnabled = enabled
@@ -70,6 +72,24 @@ class MainActivity : AppCompatActivity() {
                     binding.statusText.text = ""
                 } else {
                     binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
+                }
+                render()
+            }
+        }
+    }
+
+    private fun onTurnOnClicked() {
+        setControlsEnabled(false)
+        binding.statusText.text = getString(R.string.turning_on)
+
+        tvClient.turnOn().whenComplete { _, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null) {
+                    state = TvState.ON
+                    binding.statusText.text = ""
+                } else {
+                    binding.statusText.text = getString(R.string.turn_on_failed, getString(R.string.tv_name))
                 }
                 render()
             }

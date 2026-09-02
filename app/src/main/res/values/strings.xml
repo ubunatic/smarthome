@@ -2,11 +2,14 @@
     <string name="app_name">smarthome</string>
     <string name="tv_name">Example TV</string>
     <string name="turn_off_tv">Turn off TV</string>
+    <string name="turn_on_tv">Turn on TV</string>
     <string name="state_on">ON</string>
     <string name="state_off">OFF</string>
     <string name="state_unknown">UNKNOWN</string>
     <string name="turning_off">Turning off…</string>
+    <string name="turning_on">Turning on…</string>
     <string name="turn_off_failed">Could not reach %1$s. Check it\'s on the same Wi-Fi.</string>
+    <string name="turn_on_failed">Failed to send Wake-on-LAN packet to %1$s.</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
     <string name="sending_command">Sending command…</string>

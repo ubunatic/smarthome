@@ -71,15 +71,32 @@
                     android:text="@string/media_pause" />
             </LinearLayout>
 
-            <Button
-                android:id="@+id/turnOffButton"
+            <LinearLayout
+                android:id="@+id/powerControlsRow"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/turn_off_tv"
+                android:orientation="horizontal"
                 app:layout_constraintTop_toBottomOf="@id/mediaControlsRow"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent">
+
+                <Button
+                    android:id="@+id/turnOnButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/turn_on_tv" />
+
+                <Button
+                    android:id="@+id/turnOffButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/turn_off_tv" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/statusText"
@@ -88,7 +105,7 @@
                 android:layout_marginTop="8dp"
                 android:textSize="12sp"
                 android:alpha="0.7"
-                app:layout_constraintTop_toBottomOf="@id/turnOffButton"
+                app:layout_constraintTop_toBottomOf="@id/powerControlsRow"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 

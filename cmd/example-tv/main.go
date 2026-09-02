@@ -12,9 +12,11 @@ import (
 
 const (
 	defaultHost = "198.51.100.50"
-	usageText   = `Usage: example-tv [-host <ip>] <command>
+	defaultMAC  = webos.DefaultMAC
+	usageText   = `Usage: example-tv [-host <ip>] [-mac <mac>] <command>
 
 Commands:
+  on      Turn on Example TV via Wake-on-LAN
   off     Turn off Example TV (pairs automatically if needed)
   pair    Pair with Example TV and save the client-key
   play    Resume/play media playback
@@ -24,6 +26,7 @@ Commands:
 
 func main() {
 	hostFlag := flag.String("host", defaultHost, "IP or hostname of Example TV")
+	macFlag := flag.String("mac", defaultMAC, "MAC address of Example TV for Wake-on-LAN")
 	timeoutFlag := flag.Duration("timeout", 30*time.Second, "Timeout for command completion (includes user pairing prompt approval)")
 	flag.Usage = func() {
 		fmt.Fprint(os.Stderr, usageText)
@@ -52,6 +55,14 @@ func main() {
 	defer cancel()
 
 	switch subcmd {
+	case "on":
+		fmt.Printf("Waking up Example TV (MAC: %s)...\n", *macFlag)
+		if err := webos.WakeOnLan(*macFlag, webos.DefaultBroadcast); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to send Wake-on-LAN packet: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("Wake-on-LAN magic packet sent.")
+
 	case "pair":
 		fmt.Printf("Connecting to %s to pair (check TV screen if prompted)...\n", *hostFlag)
 		key, err := client.Pair(ctx)
