@@ -48,12 +48,20 @@ class WebOsTvClient(
     }
 
     /** Pairs (reusing a stored key when available), then sends `ssap://system/turnOff`. */
-    fun turnOff(): CompletableFuture<Unit> {
+    fun turnOff(): CompletableFuture<Unit> = sendRequest("turnOff", SsapProtocol.URI_TURN_OFF)
+
+    /** Pairs (reusing a stored key when available), then sends `ssap://media.controls/play`. */
+    fun play(): CompletableFuture<Unit> = sendRequest("play", SsapProtocol.URI_PLAY)
+
+    /** Pairs (reusing a stored key when available), then sends `ssap://media.controls/pause`. */
+    fun pause(): CompletableFuture<Unit> = sendRequest("pause", SsapProtocol.URI_PAUSE)
+
+    private fun sendRequest(prefix: String, uri: String): CompletableFuture<Unit> {
         val result = CompletableFuture<Unit>()
-        val requestId = nextId("turnOff")
+        val requestId = nextId(prefix)
         openRegisteredSession(
             onRegistered = { socket, _ ->
-                socket.send(SsapProtocol.request(requestId, SsapProtocol.URI_TURN_OFF).toString())
+                socket.send(SsapProtocol.request(requestId, uri).toString())
             },
             onResponse = { socket, json ->
                 if (json.optString("id") == requestId) {
@@ -64,12 +72,13 @@ class WebOsTvClient(
             onError = { result.completeExceptionally(it) },
             onDisconnected = { _, reason ->
                 if (!result.isDone) {
-                    result.completeExceptionally(WebOsTvException("connection closed before turnOff completed: $reason"))
+                    result.completeExceptionally(WebOsTvException("connection closed before $prefix completed: $reason"))
                 }
             },
         )
         return result
     }
+
 
     /**
      * Opens a socket, sends `register` (with the stored key if any), and dispatches

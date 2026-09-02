@@ -17,6 +17,8 @@ const (
 Commands:
   off     Turn off Example TV (pairs automatically if needed)
   pair    Pair with Example TV and save the client-key
+  play    Resume/play media playback
+  pause   Pause media playback
 `
 )
 
@@ -66,6 +68,22 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println("Example TV is turning off.")
+
+	case "play":
+		fmt.Printf("Sending play to %s...\n", *hostFlag)
+		if err := client.Play(ctx); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to send play: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("Play sent.")
+
+	case "pause":
+		fmt.Printf("Sending pause to %s...\n", *hostFlag)
+		if err := client.Pause(ctx); err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to send pause: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("Pause sent.")
 
 	default:
 		fmt.Fprintf(os.Stderr, "Unknown command: %s\n\n", subcmd)

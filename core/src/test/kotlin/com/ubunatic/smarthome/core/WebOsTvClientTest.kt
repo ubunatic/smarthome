@@ -90,6 +90,61 @@ class WebOsTvClientTest {
     }
 
     @Test
+    fun `play sends the ssap media controls play request after registration`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.play()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val playRequest = JSONObject(socket.sentMessages[1])
+        assertEquals("request", playRequest.getString("type"))
+        assertEquals("ssap://media.controls/play", playRequest.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${playRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+        assertTrue(socket.closed)
+    }
+
+    @Test
+    fun `pause sends the ssap media controls pause request after registration`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.pause()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val pauseRequest = JSONObject(socket.sentMessages[1])
+        assertEquals("request", pauseRequest.getString("type"))
+        assertEquals("ssap://media.controls/pause", pauseRequest.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${pauseRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+        assertTrue(socket.closed)
+    }
+
+
+    @Test
     fun `reconnect with a stored key sends register with the client-key and skips the prompt wait`() {
         val keyStore = InMemoryClientKeyStore()
         keyStore.saveKey(host, "previously-paired-key")

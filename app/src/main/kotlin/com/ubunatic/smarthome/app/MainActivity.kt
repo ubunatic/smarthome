@@ -30,15 +30,59 @@ class MainActivity : AppCompatActivity() {
 
         render()
         binding.turnOffButton.setOnClickListener { onTurnOffClicked() }
+        binding.playButton.setOnClickListener { onPlayClicked() }
+        binding.pauseButton.setOnClickListener { onPauseClicked() }
+    }
+
+    private fun setControlsEnabled(enabled: Boolean) {
+        binding.turnOffButton.isEnabled = enabled
+        binding.playButton.isEnabled = enabled
+        binding.pauseButton.isEnabled = enabled
+    }
+
+    private fun onPlayClicked() {
+        setControlsEnabled(false)
+        binding.statusText.text = getString(R.string.sending_command)
+
+        tvClient.play().whenComplete { _, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null) {
+                    state = TvState.ON
+                    binding.statusText.text = ""
+                } else {
+                    binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
+                }
+                render()
+            }
+        }
+    }
+
+    private fun onPauseClicked() {
+        setControlsEnabled(false)
+        binding.statusText.text = getString(R.string.sending_command)
+
+        tvClient.pause().whenComplete { _, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null) {
+                    state = TvState.ON
+                    binding.statusText.text = ""
+                } else {
+                    binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
+                }
+                render()
+            }
+        }
     }
 
     private fun onTurnOffClicked() {
-        binding.turnOffButton.isEnabled = false
+        setControlsEnabled(false)
         binding.statusText.text = getString(R.string.turning_off)
 
         tvClient.turnOff().whenComplete { _, error ->
             runOnUiThread {
-                binding.turnOffButton.isEnabled = true
+                setControlsEnabled(true)
                 if (error == null) {
                     state = TvState.OFF
                     binding.statusText.text = ""
@@ -50,6 +94,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
 
     private fun render() {
         val (label, color) = when (state) {

@@ -160,6 +160,85 @@ func TestTurnOffSuccess(t *testing.T) {
 	}
 }
 
+func TestPlaySuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"play_0","payload":{"returnValue":true}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.Play(context.Background())
+	if err != nil {
+		t.Fatalf("Play failed: %v", err)
+	}
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages (register, play), got %d", len(fake.written))
+	}
+
+	var playMsg struct {
+		Type string `json:"type"`
+		ID   string `json:"id"`
+		URI  string `json:"uri"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &playMsg); err != nil {
+		t.Fatalf("failed to unmarshal play msg: %v", err)
+	}
+	if playMsg.URI != webos.URIPlay {
+		t.Errorf("expected URI %q, got %q", webos.URIPlay, playMsg.URI)
+	}
+	if !fake.closed {
+		t.Errorf("expected conn to be closed after Play")
+	}
+}
+
+func TestPauseSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"pause_0","payload":{"returnValue":true}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.Pause(context.Background())
+	if err != nil {
+		t.Fatalf("Pause failed: %v", err)
+	}
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages (register, pause), got %d", len(fake.written))
+	}
+
+	var pauseMsg struct {
+		Type string `json:"type"`
+		ID   string `json:"id"`
+		URI  string `json:"uri"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &pauseMsg); err != nil {
+		t.Fatalf("failed to unmarshal pause msg: %v", err)
+	}
+	if pauseMsg.URI != webos.URIPause {
+		t.Errorf("expected URI %q, got %q", webos.URIPause, pauseMsg.URI)
+	}
+	if !fake.closed {
+		t.Errorf("expected conn to be closed after Pause")
+	}
+}
+
+
 func TestFallbackToWss(t *testing.T) {
 	var dialedURLs []string
 	fake := &fakeConn{

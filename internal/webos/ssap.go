@@ -21,14 +21,20 @@ const SecurePort = 3001
 // URITurnOff is the SSAP request URI that powers the TV off.
 const URITurnOff = "ssap://system/turnOff"
 
-// permissions requested at pairing time — scoped to power control only,
-// mirroring SsapProtocol.kt's PERMISSIONS.
+// URIPlay is the SSAP request URI to play media.
+const URIPlay = "ssap://media.controls/play"
+
+// URIPause is the SSAP request URI to pause media.
+const URIPause = "ssap://media.controls/pause"
+
+// permissions requested at pairing time — includes power and media playback controls.
 var permissions = []string{
 	"CONTROL_POWER",
 	"CONTROL_TV_STANBY",
 	"CONTROL_TV_SCREEN",
 	"READ_POWER_STATE",
 	"TEST_SECURE",
+	"CONTROL_INPUT_MEDIA_PLAYBACK",
 }
 
 func manifest() map[string]any {

@@ -111,9 +111,7 @@ func (c *Client) Pair(ctx context.Context) (string, error) {
 	return c.register(ctx, conn)
 }
 
-// TurnOff pairs (reusing a stored key when available) and sends
-// ssap://system/turnOff, returning once the TV acknowledges the request.
-func (c *Client) TurnOff(ctx context.Context) error {
+func (c *Client) sendRequest(ctx context.Context, requestID, uri string) error {
 	conn, err := c.connect(ctx)
 	if err != nil {
 		return err
@@ -124,14 +122,13 @@ func (c *Client) TurnOff(ctx context.Context) error {
 		return err
 	}
 
-	const requestID = "turnOff_0"
-	if err := conn.WriteText(ctx, Marshal(Request(requestID, URITurnOff))); err != nil {
-		return fmt.Errorf("sending turnOff request: %w", err)
+	if err := conn.WriteText(ctx, Marshal(Request(requestID, uri))); err != nil {
+		return fmt.Errorf("sending %s request: %w", uri, err)
 	}
 	for {
 		text, err := conn.ReadText(ctx)
 		if err != nil {
-			return fmt.Errorf("waiting for turnOff response: %w", err)
+			return fmt.Errorf("waiting for %s response: %w", uri, err)
 		}
 		msg, err := ParseMessage(text)
 		if err != nil {
@@ -143,7 +140,26 @@ func (c *Client) TurnOff(ctx context.Context) error {
 				return nil
 			}
 		case "error":
-			return fmt.Errorf("SSAP turnOff error: %s", msg.Error)
+			return fmt.Errorf("SSAP %s error: %s", uri, msg.Error)
 		}
 	}
 }
+
+// TurnOff pairs (reusing a stored key when available) and sends
+// ssap://system/turnOff, returning once the TV acknowledges the request.
+func (c *Client) TurnOff(ctx context.Context) error {
+	return c.sendRequest(ctx, "turnOff_0", URITurnOff)
+}
+
+// Play pairs (reusing a stored key when available) and sends
+// ssap://media.controls/play, returning once the TV acknowledges the request.
+func (c *Client) Play(ctx context.Context) error {
+	return c.sendRequest(ctx, "play_0", URIPlay)
+}
+
+// Pause pairs (reusing a stored key when available) and sends
+// ssap://media.controls/pause, returning once the TV acknowledges the request.
+func (c *Client) Pause(ctx context.Context) error {
+	return c.sendRequest(ctx, "pause_0", URIPause)
+}
+

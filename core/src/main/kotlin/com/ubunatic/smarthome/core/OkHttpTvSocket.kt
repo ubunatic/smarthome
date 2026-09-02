@@ -30,6 +30,7 @@ class OkHttpTvSocket(private val uri: String) : TvSocket {
 
     override fun connect(listener: TvSocketListener) {
         val clientBuilder = OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.MILLISECONDS) // WebSockets are long-lived; no read timeout
         if (uri.startsWith("wss://")) {
             // webOS's TLS port (3001, used by webOS 22+ where the plaintext port 3000 is

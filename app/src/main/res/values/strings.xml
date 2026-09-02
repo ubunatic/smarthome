@@ -7,4 +7,9 @@
     <string name="state_unknown">UNKNOWN</string>
     <string name="turning_off">Turning off…</string>
     <string name="turn_off_failed">Could not reach %1$s. Check it\'s on the same Wi-Fi.</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="sending_command">Sending command…</string>
+    <string name="command_failed">Command failed. Check connection to %1$s.</string>
 </resources>
+
