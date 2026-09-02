@@ -1,0 +1,178 @@
+package com.ubunatic.smarthome.core
+
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import java.util.concurrent.TimeUnit
+
+class FritzBoxTr064ClientTest {
+
+    private lateinit var server: MockWebServer
+
+    @BeforeEach
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+    }
+
+    @AfterEach
+    fun tearDown() {
+        server.shutdown()
+    }
+
+    @Test
+    fun `getHostEntryByIP handles 401 digest challenge and parses response`() {
+        var requestCount = 0
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                requestCount++
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="TESTNONCE123",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                assertTrue(auth.contains("""username="testuser""""))
+                assertTrue(auth.contains("""nonce="TESTNONCE123""""))
+                assertTrue(auth.contains("""uri="/upnp/control/x_hostfilter""""))
+                assertEquals(
+                    "\"urn:dslforum-org:service:X_AVM-DE_HostFilter:1#GetHostEntryByIP\"",
+                    request.getHeader("SoapAction")
+                )
+
+                val body = request.body.readUtf8()
+                assertTrue(body.contains("<NewIPv4Address>198.51.100.50</NewIPv4Address>"))
+
+                val respXml = """
+                    <?xml version="1.0"?>
+                    <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                    <s:Body>
+                    <u:GetHostEntryByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+                    <NewHostName>Example TV</NewHostName>
+                    <NewFilterProfileID>filtprof8470</NewFilterProfileID>
+                    <NewTimeUsed>120</NewTimeUsed>
+                    <NewTimeMax>18000</NewTimeMax>
+                    <NewTicketsInAdvance>1</NewTicketsInAdvance>
+                    <NewTicketValid>45</NewTicketValid>
+                    <NewIsTimeShared>1</NewIsTimeShared>
+                    <NewWANAccess>granted</NewWANAccess>
+                    </u:GetHostEntryByIPResponse>
+                    </s:Body>
+                    </s:Envelope>
+                """.trimIndent()
+
+                return MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "text/xml; charset=utf-8")
+                    .setBody(respXml)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "testuser",
+            password = "testpass",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        val entry = client.getHostEntryByIP("198.51.100.50").get(5, TimeUnit.SECONDS)
+
+        assertEquals(2, requestCount, "Should make 2 requests: initial 401 challenge and digest retry")
+        assertEquals("Example TV", entry.hostName)
+        assertEquals("filtprof8470", entry.filterProfileId)
+        assertEquals(120, entry.timeUsed)
+        assertEquals(18000, entry.timeMax)
+        assertEquals(1, entry.ticketsInAdvance)
+        assertEquals(45, entry.ticketValid)
+        assertTrue(entry.isTimeShared)
+        assertEquals("granted", entry.wanAccess)
+    }
+
+    @Test
+    fun `addTicketTimeByIP sends AddTicketTimeToHostEntryByIP action and returns ticket result`() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="NONCE456",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                assertEquals(
+                    "\"urn:dslforum-org:service:X_AVM-DE_HostFilter:1#AddTicketTimeToHostEntryByIP\"",
+                    request.getHeader("SoapAction")
+                )
+
+                val respXml = """
+                    <?xml version="1.0"?>
+                    <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                    <s:Body>
+                    <u:AddTicketTimeToHostEntryByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+                    <NewTimeUsed>0</NewTimeUsed>
+                    <NewTimeMax>18000</NewTimeMax>
+                    <NewTicketsInAdvance>2</NewTicketsInAdvance>
+                    <NewTicketValid>90</NewTicketValid>
+                    </u:AddTicketTimeToHostEntryByIPResponse>
+                    </s:Body>
+                    </s:Envelope>
+                """.trimIndent()
+
+                return MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "text/xml; charset=utf-8")
+                    .setBody(respXml)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "admin",
+            password = "secret",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        val result = client.addTicketTimeByIP("198.51.100.50").get(5, TimeUnit.SECONDS)
+
+        assertEquals(0, result.timeUsed)
+        assertEquals(18000, result.timeMax)
+        assertEquals(2, result.ticketsInAdvance)
+        assertEquals(90, result.ticketValid)
+    }
+
+    @Test
+    fun `buildDigestAuthHeader generates valid digest response without qop`() {
+        val challenge = """Digest realm="testrealm@host.com", nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093""""
+        val header = FritzBoxTr064Client.buildDigestAuthHeader(
+            challenge = challenge,
+            username = "Mufasa",
+            password = "CircleOfLife",
+            method = "GET",
+            uri = "/dir/index.html",
+        )
+
+        assertTrue(header.startsWith("Digest "))
+        assertTrue(header.contains("""username="Mufasa""""))
+        assertTrue(header.contains("""realm="testrealm@host.com""""))
+        assertTrue(header.contains("""nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093""""))
+        assertTrue(header.contains("""uri="/dir/index.html""""))
+        assertTrue(header.contains("""response="1949323746fe6a43ef61f9606e7febea""""))
+    }
+}

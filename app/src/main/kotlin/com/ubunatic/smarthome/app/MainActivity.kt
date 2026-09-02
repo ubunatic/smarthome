@@ -5,17 +5,20 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
+import com.ubunatic.smarthome.core.FritzBoxTr064Client
+import com.ubunatic.smarthome.core.FritzCredentials
 import com.ubunatic.smarthome.core.WebOsTvClient
 
 /**
- * Phase 1 Home dashboard: a single Example TV card with an on/off pill and a
- * "Turn off TV" button wired to [WebOsTvClient.turnOff]. Per ticket 002, TV discovery
- * is a manual IP setting for v1 (no SSDP scan yet).
+ * Phase 1 & 2 Home dashboard:
+ * - Example TV card with an on/off pill and control buttons wired to [WebOsTvClient].
+ * - TV Online Budget card wired to [FritzBoxTr064Client.addTicketTimeByIP].
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var tvClient: WebOsTvClient
+    private lateinit var fritzClient: FritzBoxTr064Client
 
     private enum class TvState { ON, OFF, UNKNOWN }
     private var state = TvState.UNKNOWN
@@ -28,6 +31,8 @@ class MainActivity : AppCompatActivity() {
         // v1: manual IP entry. TODO(phase 2+): SSDP discovery, settings screen.
         tvClient = WebOsTvClient(host = EXAMPLE_TV_IP, keyStore = EncryptedClientKeyStore(this))
 
+        setupFritzClient()
+
         render()
         binding.turnOnButton.setOnClickListener { onTurnOnClicked() }
         binding.turnOffButton.setOnClickListener { onTurnOffClicked() }
@@ -35,6 +40,71 @@ class MainActivity : AppCompatActivity() {
         binding.pauseButton.setOnClickListener { onPauseClicked() }
         binding.tagesschauButton.setOnClickListener { onTagesschauClicked() }
         binding.ardButton.setOnClickListener { onArdClicked() }
+        binding.addBonusTimeButton.setOnClickListener { onAddBonusTimeClicked() }
+
+        refreshFritzStatus()
+    }
+
+    private fun setupFritzClient() {
+        val fritzStore = EncryptedFritzCredentialsStore(this)
+        var creds = fritzStore.loadCredentials()
+        if (creds == null) {
+            // Seed credentials from debug BuildConfig if available
+            if (BuildConfig.DEV_FRITZ_USER.isNotEmpty() && BuildConfig.DEV_FRITZ_PASS.isNotEmpty()) {
+                creds = FritzCredentials(
+                    host = FRITZBOX_HOST,
+                    port = FRITZBOX_PORT,
+                    username = BuildConfig.DEV_FRITZ_USER,
+                    password = BuildConfig.DEV_FRITZ_PASS,
+                )
+                fritzStore.saveCredentials(creds)
+            }
+        }
+
+        val username = creds?.username ?: ""
+        val password = creds?.password ?: ""
+        val host = creds?.host ?: FRITZBOX_HOST
+        val port = creds?.port ?: FRITZBOX_PORT
+
+        fritzClient = FritzBoxTr064Client(
+            host = host,
+            port = port,
+            username = username,
+            password = password,
+        )
+    }
+
+    private fun refreshFritzStatus() {
+        fritzClient.getHostEntryByIP(EXAMPLE_TV_IP).whenComplete { entry, error ->
+            runOnUiThread {
+                if (error == null && entry != null) {
+                    binding.fritzBudgetStatusText.text = "WAN: ${entry.wanAccess} | Active Ticket: ${entry.ticketValid} min | Advance: ${entry.ticketsInAdvance}"
+                } else {
+                    binding.fritzBudgetStatusText.text = ""
+                }
+            }
+        }
+    }
+
+    private fun onAddBonusTimeClicked() {
+        setControlsEnabled(false)
+        binding.fritzActionStatusText.text = getString(R.string.adding_bonus_time)
+
+        fritzClient.addTicketTimeByIP(EXAMPLE_TV_IP).whenComplete { result, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null && result != null) {
+                    binding.fritzActionStatusText.text = getString(
+                        R.string.bonus_time_added,
+                        result.ticketValid,
+                        result.ticketsInAdvance,
+                    )
+                    binding.fritzBudgetStatusText.text = "Active Ticket: ${result.ticketValid} min | Advance: ${result.ticketsInAdvance}"
+                } else {
+                    binding.fritzActionStatusText.text = getString(R.string.bonus_time_failed)
+                }
+            }
+        }
     }
 
     private fun setControlsEnabled(enabled: Boolean) {
@@ -44,6 +114,7 @@ class MainActivity : AppCompatActivity() {
         binding.pauseButton.isEnabled = enabled
         binding.tagesschauButton.isEnabled = enabled
         binding.ardButton.isEnabled = enabled
+        binding.addBonusTimeButton.isEnabled = enabled
     }
 
     private fun onTagesschauClicked() {
@@ -160,5 +231,7 @@ class MainActivity : AppCompatActivity() {
         // Manual v1 setting — same LAN as the TV. Replace with a settings screen / SSDP
         // discovery in a later phase.
         private const val EXAMPLE_TV_IP = "198.51.100.50"
+        private const val FRITZBOX_HOST = "fritz.box"
+        private const val FRITZBOX_PORT = 49443
     }
 }

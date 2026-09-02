@@ -17,19 +17,36 @@ android {
         versionName = "0.1.0-phase1"
     }
 
+    buildFeatures {
+        viewBinding = true
+        buildConfig = true
+    }
+
     buildTypes {
+        debug {
+            val fritzConfigFile = File(System.getProperty("user.home"), ".config/smarthome/fritzbox.json")
+            var devUser = ""
+            var devPass = ""
+            if (fritzConfigFile.exists()) {
+                val content = fritzConfigFile.readText()
+                val userMatch = Regex("\"user\"\\s*:\\s*\"([^\"]+)\"").find(content)
+                val passMatch = Regex("\"pass\"\\s*:\\s*\"([^\"]+)\"").find(content)
+                if (userMatch != null) devUser = userMatch.groupValues[1]
+                if (passMatch != null) devPass = passMatch.groupValues[1]
+            }
+            buildConfigField("String", "DEV_FRITZ_USER", "\"$devUser\"")
+            buildConfigField("String", "DEV_FRITZ_PASS", "\"$devPass\"")
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField("String", "DEV_FRITZ_USER", "\"\"")
+            buildConfigField("String", "DEV_FRITZ_PASS", "\"\"")
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        viewBinding = true
     }
 }
 
