@@ -3,6 +3,8 @@ package com.ubunatic.smarthome.app
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
@@ -19,6 +21,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var tvClient: WebOsTvClient
     private lateinit var fritzClient: FritzBoxTr064Client
+
+    private val pollHandler = Handler(Looper.getMainLooper())
+    private val pollRunnable = object : Runnable {
+        override fun run() {
+            refreshFritzStatus(showFeedback = false)
+            pollHandler.postDelayed(this, FRITZ_POLL_INTERVAL_MS)
+        }
+    }
 
     private enum class TvState { ON, OFF, UNKNOWN }
     private var state = TvState.UNKNOWN
@@ -41,8 +51,19 @@ class MainActivity : AppCompatActivity() {
         binding.tagesschauButton.setOnClickListener { onTagesschauClicked() }
         binding.ardButton.setOnClickListener { onArdClicked() }
         binding.addBonusTimeButton.setOnClickListener { onAddBonusTimeClicked() }
+        binding.refreshBudgetButton.setOnClickListener { refreshFritzStatus(showFeedback = true) }
+    }
 
-        refreshFritzStatus()
+    override fun onResume() {
+        super.onResume()
+        refreshFritzStatus(showFeedback = false)
+        pollHandler.removeCallbacks(pollRunnable)
+        pollHandler.postDelayed(pollRunnable, FRITZ_POLL_INTERVAL_MS)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        pollHandler.removeCallbacks(pollRunnable)
     }
 
     private fun setupFritzClient() {
@@ -74,13 +95,27 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun refreshFritzStatus() {
+    private fun refreshFritzStatus(showFeedback: Boolean = false) {
+        if (showFeedback) {
+            binding.refreshBudgetButton.isEnabled = false
+            binding.fritzActionStatusText.text = getString(R.string.refreshing_budget)
+        }
+        android.util.Log.d("SmarthomeFritz", "refreshFritzStatus calling getHostEntryByIP")
         fritzClient.getHostEntryByIP(EXAMPLE_TV_IP).whenComplete { entry, error ->
             runOnUiThread {
+                if (showFeedback) {
+                    binding.refreshBudgetButton.isEnabled = true
+                    binding.fritzActionStatusText.text = ""
+                }
                 if (error == null && entry != null) {
+                    android.util.Log.d("SmarthomeFritz", "getHostEntryByIP success: $entry")
                     binding.fritzBudgetStatusText.text = "WAN: ${entry.wanAccess} | Active Ticket: ${entry.ticketValid} min | Advance: ${entry.ticketsInAdvance}"
                 } else {
-                    binding.fritzBudgetStatusText.text = ""
+                    android.util.Log.e("SmarthomeFritz", "getHostEntryByIP failed", error)
+                    if (showFeedback) {
+                        val msg = error?.message ?: "Unknown error"
+                        binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"
+                    }
                 }
             }
         }
@@ -89,11 +124,13 @@ class MainActivity : AppCompatActivity() {
     private fun onAddBonusTimeClicked() {
         setControlsEnabled(false)
         binding.fritzActionStatusText.text = getString(R.string.adding_bonus_time)
+        android.util.Log.d("SmarthomeFritz", "onAddBonusTimeClicked calling addTicketTimeByIP")
 
         fritzClient.addTicketTimeByIP(EXAMPLE_TV_IP).whenComplete { result, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null && result != null) {
+                    android.util.Log.d("SmarthomeFritz", "addTicketTimeByIP success: $result")
                     binding.fritzActionStatusText.text = getString(
                         R.string.bonus_time_added,
                         result.ticketValid,
@@ -101,7 +138,9 @@ class MainActivity : AppCompatActivity() {
                     )
                     binding.fritzBudgetStatusText.text = "Active Ticket: ${result.ticketValid} min | Advance: ${result.ticketsInAdvance}"
                 } else {
-                    binding.fritzActionStatusText.text = getString(R.string.bonus_time_failed)
+                    android.util.Log.e("SmarthomeFritz", "addTicketTimeByIP failed", error)
+                    val msg = error?.message ?: "Unknown error"
+                    binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"
                 }
             }
         }
@@ -233,5 +272,6 @@ class MainActivity : AppCompatActivity() {
         private const val EXAMPLE_TV_IP = "198.51.100.50"
         private const val FRITZBOX_HOST = "fritz.box"
         private const val FRITZBOX_PORT = 49443
+        private const val FRITZ_POLL_INTERVAL_MS = 30_000L
     }
 }

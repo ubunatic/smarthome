@@ -1,6 +1,6 @@
 # 012 — Add manual refresh button and periodic auto-refresh for FRITZ!Box budget
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
@@ -29,9 +29,9 @@ The FRITZ!Box Kindersicherung status display in the Android app only queries on 
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Add refresh button in `activity_main.xml` inside `fritzCard`.
-- [ ] Add strings in `strings.xml` (`refresh_budget`, `refreshing_budget`).
-- [ ] Wire manual refresh click listener in `MainActivity.kt`.
-- [ ] Add `onResume()` and `onPause()` lifecycle hooks for automatic 60s periodic polling.
-- [ ] Test headless suite (`make test`).
-- [ ] Deploy APK via `make install` for user verification on phone.
+- [x] Add refresh button in `activity_main.xml` inside `fritzCard`.
+- [x] Add strings in `strings.xml` (`refresh_budget`, `refreshing_budget`).
+- [x] Wire manual refresh click listener in `MainActivity.kt`.
+- [x] Add `onResume()` and `onPause()` lifecycle hooks for automatic 60s periodic polling.
+- [x] Test headless suite (`make test`).
+- [x] Deploy APK via `make install` for user verification on phone.

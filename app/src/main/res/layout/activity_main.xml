@@ -163,7 +163,18 @@
                 android:textSize="18sp"
                 android:textStyle="bold"
                 app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="@id/refreshBudgetButton"
                 app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/refreshBudgetButton"
+                android:layout_marginEnd="8dp" />
+
+            <Button
+                android:id="@+id/refreshBudgetButton"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/refresh_budget"
+                app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 
             <TextView
@@ -173,7 +184,7 @@
                 android:layout_marginTop="8dp"
                 android:textSize="14sp"
                 android:text=""
-                app:layout_constraintTop_toBottomOf="@id/fritzTitleText"
+                app:layout_constraintTop_toBottomOf="@id/refreshBudgetButton"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 
