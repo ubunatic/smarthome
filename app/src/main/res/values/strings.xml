@@ -17,6 +17,7 @@
     <string name="launching_app">Launching %1$s…</string>
     <string name="sending_command">Sending command…</string>
     <string name="command_failed">Command failed. Check connection to %1$s.</string>
+    <string name="channels_series_title">Channels &amp; Series</string>
     <string name="tv_online_budget_title">TV Online Budget (Kindersicherung)</string>
     <string name="add_bonus_time">+45 MIN BONUS TIME</string>
     <string name="adding_bonus_time">Adding 45 min…</string>
