@@ -10,7 +10,7 @@ weight: 71
 - Developer: Ubunatic
 - Website and support: <https://ubunatic.com/smarthome/>
 - Privacy policy: <https://ubunatic.com/smarthome/privacy/>
-- Future source repository: <https://codeberg.org/ubunatic/smarthome>
+- Source repository: <https://codeberg.org/ubunatic/smarthome>
 - Android application ID: `com.ubunatic.smarthome.app`
 
 Store-specific contact email, website, phone number, descriptions, screenshots, privacy-policy
