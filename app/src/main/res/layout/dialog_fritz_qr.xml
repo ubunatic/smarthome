@@ -26,9 +26,13 @@
         android:id="@+id/fritzPairingCode"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_pairing_code"
         android:fontFamily="monospace"
-        android:letterSpacing="0.18"
-        android:textAppearance="?attr/textAppearanceHeadlineMedium" />
+        android:letterSpacing="0.12"
+        android:textColor="#000000"
+        android:textSize="40sp"
+        android:textStyle="bold" />
 
     <TextView
         android:layout_width="wrap_content"
