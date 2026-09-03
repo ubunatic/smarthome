@@ -4,7 +4,7 @@
 **Priority**: P3 (Low)
 **Severity**: Trivial
 **Category**: Feature / UX
-**Related**: [016-extract-fritz-box-secret-management-into-app-entered-credentials-with-biometric-unlock.md](016-extract-fritz-box-secret-management-into-app-entered-credentials-with-biometric-unlock.md), [019-remove-baked-in-dev-fritz-box-credentials-add-real-user-credential-entry-ui.md](019-remove-baked-in-dev-fritz-box-credentials-add-real-user-credential-entry-ui.md), [020-add-settings-gear-dialog-for-account-management-show-password-toggle.md](020-add-settings-gear-dialog-for-account-management-show-password-toggle.md)
+**Related**: [016-extract-fritz-box-secret-management-into-app-entered-credentials-with-biometric-unlock.md](016-extract-fritz-box-secret-management-into-app-entered-credentials-with-biometric-unlock.md), [019-remove-baked-in-dev-fritz-box-credentials-add-real-user-credential-entry-ui.md](019-remove-baked-in-dev-fritz-box-credentials-add-real-user-credential-entry-ui.md), [020-add-settings-gear-dialog-for-account-management-show-password-toggle.md](020-add-settings-gear-dialog-for-account-management-show-password-toggle.md), implementation commit `28fcb60`
 
 ---
 
@@ -62,10 +62,27 @@ keyboard.
 
 ## 3. Deliverables & Exit Criteria
 
-- [ ] Decide the QR payload format and whether/how it's protected beyond the raw credential JSON
+- [x] Decide the QR payload format and whether/how it's protected beyond the raw credential JSON
       (see security note above) before writing any code.
-- [ ] Generate + display a QR code for the current account from the settings flow.
+- [x] Generate + display a QR code for the current account from the settings flow.
 - [ ] Scan-and-import path on a second app instance/device, verified to produce working
       credentials without manual typing.
 - **Exit criteria**: a second device can be set up by scanning a QR code shown on a first,
   already-configured device, with no password ever typed on the second device's keyboard.
+
+## 4. Implementation & Verification
+
+- Implemented in `28fcb60`: encrypted payload codec, local QR generation, six-digit pairing-code
+  prompt, camera scanning from first-run and the overflow menu, encrypted-store import,
+  screenshot blocking, warning, and 30-second automatic dismissal.
+- The QR envelope contains ciphertext and cryptographic metadata only. Unit tests cover round-trip,
+  absence of plaintext credentials, wrong pairing code, expiry, and ciphertext tampering.
+- ZXing Android Embedded 4.3.0 is Apache-2.0 licensed; its AAR is 151,839 bytes and resolves with
+  ZXing Core 3.4.1. `scripts/check-zxing-dependency.sh` retains the dependency canary.
+- Verified 2026-09-03: `make test` passed; `:app:assembleDebug` passed; the APK installed and
+  launched on device `SP81B253A001353`; both menu actions appeared; the warning and QR rendered;
+  and the QR dismissed after 30 seconds.
+- Android lint could not run under the host's unsupported Java 25 runtime: AGP 8.7.3's lint worker
+  crashed before reporting source findings. A Java 17 runtime is not installed on this host.
+- Remaining before closure: scan from a second physical app instance, enter the displayed six
+  digits, and confirm the imported account performs a successful FRITZ!Box request.
