@@ -33,8 +33,80 @@ During on-device testing:
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Inspect webOS `tagesschau` app metadata/manifest on the TV to see what URL it attempts to load.
-- [ ] Test launching `ard.mediathek` with query parameters pointing directly to Tagesschau / Tagesschau 24.
-- [ ] Test direct media player launch (`ssap://media.viewer/open`) with the MCDN Tagesschau stream.
-- [ ] Update `MainActivity.kt` and `WebOsTvClient` once the working mechanism is confirmed.
+- [x] Inspect webOS `tagesschau` app metadata/manifest on the TV to see what URL it attempts to load.
+- [x] Test launching `ard.mediathek` with query parameters pointing directly to Tagesschau / Tagesschau 24.
+- [x] Test direct media player launch (`ssap://media.viewer/open`) with the MCDN Tagesschau stream.
+- [ ] Update `MainActivity.kt` and `WebOsTvClient` once the working mechanism is confirmed. — **not done, no working mechanism confirmed yet.**
 - [ ] Verify on-device by pressing the Tagesschau button.
+
+## 4. Investigation Session (2026-09-03, continued)
+
+**Environment**: Example TV was reachable this session (`198.51.100.50`, existing paired
+client-key reused, no on-screen pairing prompt needed). Probed live via the Go CLI
+(`cmd/example-tv`), temporarily adding a `raw <ssap-uri> [params-json]` debug subcommand plus
+a matching `Client.Request` helper in `internal/webos/client.go` to send arbitrary SSAP requests
+for investigation; both were removed again afterward (`git checkout`) since they were only useful
+for this one-off probing session — no permanent CLI changes were made or are needed for this
+ticket's current state.
+
+### 4.1 Launch point metadata (`listLaunchPoints`)
+- `tagesschau`: `installTime: 1639261555` (2021-12-11) — an old install, consistent with the
+  "legacy/deprecated app" theory.
+- `ard.mediathek`: `installTime: 1697393260` (2023-10-15) — installed ~2 years later.
+- Neither launch point entry exposes the underlying web endpoint/URL the app loads — webOS SSAP's
+  `listLaunchPoints`/`listApps` only return launcher metadata (icons, title, `launchPointId`,
+  `params: {}`), not the app's internal content URL. No `getAppInfo`-equivalent SSAP call was
+  found that would reveal this without deeper (unavailable) access to the TV filesystem/manifest.
+  `ssap://com.webos.applicationManager/getForegroundAppInfo` exists but requires a permission
+  (`CONTROL_MOUSE_AND_KEYBOARD`-tier or similar) not in our current pairing manifest — adding it
+  would force a *new* on-screen pairing prompt requiring a human to press "Allow" on the physical
+  remote, which is not available in this environment.
+
+### 4.2 `ard.mediathek` with Tagesschau-targeted params
+Tried several plausible payload shapes via `ssap://system.launcher/launch`:
+`{"contentId":"tagesschau"}`, `{"target":"tagesschau24"}`, `{"channel":"tagesschau24"}`,
+`{"params":{"target":"live/tagesschau24"}}`, `{"target":"https://www.ardmediathek.de/live/tagesschau24"}`.
+All returned `{"returnValue":true,"id":"ard.mediathek",...}` — **identical to a plain, param-less
+launch**, matching issue 007 §2.4's finding that `ard.mediathek` ignores unrecognized launch
+params and just opens its default home screen. SSAP gives no way to distinguish "deep-linked
+successfully" from "ignored the params and opened the home screen" — **this could not be
+confirmed or ruled out visually**, since this environment has no screenshot/foreground-content
+introspection capability and no camera/eyes on the physical TV screen.
+
+### 4.3 Direct HLS playback (`ssap://media.viewer/open`)
+- Confirmed the stream URL from the ticket is still live: `curl` from this machine returned
+  `HTTP 200`, `content-type: application/vnd.apple.mpegurl` for
+  `https://tagesschau-live.ard-mcdn.de/tagesschau/live/hls/de/master.m3u8`.
+- `ssap://media.viewer/open` with just `{"target": "<HLS URL>"}` (no `mimeType`) failed with
+  `1 Invalid appId specified OR Unsupported Application Type: com.webos.app.photovideo` — the
+  media viewer routes to a photo/video app not equipped (or not installed) for remote live HLS.
+- Adding `"mimeType":"application/vnd.apple.mpegurl"` or `"video/mp4"` changed the error to a
+  generic `500 Application error` — the same failure mode issue 007 §2.4 saw for
+  `com.webos.app.browser`/`youtube.leanback.v4`, both of which carry an `appLock` badge. This
+  suggests the media viewer's handling of arbitrary remote streaming URLs is locked by the same
+  parental-control mechanism on this TV.
+- Conclusion: **direct HLS playback via `ssap://media.viewer/open` does not appear viable** on
+  this TV as configured — every payload shape tried either hit an app-type mismatch or the
+  generic 500 lock error. `ssap://system.launcher/open` with the same URL separately timed out
+  waiting for a response (consistent with 007's browser-lock finding, just surfacing as a hang
+  instead of an immediate 500).
+
+### 4.4 What remains unknown / genuinely unresolved
+- **No mechanism was confirmed to work.** All `returnValue:true` responses only confirm the SSAP
+  request was accepted, not what actually renders — the original bug report itself notes the
+  broken `tagesschau` launch *also* returns success at the SSAP level and only shows the 404 once
+  a human looks at the screen. The same blind spot applies to every probe in §4.2/§4.3 this
+  session: nothing here can be treated as "fixed" without a human confirming on the physical
+  screen.
+- Next steps for whoever picks this up: (a) have a human on-site watch the TV while running the
+  `ard.mediathek` param variants in §4.2 to see whether any of them actually deep-link vs. just
+  open the home screen; (b) consider re-pairing with `READ_INSTALLED_APPS`+foreground-app-info
+  permissions (requires physical remote access to approve the new pairing prompt) to get a
+  post-launch signal; (c) if no ARD-side deep link exists, treat "Tagesschau" as effectively
+  non-functional and consider retiring the button / pointing it at plain `ard.mediathek` instead,
+  pending product decision.
+
+**Status stays Open** — no code changes were made to `MainActivity.kt`/`WebOsTvClient.kt`/
+`SsapProtocol.kt` this session, since no working replacement mechanism could be confirmed.
+`./gradlew :app:assembleDebug :core:test` and `go build ./...`/`go test ./...` were run and pass
+(no functional changes, nothing to regress).
