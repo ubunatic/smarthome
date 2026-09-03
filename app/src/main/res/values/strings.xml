@@ -45,9 +45,11 @@
     <string name="fritz_share_continue">Show QR code</string>
     <string name="fritz_share_missing_credentials">Save a FRITZ!Box account before sharing it.</string>
     <string name="fritz_qr_title">Scan on the other device</string>
+    <string name="fritz_qr_scanned">QR scanned</string>
+    <string name="fritz_pairing_info_title">Enter this code on the other device</string>
     <string name="fritz_qr_content_description">Encrypted FRITZ!Box account QR code</string>
     <string name="fritz_pairing_code_label">Pairing code</string>
-    <string name="fritz_qr_timeout_message">This QR code closes after 30 seconds and expires at the end of today.</string>
+    <string name="fritz_qr_timeout_message">This code disappears after 3 minutes and expires at the end of today.</string>
     <string name="fritz_scan_prompt">Scan the encrypted Smarthome account QR code</string>
     <string name="fritz_pairing_code_title">Enter pairing code</string>
     <string name="fritz_pairing_code_message">Enter the six digits shown below the QR code.</string>

@@ -226,18 +226,27 @@ class MainActivity : AppCompatActivity() {
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.fritz_qr_title)
             .setView(dialogBinding.root)
+            .setPositiveButton(R.string.fritz_qr_scanned, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
         val timeout = Runnable { dialog.dismiss() }
         dialog.setOnShowListener {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            pollHandler.postDelayed(timeout, QR_DISPLAY_TIMEOUT_MS)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                dialogBinding.fritzQrImage.setImageDrawable(null)
+                qrBitmap.recycle()
+                dialogBinding.fritzQrImage.visibility = android.view.View.GONE
+                dialogBinding.fritzPairingInfo.visibility = android.view.View.VISIBLE
+                dialog.setTitle(R.string.fritz_pairing_info_title)
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).visibility = android.view.View.GONE
+                pollHandler.postDelayed(timeout, PAIRING_CODE_TIMEOUT_MS)
+            }
         }
         dialog.setOnDismissListener {
             pollHandler.removeCallbacks(timeout)
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             dialogBinding.fritzQrImage.setImageDrawable(null)
-            qrBitmap.recycle()
+            if (!qrBitmap.isRecycled) qrBitmap.recycle()
         }
         dialog.show()
     }
@@ -585,7 +594,7 @@ class MainActivity : AppCompatActivity() {
         private const val FRITZBOX_HOST = "fritz.box"
         private const val FRITZBOX_PORT = 49443
         private const val FRITZ_POLL_INTERVAL_MS = 30_000L
-        private const val QR_DISPLAY_TIMEOUT_MS = 30_000L
+        private const val PAIRING_CODE_TIMEOUT_MS = 3 * 60_000L
         private const val QR_SIZE_PX = 768
 
         // This raises the cost of decoding captured payloads but is not a substitute for the
