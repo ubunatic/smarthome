@@ -275,7 +275,7 @@ class MainActivity : AppCompatActivity() {
                 .setPrompt(getString(R.string.fritz_scan_prompt))
                 .setBeepEnabled(false)
                 .setBarcodeImageEnabled(false)
-                .setOrientationLocked(false),
+                .setOrientationLocked(true),
         )
     }
 
