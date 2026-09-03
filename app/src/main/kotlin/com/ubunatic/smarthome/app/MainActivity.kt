@@ -5,6 +5,11 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.InputType
+import android.view.Gravity
+import android.widget.EditText
+import android.widget.LinearLayout
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
@@ -70,31 +75,69 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupFritzClient() {
         val fritzStore = EncryptedFritzCredentialsStore(this)
-        var creds = fritzStore.loadCredentials()
+        val creds = fritzStore.loadCredentials()
+
+        applyFritzCredentials(
+            creds ?: FritzCredentials(host = FRITZBOX_HOST, port = FRITZBOX_PORT, username = "", password = ""),
+        )
+
         if (creds == null) {
-            // Seed credentials from debug BuildConfig if available
-            if (BuildConfig.DEV_FRITZ_USER.isNotEmpty() && BuildConfig.DEV_FRITZ_PASS.isNotEmpty()) {
-                creds = FritzCredentials(
-                    host = FRITZBOX_HOST,
-                    port = FRITZBOX_PORT,
-                    username = BuildConfig.DEV_FRITZ_USER,
-                    password = BuildConfig.DEV_FRITZ_PASS,
-                )
-                fritzStore.saveCredentials(creds)
-            }
+            showFritzCredentialsDialog(fritzStore)
+        }
+    }
+
+    private fun applyFritzCredentials(creds: FritzCredentials) {
+        fritzClient = FritzBoxTr064Client(
+            host = creds.host,
+            port = creds.port,
+            username = creds.username,
+            password = creds.password,
+        )
+    }
+
+    /**
+     * Shows a plain AlertDialog asking the user to type in their FRITZ!Box username/password.
+     * No build-time credential is ever used; this is the only path credentials reach the app.
+     */
+    private fun showFritzCredentialsDialog(fritzStore: EncryptedFritzCredentialsStore) {
+        val padding = (16 * resources.displayMetrics.density).toInt()
+
+        val usernameInput = EditText(this).apply {
+            hint = getString(R.string.fritz_username_hint)
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        val passwordInput = EditText(this).apply {
+            hint = getString(R.string.fritz_password_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
 
-        val username = creds?.username ?: ""
-        val password = creds?.password ?: ""
-        val host = creds?.host ?: FRITZBOX_HOST
-        val port = creds?.port ?: FRITZBOX_PORT
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(padding, padding, padding, padding)
+            addView(usernameInput)
+            addView(passwordInput)
+        }
 
-        fritzClient = FritzBoxTr064Client(
-            host = host,
-            port = port,
-            username = username,
-            password = password,
-        )
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.fritz_credentials_title))
+            .setMessage(getString(R.string.fritz_credentials_message))
+            .setView(layout)
+            .setCancelable(false)
+            .setPositiveButton(getString(R.string.fritz_credentials_save)) { _, _ ->
+                val username = usernameInput.text.toString()
+                val password = passwordInput.text.toString()
+                val creds = FritzCredentials(
+                    host = FRITZBOX_HOST,
+                    port = FRITZBOX_PORT,
+                    username = username,
+                    password = password,
+                )
+                fritzStore.saveCredentials(creds)
+                applyFritzCredentials(creds)
+                refreshFritzStatus(showFeedback = false)
+            }
+            .show()
     }
 
     private fun refreshFritzStatus(showFeedback: Boolean = false) {

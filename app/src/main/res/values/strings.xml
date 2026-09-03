@@ -31,5 +31,10 @@
     <string name="unblocking_internet">Unblocking internet…</string>
     <string name="internet_blocked">Internet blocked!</string>
     <string name="internet_unblocked">Internet unblocked!</string>
+    <string name="fritz_credentials_title">FRITZ!Box Login</string>
+    <string name="fritz_credentials_message">Enter your FRITZ!Box username and password. They are stored encrypted on this device only.</string>
+    <string name="fritz_username_hint">Username</string>
+    <string name="fritz_password_hint">Password</string>
+    <string name="fritz_credentials_save">Save</string>
 </resources>
 

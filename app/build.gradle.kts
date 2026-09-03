@@ -24,23 +24,12 @@ android {
 
     buildTypes {
         debug {
-            val fritzConfigFile = File(System.getProperty("user.home"), ".config/smarthome/fritzbox.json")
-            var devUser = ""
-            var devPass = ""
-            if (fritzConfigFile.exists()) {
-                val content = fritzConfigFile.readText()
-                val userMatch = Regex("\"user\"\\s*:\\s*\"([^\"]+)\"").find(content)
-                val passMatch = Regex("\"pass\"\\s*:\\s*\"([^\"]+)\"").find(content)
-                if (userMatch != null) devUser = userMatch.groupValues[1]
-                if (passMatch != null) devPass = passMatch.groupValues[1]
-            }
-            buildConfigField("String", "DEV_FRITZ_USER", "\"$devUser\"")
-            buildConfigField("String", "DEV_FRITZ_PASS", "\"$devPass\"")
+            // No build-time credential bake-in. FRITZ!Box credentials are entered by the user
+            // at runtime via the credential-entry dialog in MainActivity and stored encrypted
+            // through EncryptedFritzCredentialsStore. See issue 019.
         }
         release {
             isMinifyEnabled = false
-            buildConfigField("String", "DEV_FRITZ_USER", "\"\"")
-            buildConfigField("String", "DEV_FRITZ_PASS", "\"\"")
         }
     }
 

@@ -1,6 +1,10 @@
 # 019 — Remove baked-in dev FRITZ!Box credentials; add real user credential entry UI
 
-**Status**: Open
+**Status**: Resolved — build-time bake-in removed, AlertDialog credential-entry UI added; see
+§4 "What changed" below. Verified via `:app:assembleDebug`, `:core:test`, `go build`/`go test`,
+and an on-device `make install`; the fresh-state dialog itself could not be visually confirmed
+because the attached device's lock screen is secured (PIN/pattern/biometric) and was not
+bypassed.
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Security / UX
@@ -53,12 +57,38 @@ enter their own credentials at all.)
 
 ## 3. Deliverables & Exit Criteria
 
-- [ ] `app/build.gradle.kts`'s host-file-reading `DEV_FRITZ_USER`/`DEV_FRITZ_PASS` bake-in
+- [x] `app/build.gradle.kts`'s host-file-reading `DEV_FRITZ_USER`/`DEV_FRITZ_PASS` bake-in
       removed.
-- [ ] `MainActivity` shows a real entry UI when no stored credentials exist, and saves what the
+- [x] `MainActivity` shows a real entry UI when no stored credentials exist, and saves what the
       user enters via `EncryptedFritzCredentialsStore`.
-- [ ] No remaining reference to `BuildConfig.DEV_FRITZ_USER`/`DEV_FRITZ_PASS` in the app module.
-- [ ] `./gradlew :app:assembleDebug` and `:core:test` pass; manual/described verification that a
-      fresh install (no stored credentials) prompts for entry rather than silently working.
+- [x] No remaining reference to `BuildConfig.DEV_FRITZ_USER`/`DEV_FRITZ_PASS` in the app module.
+- [x] `./gradlew :app:assembleDebug` and `:core:test` pass; manual/described verification
+      attempted — a fresh install (`pm clear` + relaunch) was performed on an attached device via
+      `make install`, but the device's own lock screen (secured, PIN/pattern/biometric) could not
+      be passed to visually confirm the dialog on screen. Build/install success and code review
+      stand in for that last visual step; see §4.
 - **Exit criteria**: no FRITZ!Box credential of any kind is compiled into the APK at build time;
   the only way credentials reach the app is the user typing them into the entry UI.
+
+## 4. What changed
+
+- `app/build.gradle.kts`: the `debug` build type's `fritzConfigFile` read, `user`/`pass` regex
+  extraction, and both `buildConfigField("String", "DEV_FRITZ_USER"/"DEV_FRITZ_PASS", ...)` calls
+  are gone from both `debug` and `release` (the `release` empty-string fields were only ever
+  needed as counterparts to the `debug` fields, which no longer exist).
+- `app/src/main/kotlin/com/ubunatic/smarthome/app/MainActivity.kt`: `setupFritzClient()` no
+  longer reads `BuildConfig.DEV_FRITZ_USER`/`DEV_FRITZ_PASS`. It now loads credentials from
+  `EncryptedFritzCredentialsStore`; if `loadCredentials()` returns `null` it builds the
+  `FritzBoxTr064Client` with empty credentials (so the rest of `onCreate` doesn't crash) and
+  shows a new `showFritzCredentialsDialog()` — a plain `AlertDialog` with two `EditText`s
+  (username; password with `inputType = TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_PASSWORD`). On
+  "Save" it calls `fritzStore.saveCredentials(...)`, rebuilds `fritzClient` via the new
+  `applyFritzCredentials()` helper, and refreshes FRITZ status.
+- `app/src/main/res/values/strings.xml`: added `fritz_credentials_title`,
+  `fritz_credentials_message`, `fritz_username_hint`, `fritz_password_hint`,
+  `fritz_credentials_save`.
+- Verification: `./gradlew :app:assembleDebug :core:test` — BUILD SUCCESSFUL. `go build ./...`
+  and `go test ./...` at repo root — pass, unaffected (no-op check, as expected). `make install`
+  succeeded on an attached device (`adb devices` showed one); `pm clear` + relaunch left the
+  device on its own secured lock screen, which was not bypassed, so the dialog's on-screen
+  appearance was not visually confirmed this session.
