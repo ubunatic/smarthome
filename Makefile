@@ -1,14 +1,20 @@
-.PHONY: setup setup-android-sdk test install release-info release-diff release-canary release-preflight release-build release-bundle release-sign release
+.PHONY: ⚙️ 🤖  # ⚙️ = manual/once, 🤖 = managed
+_prim := \033[36m
+_rst  := \033[0m
 
-VERSION_NAME := $(shell sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
-DIST_DIR := dist
-RELEASE_APK := $(DIST_DIR)/smarthome-$(VERSION_NAME).apk
-RELEASE_AAB := $(DIST_DIR)/smarthome-$(VERSION_NAME).aab
+VERSION_NAME     := $(shell sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+DIST_DIR         := dist
+RELEASE_APK      := $(DIST_DIR)/smarthome-$(VERSION_NAME).apk
+RELEASE_AAB      := $(DIST_DIR)/smarthome-$(VERSION_NAME).aab
 MINISIGN_KEY_FILE ?= $(HOME)/.minisign/smarthome.key
+
+help: 🤖  # show this help
+	@grep -E '^[a-zA-Z_-]+:.*[⚙🤖].*#+' $(MAKEFILE_LIST) | \
+	awk 'BEGIN {FS = ":.*#+ "}; {printf "    $(_prim)%-26s$(_rst) %s\n", $$1, $$2}'
 
 # One-time system package install. Requires sudo — this target only prints the
 # command; it does not shell out to sudo itself.
-setup:
+setup: ⚙️  # show required system packages
 	@echo "Run this once (needs sudo):"
 	@echo "  sudo dnf install -y java-17-openjdk-devel android-tools minisign unzip"
 
@@ -21,7 +27,7 @@ CMDLINE_TOOLS_URL := https://dl.google.com/android/repository/commandlinetools-l
 ANDROID_PLATFORM := android-34
 ANDROID_BUILD_TOOLS := 34.0.0
 
-setup-android-sdk:
+setup-android-sdk: ⚙️  # install the Android SDK in user space when needed
 	@if [ -x "$(ANDROID_SDK_ROOT)/cmdline-tools/latest/bin/sdkmanager" ]; then \
 		echo "Android commandline-tools already present at $(ANDROID_SDK_ROOT)"; \
 	else \
@@ -48,50 +54,53 @@ setup-android-sdk:
 	fi
 
 # Headless core/ tests — no Android SDK, no emulator, no real TV needed.
-test: test-core test-go
+check: ⚙️ test-core test-go  # run static analysis and tests
 
-test-core:
+test: ⚙️ check  # alias for check
+
+test-core: ⚙️  # run headless Kotlin core tests
 	./gradlew :core:test
 
-test-go:
+test-go: ⚙️  # vet and test Go packages
+	go vet ./...
 	go test -v ./...
 
-example-tv-on:
+example-tv-on: ⚙️  # turn on the configured TV
 	go run ./cmd/example-tv on
 
-example-tv-off:
+example-tv-off: ⚙️  # turn off the configured TV
 	go run ./cmd/example-tv off
 
-example-tv-tagesschau:
+example-tv-tagesschau: ⚙️  # launch Tagesschau on the configured TV
 	go run ./cmd/example-tv tagesschau
 
-example-tv-ard:
+example-tv-ard: ⚙️  # launch ARD on the configured TV
 	go run ./cmd/example-tv ard
 
-example-tv-bonus:
+example-tv-bonus: ⚙️  # add bonus online time for the configured TV
 	go run ./cmd/example-tv bonus
 
-example-tv-block:
+example-tv-block: ⚙️  # block internet access for the configured TV
 	go run ./cmd/example-tv block
 
-example-tv-unblock:
+example-tv-unblock: ⚙️  # unblock internet access for the configured TV
 	go run ./cmd/example-tv unblock
 
-fritzbox-status:
+fritzbox-status: ⚙️  # show FRITZ!Box status for the configured TV
 	go run ./cmd/fritzbox status
 
-fritzbox-extend:
+fritzbox-extend: ⚙️  # add FRITZ!Box ticket time for the configured TV
 	go run ./cmd/fritzbox extend
 
-fritzbox-block:
+fritzbox-block: ⚙️  # block the configured TV through FRITZ!Box
 	go run ./cmd/fritzbox block
 
-fritzbox-unblock:
+fritzbox-unblock: ⚙️  # unblock the configured TV through FRITZ!Box
 	go run ./cmd/fritzbox unblock
 
 # Build the debug APK and push it to a connected device, mirroring the
 # workspace-wide "run make install so the installed binary is current" rule.
-install:
+install: ⚙️  # build and install the debug APK on a connected device
 	./gradlew :app:assembleDebug
 	@if adb devices | grep -q "	device$$"; then \
 		adb install -r app/build/outputs/apk/debug/app-debug.apk; \
@@ -100,50 +109,50 @@ install:
 		echo "Connect a phone (same Wi-Fi as Example TV) with USB debugging on, then re-run: make install"; \
 	fi
 
-release-info:
+release-info: ⚙️  # show release version, paths, and worktree status
 	@echo "Version: $(VERSION_NAME)"
 	@echo "APK: $(RELEASE_APK)"
 	@echo "AAB: $(RELEASE_AAB)"
 	@echo "Minisign key: $(MINISIGN_KEY_FILE)"
 	@git status --short
 
-release-diff:
+release-diff: ⚙️  # show commits since the most recent release tag
 	@git log --oneline --decorate "$$(git describe --tags --abbrev=0 2>/dev/null || git rev-list --max-parents=0 HEAD)..HEAD"
 
-release-canary:
-	@command -v java >/dev/null || { echo "Missing java"; exit 1; }
-	@java -version 2>&1 | head -1 | grep -Eq '"17([." ])' || { echo "Release builds require JDK 17"; exit 1; }
-	@command -v minisign >/dev/null || { echo "Missing minisign"; exit 1; }
-	@command -v sha256sum >/dev/null || { echo "Missing sha256sum"; exit 1; }
-	@test -x "$(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner" || { echo "Missing Android apksigner"; exit 1; }
-	@test -n "$(SMARTHOME_RELEASE_STORE_FILE)" || { echo "Missing SMARTHOME_RELEASE_STORE_FILE"; exit 1; }
-	@test -n "$(SMARTHOME_RELEASE_STORE_PASSWORD)" || { echo "Missing SMARTHOME_RELEASE_STORE_PASSWORD"; exit 1; }
-	@test -n "$(SMARTHOME_RELEASE_KEY_ALIAS)" || { echo "Missing SMARTHOME_RELEASE_KEY_ALIAS"; exit 1; }
-	@test -n "$(SMARTHOME_RELEASE_KEY_PASSWORD)" || { echo "Missing SMARTHOME_RELEASE_KEY_PASSWORD"; exit 1; }
-	@test -f "$(SMARTHOME_RELEASE_STORE_FILE)" || { echo "Release keystore not found"; exit 1; }
-	@test -f "$(MINISIGN_KEY_FILE)" || { echo "Minisign key not found: $(MINISIGN_KEY_FILE)"; exit 1; }
+release-canary: ⚙️  # verify release runtimes, tools, and signing keys
+	@command -v java >/dev/null
+	@java -version 2>&1 | head -1 | grep -Eq '"17([." ])'
+	@command -v minisign >/dev/null
+	@command -v sha256sum >/dev/null
+	@test -x "$(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner"
+	@test -n "$(SMARTHOME_RELEASE_STORE_FILE)"
+	@test -n "$(SMARTHOME_RELEASE_STORE_PASSWORD)"
+	@test -n "$(SMARTHOME_RELEASE_KEY_ALIAS)"
+	@test -n "$(SMARTHOME_RELEASE_KEY_PASSWORD)"
+	@test -f "$(SMARTHOME_RELEASE_STORE_FILE)"
+	@test -f "$(MINISIGN_KEY_FILE)"
 
-release-preflight: release-canary
-	@test -z "$$(git status --porcelain)" || { echo "Release requires a clean worktree"; exit 1; }
+release-preflight: ⚙️ release-canary  # run clean-tree, test, lint, and dependency checks
+	@test -z "$$(git status --porcelain)"
 	$(MAKE) test
 	./gradlew :app:lintDebug
 	./scripts/check-zxing-dependency.sh
 
-release-build: release-preflight
+release-build: ⚙️ release-preflight  # build, verify, and checksum the signed APK
 	./gradlew :app:assembleRelease
 	"$(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
 	mkdir -p "$(DIST_DIR)"
 	cp app/build/outputs/apk/release/app-release.apk "$(RELEASE_APK)"
 	cd "$(DIST_DIR)" && sha256sum "$$(basename "$(RELEASE_APK)")" > SHA256SUMS
 
-release-bundle: release-preflight
+release-bundle: ⚙️ release-preflight  # build and checksum the signed Play Store bundle
 	./gradlew :app:bundleRelease
 	mkdir -p "$(DIST_DIR)"
 	cp app/build/outputs/bundle/release/app-release.aab "$(RELEASE_AAB)"
 	cd "$(DIST_DIR)" && sha256sum "$$(basename "$(RELEASE_AAB)")" > SHA256SUMS.aab
 
-release-sign: release-build
+release-sign: ⚙️ release-build  # sign the APK checksum manifest with Minisign
 	minisign -S -s "$(MINISIGN_KEY_FILE)" -m "$(DIST_DIR)/SHA256SUMS" -t "Smarthome $(VERSION_NAME)"
 
-release: release-sign
+release: ⚙️ release-sign  # prepare local signed release artifacts without publishing
 	@echo "Release package ready in $(DIST_DIR)/; nothing was pushed or published."
