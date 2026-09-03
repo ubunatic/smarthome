@@ -14,7 +14,12 @@ In issue 008, two launcher buttons were added to the Android dashboard and Go CL
 
 During on-device testing:
 - **"ARD MEDIATHEK" button works**: launches the ARD Mediathek app cleanly on Example TV.
-- **"TAGESSCHAU" button fails**: the TV opens an ARD/web view showing a **404 Not Found** error page.
+- **"TAGESSCHAU" button fails**: the TV opens an ARD/web view showing a **404 Not Found** error
+  page. Confirmed (2026-09-03) this is an **ARD-branded 404**, not a generic webOS/system error —
+  i.e. the request does reach an ARD-operated endpoint/app shell, which then reports the specific
+  route/content as not found. This supports the root-cause theory below (legacy `tagesschau`
+  webOS app hitting a deprecated ARD-hosted endpoint) over an alternative theory of the app
+  failing to launch or resolve any ARD host at all.
 
 ## 2. Technical Specification / Findings
 
