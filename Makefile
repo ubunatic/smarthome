@@ -18,6 +18,11 @@ setup: ⚙️  # show required system packages
 	@echo "Run this once (needs sudo):"
 	@echo "  sudo dnf install -y java-17-openjdk-devel android-tools minisign unzip"
 
+setup-java: ⚙️  # show command to install JDK 17 for release builds
+	@echo "To install and switch to JDK 17 (required for release builds):"
+	@echo "  sudo dnf install -y java-17-openjdk-devel"
+	@echo "  sudo alternatives --config java"
+
 # User-space (no sudo) Android SDK bootstrap. Downloads the commandline-tools
 # into ~/Android/Sdk if not already present, then installs the packages this
 # project needs. Skips cleanly (does not fail the build) if the network or
