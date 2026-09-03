@@ -45,7 +45,10 @@ application also removes its local data according to Android platform behavior.
 
 Developer: Ubunatic
 
-Source code and support requests:
-<https://codeberg.org/ubunatic/smarthome>
+Project website and support information:
+<https://ubunatic.com/smarthome/>
+
+The source repository is planned for publication on Codeberg after its history has been reviewed
+and sanitized for private household configuration.
 
 Changes to this policy will be published in the source repository with an updated effective date.

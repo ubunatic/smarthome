@@ -8,8 +8,9 @@ weight: 71
 ## Public application metadata
 
 - Developer: Ubunatic
-- Source and support: <https://codeberg.org/ubunatic/smarthome>
-- Privacy policy: <https://codeberg.org/ubunatic/smarthome/src/branch/main/docs/PrivacyPolicy.md>
+- Website and support: <https://ubunatic.com/smarthome/>
+- Privacy policy: <https://ubunatic.com/smarthome/privacy/>
+- Future source repository: <https://codeberg.org/ubunatic/smarthome>
 - Android application ID: `com.ubunatic.smarthome.app`
 
 Store-specific contact email, website, phone number, descriptions, screenshots, privacy-policy
@@ -60,3 +61,7 @@ manage the distribution signing key while the local key remains the upload key.
 
 Before publishing, increment `versionCode` and update `versionName` in `app/build.gradle.kts`, run
 `make test`, build the intended artifact, and retain its checksum with the release notes.
+
+Do not publish the Git history until its historical baked-in credentials, household MAC address,
+and device-specific LAN address have been removed. The Codeberg remote must remain empty until
+that sanitization and a post-rewrite secret scan are complete.
