@@ -1,6 +1,6 @@
 # 027 — Create project website for direct APK distribution
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Moderate
 **Category**: Feature
@@ -28,6 +28,6 @@ The directory will be synced via `uman` to `ubunatic.com`.
 
 ## 3. Exit Criteria
 
-- [ ] `./website/index.html` created with responsive layout, download links, and compliance info.
-- [ ] Sideloading verification instructions (Minisign / SHA256) documented.
-- [ ] REUSE compliance intact for new website assets.
+- [x] `./website/index.html` created with responsive layout, download links, and compliance info.
+- [x] Sideloading verification instructions (Minisign / SHA256) documented.
+- [x] REUSE compliance intact for new website assets.

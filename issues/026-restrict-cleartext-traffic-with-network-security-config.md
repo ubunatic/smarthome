@@ -1,6 +1,6 @@
 # 026 — Restrict cleartext traffic with network security config
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Moderate
 **Category**: Security
@@ -24,6 +24,6 @@ Leaving cleartext traffic globally enabled allows arbitrary unencrypted HTTP tra
 
 ## 3. Exit Criteria
 
-- [ ] Cleartext traffic is disallowed globally by default.
-- [ ] Local LAN IPs and `.local` / `.fritz.box` hostnames are permitted in `network_security_config.xml`.
-- [ ] All Android and JVM tests compile and pass cleanly.
+- [x] Cleartext traffic is disallowed globally by default.
+- [x] Local LAN IPs and `.local` / `.fritz.box` hostnames are permitted in `network_security_config.xml`.
+- [x] All Android and JVM tests compile and pass cleanly.

@@ -27,5 +27,5 @@
 | 023 | [023-share-fritz-box-account-details-via-qr-code-to-another-app-instance.md](023-share-fritz-box-account-details-via-qr-code-to-another-app-instance.md) | Share FRITZ!Box account details via QR code to another app instance | In Progress |
 | 024 | [024-sanitize-repository-history-before-public-release.md](024-sanitize-repository-history-before-public-release.md) | Sanitize repository history before public release | Closed — resolved; repository history and working tree sanitized of household identifiers, secret scanner added, tests passing |
 | 025 | [025-keep-qr-scanner-orientation-stable-during-account-import.md](025-keep-qr-scanner-orientation-stable-during-account-import.md) | Keep QR scanner orientation stable during account import | In Progress |
-| 026 | [026-restrict-cleartext-traffic-with-network-security-config.md](026-restrict-cleartext-traffic-with-network-security-config.md) | Restrict cleartext traffic with network security config | Open |
-| 027 | [027-create-project-website-for-apk-distribution.md](027-create-project-website-for-apk-distribution.md) | Create project website for direct APK distribution | Open |
+| 026 | [026-restrict-cleartext-traffic-with-network-security-config.md](026-restrict-cleartext-traffic-with-network-security-config.md) | Restrict cleartext traffic with network security config | Closed |
+| 027 | [027-create-project-website-for-apk-distribution.md](027-create-project-website-for-apk-distribution.md) | Create project website for direct APK distribution | Closed |
