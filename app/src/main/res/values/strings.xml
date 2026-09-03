@@ -35,8 +35,29 @@
     <string name="fritz_username_hint">Username</string>
     <string name="fritz_password_hint">Password</string>
     <string name="fritz_credentials_save">Save</string>
+    <string name="fritz_credentials_scan">Scan QR</string>
     <string name="fritz_credentials_reopen_message">Update your FRITZ!Box username and password. The password field is left blank; entering a new one overwrites the stored password.</string>
     <string name="action_settings">Settings</string>
+    <string name="action_share_fritz_account">Share FRITZ!Box account</string>
+    <string name="action_scan_fritz_account">Scan FRITZ!Box account</string>
+    <string name="fritz_share_warning_title">Share sensitive account?</string>
+    <string name="fritz_share_warning_message">The QR code is encrypted, but anyone who can see both it and the six-digit code can import your FRITZ!Box account today. Keep the screen private.</string>
+    <string name="fritz_share_continue">Show QR code</string>
+    <string name="fritz_share_missing_credentials">Save a FRITZ!Box account before sharing it.</string>
+    <string name="fritz_qr_title">Scan on the other device</string>
+    <string name="fritz_qr_content_description">Encrypted FRITZ!Box account QR code</string>
+    <string name="fritz_pairing_code_label">Pairing code</string>
+    <string name="fritz_qr_timeout_message">This QR code closes after 30 seconds and expires at the end of today.</string>
+    <string name="fritz_scan_prompt">Scan the encrypted Smarthome account QR code</string>
+    <string name="fritz_pairing_code_title">Enter pairing code</string>
+    <string name="fritz_pairing_code_message">Enter the six digits shown below the QR code.</string>
+    <string name="fritz_pairing_code_hint">Six-digit code</string>
+    <string name="fritz_pairing_code_invalid">Enter exactly six digits.</string>
+    <string name="fritz_enter_manually">Enter manually</string>
+    <string name="fritz_import_account">Import account</string>
+    <string name="fritz_import_failed">Could not import: %1$s</string>
+    <string name="fritz_import_invalid">invalid code or QR payload</string>
+    <string name="fritz_import_success">FRITZ!Box account imported.</string>
     <string name="action_manage_apps">Pin Apps</string>
     <string name="pinned_apps_title">Pin Quick-Start Apps</string>
     <string name="pinned_apps_message">Choose which installed TV apps get a quick-start button in Channels &amp; Series.</string>
@@ -45,4 +66,3 @@
     <string name="apps_load_failed">Could not load the TV\'s installed apps. Check it\'s on and reachable.</string>
     <string name="channels_empty_hint">No apps pinned yet. Tap \"Pin Apps\" above to add a quick-start button.</string>
 </resources>
-

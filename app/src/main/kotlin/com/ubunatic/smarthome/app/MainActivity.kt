@@ -7,16 +7,29 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Menu
 import android.view.MenuItem
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.zxing.BarcodeFormat
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.app.databinding.DialogFritzCredentialsBinding
+import com.ubunatic.smarthome.app.databinding.DialogFritzQrBinding
+import com.ubunatic.smarthome.app.databinding.DialogPairingCodeBinding
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
 import com.ubunatic.smarthome.core.FritzCredentials
+import com.ubunatic.smarthome.core.FritzCredentialsQrCodec
 import com.ubunatic.smarthome.core.LaunchPoint
 import com.ubunatic.smarthome.core.WebOsTvClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.security.SecureRandom
 
 /**
  * Phase 1 & 2 Home dashboard:
@@ -30,6 +43,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var fritzClient: FritzBoxTr064Client
     private lateinit var fritzStore: EncryptedFritzCredentialsStore
     private lateinit var pinnedAppsStore: PinnedAppsStore
+    private var scanStartedFromFirstRun = false
+
+    private val barcodeLauncher = registerForActivityResult(ScanContract()) { result ->
+        val firstRun = scanStartedFromFirstRun
+        scanStartedFromFirstRun = false
+        val payload = result.contents
+        if (payload == null) {
+            if (firstRun && fritzStore.loadCredentials() == null) {
+                showFritzCredentialsDialog(fritzStore, reopen = false)
+            }
+        } else {
+            showPairingCodeDialog(payload, firstRun)
+        }
+    }
 
     private val pollHandler = Handler(Looper.getMainLooper())
     private val pollRunnable = object : Runnable {
@@ -93,6 +120,14 @@ class MainActivity : AppCompatActivity() {
                 showPinnedAppsDialog()
                 return true
             }
+            R.id.action_share_fritz_account -> {
+                confirmShareFritzAccount()
+                return true
+            }
+            R.id.action_scan_fritz_account -> {
+                startFritzAccountScan(firstRun = false)
+                return true
+            }
         }
         return super.onOptionsItemSelected(item)
     }
@@ -121,7 +156,8 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Shows an AlertDialog asking the user to type in their FRITZ!Box username/password.
-     * No build-time credential is ever used; this is the only path credentials reach the app.
+     * No build-time credential is ever used. Credentials can also arrive through the encrypted
+     * QR import flow.
      *
      * Used both for the 019 first-run flow ([reopen] = false, cancelable = false since the app
      * has no working credentials yet) and for the 020 settings-gear reopen flow ([reopen] = true,
@@ -158,8 +194,113 @@ class MainActivity : AppCompatActivity() {
                 applyFritzCredentials(creds)
                 refreshFritzStatus(showFeedback = false)
             }
+            .setNeutralButton(R.string.fritz_credentials_scan) { _, _ ->
+                startFritzAccountScan(firstRun = !reopen)
+            }
             .apply { if (reopen) setNegativeButton(android.R.string.cancel, null) }
             .show()
+    }
+
+    private fun confirmShareFritzAccount() {
+        if (fritzStore.loadCredentials() == null) {
+            Toast.makeText(this, R.string.fritz_share_missing_credentials, Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.fritz_share_warning_title)
+            .setMessage(R.string.fritz_share_warning_message)
+            .setPositiveButton(R.string.fritz_share_continue) { _, _ -> showFritzAccountQr() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showFritzAccountQr() {
+        val credentials = fritzStore.loadCredentials() ?: return
+        val pairingCode = SecureRandom().nextInt(1_000_000).toString().padStart(6, '0')
+        val payload = FritzCredentialsQrCodec.encrypt(credentials, pairingCode, QR_PAIRING_APP_SECRET)
+        val qrBitmap = BarcodeEncoder().encodeBitmap(payload, BarcodeFormat.QR_CODE, QR_SIZE_PX, QR_SIZE_PX)
+        val dialogBinding = DialogFritzQrBinding.inflate(layoutInflater).apply {
+            fritzQrImage.setImageBitmap(qrBitmap)
+            fritzPairingCode.text = pairingCode
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.fritz_qr_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        val timeout = Runnable { dialog.dismiss() }
+        dialog.setOnShowListener {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            pollHandler.postDelayed(timeout, QR_DISPLAY_TIMEOUT_MS)
+        }
+        dialog.setOnDismissListener {
+            pollHandler.removeCallbacks(timeout)
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            dialogBinding.fritzQrImage.setImageDrawable(null)
+            qrBitmap.recycle()
+        }
+        dialog.show()
+    }
+
+    private fun startFritzAccountScan(firstRun: Boolean) {
+        scanStartedFromFirstRun = firstRun
+        barcodeLauncher.launch(
+            ScanOptions()
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt(getString(R.string.fritz_scan_prompt))
+                .setBeepEnabled(false)
+                .setBarcodeImageEnabled(false)
+                .setOrientationLocked(false),
+        )
+    }
+
+    private fun showPairingCodeDialog(payload: String, firstRun: Boolean) {
+        val dialogBinding = DialogPairingCodeBinding.inflate(layoutInflater)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.fritz_pairing_code_title)
+            .setMessage(R.string.fritz_pairing_code_message)
+            .setView(dialogBinding.root)
+            .setCancelable(!firstRun)
+            .setPositiveButton(R.string.fritz_import_account, null)
+            .setNegativeButton(
+                if (firstRun) R.string.fritz_enter_manually else android.R.string.cancel,
+            ) { _, _ ->
+                if (firstRun) showFritzCredentialsDialog(fritzStore, reopen = false)
+            }
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pairingCode = dialogBinding.fritzPairingCodeInput.text?.toString().orEmpty()
+                if (pairingCode.length != 6) {
+                    dialogBinding.fritzPairingCodeLayout.error = getString(R.string.fritz_pairing_code_invalid)
+                    return@setOnClickListener
+                }
+                dialogBinding.fritzPairingCodeLayout.error = null
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                lifecycleScope.launch {
+                    val imported = withContext(Dispatchers.Default) {
+                        runCatching {
+                            FritzCredentialsQrCodec.decrypt(payload, pairingCode, QR_PAIRING_APP_SECRET)
+                        }
+                    }
+                    imported.onSuccess { credentials ->
+                        fritzStore.saveCredentials(credentials)
+                        applyFritzCredentials(credentials)
+                        refreshFritzStatus(showFeedback = false)
+                        dialog.dismiss()
+                        Toast.makeText(this@MainActivity, R.string.fritz_import_success, Toast.LENGTH_LONG).show()
+                    }.onFailure { error ->
+                        dialogBinding.fritzPairingCodeLayout.error = getString(
+                            R.string.fritz_import_failed,
+                            error.message ?: getString(R.string.fritz_import_invalid),
+                        )
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    }
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun refreshFritzStatus(showFeedback: Boolean = false) {
@@ -444,5 +585,11 @@ class MainActivity : AppCompatActivity() {
         private const val FRITZBOX_HOST = "fritz.box"
         private const val FRITZBOX_PORT = 49443
         private const val FRITZ_POLL_INTERVAL_MS = 30_000L
+        private const val QR_DISPLAY_TIMEOUT_MS = 30_000L
+        private const val QR_SIZE_PX = 768
+
+        // This raises the cost of decoding captured payloads but is not a substitute for the
+        // six-digit pairing code: any static value distributed in an APK can be recovered.
+        private const val QR_PAIRING_APP_SECRET = "5bf87ba754224692a9f53bd1de90cc90d7c15db18e0b4224a68c943e73778fc1"
     }
 }
