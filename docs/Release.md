@@ -45,14 +45,47 @@ Use JDK 17 for Android release builds. Android Gradle Plugin 8.7.3's lint worker
 Java 25 runtime currently installed on the development host; release lint remains enabled and must
 pass on the supported runtime before publication.
 
-For direct distribution, build a signed release APK:
+The release workflow follows the same staged pattern as mature sibling projects:
+
+```text
+release-canary -> release-preflight -> release-build -> release-sign -> release
+```
+
+`release-canary` checks JDK 17, Android `apksigner`, Minisign, the Android signing variables, and
+both key files. `release-preflight` additionally requires a clean worktree and runs the complete
+test suite, Android lint, and the ZXing dependency canary. `release-build` creates and verifies the
+signed APK, copies it to a versioned `dist/` filename, and creates `SHA256SUMS`. `release-sign`
+signs that manifest with Minisign. No release target pushes Git or publishes website content.
+
+Set the Minisign key path if it differs from the default:
+
+```sh
+export MINISIGN_KEY_FILE=/absolute/path/to/smarthome-minisign.key
+```
+
+Inspect the version, paths, working tree, and commits since the last tag before building:
+
+```sh
+make release-info
+make release-diff
+```
+
+For direct distribution, build a signed and checksummed release APK:
 
 ```sh
 make release
 ```
 
-The output is `app/build/outputs/apk/release/app-release.apk`. The target fails rather than
-silently producing an unsigned artifact when signing variables are missing.
+The distributable outputs are:
+
+```text
+dist/smarthome-<version>.apk
+dist/SHA256SUMS
+dist/SHA256SUMS.minisig
+```
+
+The target fails rather than silently producing an unsigned artifact when signing configuration,
+verification tooling, tests, lint, or the clean-tree check is missing.
 
 For Google Play, prefer an Android App Bundle:
 
@@ -60,8 +93,14 @@ For Google Play, prefer an Android App Bundle:
 make release-bundle
 ```
 
-The output is `app/build/outputs/bundle/release/app-release.aab`. Google Play app signing can then
-manage the distribution signing key while the local key remains the upload key.
+The output is `dist/smarthome-<version>.aab`, with `dist/SHA256SUMS.aab`. Google Play app signing
+can then manage the distribution signing key while the local key remains the upload key.
+
+Publication remains a separate, explicit operation. Once the project website exists and issue 024
+is closed, copy the versioned APK, checksum manifest, and Minisign signature into the website's
+download assets, verify relative links in a local preview, then run `uman website sync smarthome`
+only after explicit confirmation. Source/tag publication to Codeberg is independent of website
+publication.
 
 Before publishing, increment `versionCode` and update `versionName` in `app/build.gradle.kts`, run
 `make test`, build the intended artifact, and retain its checksum with the release notes.
