@@ -5,7 +5,7 @@ import (
 	"net"
 )
 
-// DefaultMAC is the known hardware MAC address of Example TV.
+// DefaultMAC is the example hardware MAC address for Wake-on-LAN.
 const DefaultMAC = "00:11:22:33:44:55"
 
 // DefaultBroadcast is the subnet broadcast address used for Wake-on-LAN.

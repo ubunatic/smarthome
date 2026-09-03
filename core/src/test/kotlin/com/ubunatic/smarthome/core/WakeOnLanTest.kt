@@ -26,13 +26,13 @@ class WakeOnLanTest {
             WakeOnLan.parseMac("invalid-mac")
         }
         assertThrows(IllegalArgumentException::class.java) {
-            WakeOnLan.parseMac("b0:37:95:3b:1c") // only 5 octets
+            WakeOnLan.parseMac("00:11:22:33:44") // only 5 octets
         }
         assertThrows(IllegalArgumentException::class.java) {
             WakeOnLan.parseMac("00:11:22:33:44:55:aa") // 7 octets
         }
         assertThrows(IllegalArgumentException::class.java) {
-            WakeOnLan.parseMac("b0:37:95:3b:1c:zz") // non-hex
+            WakeOnLan.parseMac("00:11:22:33:44:zz") // non-hex
         }
     }
 

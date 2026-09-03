@@ -132,7 +132,10 @@ release-canary: ⚙️  # verify release runtimes, tools, and signing keys
 	@test -f "$(SMARTHOME_RELEASE_STORE_FILE)"
 	@test -f "$(MINISIGN_KEY_FILE)"
 
-release-preflight: ⚙️ release-canary  # run clean-tree, test, lint, and dependency checks
+secret-scan: ⚙️  # scan repository for private household data and credentials
+	./scripts/check-secret-scan.sh
+
+release-preflight: ⚙️ release-canary secret-scan  # run clean-tree, test, lint, and dependency checks
 	@test -z "$$(git status --porcelain)"
 	$(MAKE) test
 	./gradlew :app:lintDebug

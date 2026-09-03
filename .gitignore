@@ -4,5 +4,12 @@ build/
 dist/
 .idea/
 local.properties
+*.local.properties
+*.local.json
 *.iml
 .kotlin/
+*.jks
+*.keystore
+*.key
+*.apk
+*.aab
