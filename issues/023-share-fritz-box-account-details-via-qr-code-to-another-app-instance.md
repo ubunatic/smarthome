@@ -35,7 +35,7 @@ keyboard.
 - An app-held secret can be recovered from a distributed APK and a six-digit code has limited
   entropy, so this protects against casual QR inspection rather than a determined offline attack.
   Use a deliberately expensive PBKDF2 work factor, authenticated encryption, an explicit warning,
-  screenshot blocking, and a short display timeout to reduce that risk.
+  screenshot blocking, and a time-limited pairing-code display to reduce that risk.
 - Generate QR codes locally and scan them on-device. Do not send credentials to a network service.
 - Use ZXing's Apache-2.0 licensed Android libraries for generation and embedded camera scanning;
   validate the dependency and Android integration with a minimal build/test canary before wiring
@@ -72,16 +72,19 @@ keyboard.
 
 ## 4. Implementation & Verification
 
-- Implemented in `28fcb60`: encrypted payload codec, local QR generation, six-digit pairing-code
+- Implemented in `28fcb60` and refined in `1064916`: encrypted payload codec, local QR generation, six-digit pairing-code
   prompt, camera scanning from first-run and the overflow menu, encrypted-store import,
-  screenshot blocking, warning, and 30-second automatic dismissal.
+  screenshot blocking, warning, and a two-stage share dialog. It initially shows only the encrypted
+  QR; after the user confirms it was scanned, the QR is removed, the pairing code appears, and a
+  three-minute automatic-dismissal timer starts.
 - The QR envelope contains ciphertext and cryptographic metadata only. Unit tests cover round-trip,
   absence of plaintext credentials, wrong pairing code, expiry, and ciphertext tampering.
 - ZXing Android Embedded 4.3.0 is Apache-2.0 licensed; its AAR is 151,839 bytes and resolves with
   ZXing Core 3.4.1. `scripts/check-zxing-dependency.sh` retains the dependency canary.
 - Verified 2026-09-03: `make test` passed; `:app:assembleDebug` passed; the APK installed and
   launched on device `SP81B253A001353`; both menu actions appeared; the warning and QR rendered;
-  and the QR dismissed after 30 seconds.
+  and the original QR dialog dismissed after its then-current 30-second timeout. The subsequent
+  two-stage/three-minute refinement is build-tested and installed, pending hands-on confirmation.
 - Android lint could not run under the host's unsupported Java 25 runtime: AGP 8.7.3's lint worker
   crashed before reporting source findings. A Java 17 runtime is not installed on this host.
 - Remaining before closure: scan from a second physical app instance, enter the displayed six
