@@ -54,7 +54,6 @@ class MainActivity : AppCompatActivity() {
         binding.turnOffButton.setOnClickListener { onTurnOffClicked() }
         binding.playButton.setOnClickListener { onPlayClicked() }
         binding.pauseButton.setOnClickListener { onPauseClicked() }
-        binding.tagesschauButton.setOnClickListener { onTagesschauClicked() }
         binding.ardButton.setOnClickListener { onArdClicked() }
         binding.addBonusTimeButton.setOnClickListener { onAddBonusTimeClicked() }
         binding.blockInternetButton.setOnClickListener { onBlockInternetClicked() }
@@ -250,15 +249,10 @@ class MainActivity : AppCompatActivity() {
         binding.turnOffButton.isEnabled = enabled
         binding.playButton.isEnabled = enabled
         binding.pauseButton.isEnabled = enabled
-        binding.tagesschauButton.isEnabled = enabled
         binding.ardButton.isEnabled = enabled
         binding.addBonusTimeButton.isEnabled = enabled
         binding.blockInternetButton.isEnabled = enabled
         binding.unblockInternetButton.isEnabled = enabled
-    }
-
-    private fun onTagesschauClicked() {
-        launchApp(getString(R.string.launch_tagesschau)) { tvClient.launchTagesschau() }
     }
 
     private fun onArdClicked() {

@@ -1,6 +1,8 @@
 # 010 — Fix Tagesschau launcher button (returns 404 in ARD app)
 
-**Status**: Open
+**Status**: Closed — decided against a deep-link fix (SSAP-based approaches exhausted per §4.5;
+remaining options were separate, unconfirmed research or a materially different investigation).
+Removed the "Tagesschau" button from the app instead, per §4.5 option (b). See §5.
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Bug
@@ -137,3 +139,26 @@ improvement even without a real fix, letting the user navigate manually from the
 actual network traffic from the TV during manual navigation to observe what request the app
 itself makes internally — a materially different investigation approach not yet tried. This
 ticket stays **Open**, now with SSAP-based approaches exhausted rather than merely unconfirmed.
+
+## 5. Resolution (2026-09-03): removed the Tagesschau button
+
+Decided against pursuing options (a) or (c) from §4.5 (both separate, open-ended investigations
+with no confirmed payoff) and took option (b): removed the "Tagesschau" launcher button from the
+app entirely rather than keep shipping a broken 404. The ARD Mediathek button remains and now
+takes the full width of what was previously a two-button row, since it's the only entry left in
+that "Channels & Series" group.
+
+**Changed**:
+- `app/src/main/res/layout/activity_main.xml` — removed the `tagesschauButton` `Button`; the
+  remaining `ardButton` now uses `layout_width="match_parent"` instead of sharing a weighted row.
+- `app/src/main/kotlin/com/ubunatic/smarthome/app/MainActivity.kt` — removed the
+  `tagesschauButton` click-listener wiring, its `setControlsEnabled` reference, and the
+  `onTagesschauClicked()` handler.
+- `app/src/main/res/values/strings.xml` — removed the now-unused `launch_tagesschau` string.
+- Left `WebOsTvClient.launchTagesschau()` (core), `internal/webos.Client.LaunchTagesschau` (Go),
+  and the `example-tv tagesschau` CLI subcommand in place — these are lower-level capabilities
+  not exposed through the broken UI button; removing them wasn't asked for and would be
+  broader scope than "remove the button from the app."
+
+**Verified**: `./gradlew :app:assembleDebug :core:test` — BUILD SUCCESSFUL. Installed to the
+attached device via `make install` — succeeded.

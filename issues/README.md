@@ -11,7 +11,7 @@
 | 007 | [007-research-launching-ard-app-and-playing-tagesschau-streams.md](007-research-launching-ard-app-and-playing-tagesschau-streams.md) | Research launching ARD app and playing Tagesschau streams | Resolved |
 | 008 | [008-add-tagesschau-and-ard-launcher-buttons.md](008-add-tagesschau-and-ard-launcher-buttons.md) | Add Tagesschau and ARD launcher buttons to Android app and Go CLI | Closed |
 | 009 | [009-phase-2-fritzbox-kindersicherung-bonus-time.md](009-phase-2-fritzbox-kindersicherung-bonus-time.md) | Phase 2: FRITZ!Box Kindersicherung bonus-time booking client & UI | In Progress |
-| 010 | [010-fix-tagesschau-launcher-404.md](010-fix-tagesschau-launcher-404.md) | Fix Tagesschau launcher button (returns 404 in ARD app) | Open |
+| 010 | [010-fix-tagesschau-launcher-404.md](010-fix-tagesschau-launcher-404.md) | Fix Tagesschau launcher button (returns 404 in ARD app) | Closed — decided against a deep-link fix (SSAP-based approaches exhausted per §4.5; |
 | 011 | [011-go-fritzbox-tr064-bonus-time-client.md](011-go-fritzbox-tr064-bonus-time-client.md) | Go client & CLI for FRITZ!Box bonus time (+45m) via TR-064 | Closed |
 | 012 | [012-add-refresh-button-and-periodic-refresh-for-fritzbox-budget.md](012-add-refresh-button-and-periodic-refresh-for-fritzbox-budget.md) | Add manual refresh button and periodic auto-refresh for FRITZ!Box budget | Closed |
 | 013 | [013-add-block-and-unblock-internet-access-controls.md](013-add-block-and-unblock-internet-access-controls.md) | Add block and unblock internet access controls via TR-064 | Closed |
