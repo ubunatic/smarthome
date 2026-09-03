@@ -25,13 +25,17 @@ keyboard.
 
 ### Decision (2026-09-03)
 
-- Use a versioned JSON payload (`type`, `version`, `host`, `port`, `username`, `password`) so
-  scanners can reject unrelated, malformed, or future incompatible QR codes.
-- Keep the payload plaintext. End-to-end encryption would require communicating a second secret
-  and would defeat the ticket's scan-only setup goal; transport encryption also cannot protect a
-  QR code already visible to a camera. Treat the displayed QR as equivalent to showing the
-  password: require an explicit warning/confirmation and remove it automatically after a short
-  timeout.
+- Use a versioned JSON envelope (`type`, `version`, `day`, `salt`, `iv`, `ciphertext`) so scanners
+  can reject unrelated, malformed, expired, or future incompatible QR codes. The credentials are
+  never present as plaintext in the QR payload.
+- Encrypt the credentials with AES-256-GCM. Derive its key with PBKDF2-HMAC-SHA256 from a random
+  six-digit pairing code, an app-held secret, a per-transfer random salt, and the current local
+  calendar day. Show the code beside the QR; after scanning, the receiving device asks for those
+  six digits. Reject envelopes from any other calendar day.
+- An app-held secret can be recovered from a distributed APK and a six-digit code has limited
+  entropy, so this protects against casual QR inspection rather than a determined offline attack.
+  Use a deliberately expensive PBKDF2 work factor, authenticated encryption, an explicit warning,
+  screenshot blocking, and a short display timeout to reduce that risk.
 - Generate QR codes locally and scan them on-device. Do not send credentials to a network service.
 - Use ZXing's Apache-2.0 licensed Android libraries for generation and embedded camera scanning;
   validate the dependency and Android integration with a minimal build/test canary before wiring
