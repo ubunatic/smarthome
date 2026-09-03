@@ -43,9 +43,9 @@ ticket is closed.
 ## 4. What changed
 
 - Working tree sanitization:
-  - Replaced household TV MAC (`00:11:22:33:44:55`) with documentation example `00:11:22:33:44:55` in `core/.../WakeOnLan.kt`, `core/.../WakeOnLanTest.kt`, `internal/webos/wol.go`, and `internal/webos/client_test.go`.
-  - Replaced household LAN IPs (`198.51.100.50`, `198.51.100.10`) with example placeholders (`198.51.100.50`, `198.51.100.10`) in `MainActivity.kt`, `cmd/example-tv/main.go`, `cmd/fritzbox/main.go`, `FritzBoxTr064ClientTest.kt`, `tr064_test.go`, and all `issues/*.md` and `docs/studies/*.md` notes.
-  - Replaced household hostname `tv.local` with generic `tv.local`.
+  - Replaced household TV MAC address with documentation example `00:11:22:33:44:55` in `core/.../WakeOnLan.kt`, `core/.../WakeOnLanTest.kt`, `internal/webos/wol.go`, and `internal/webos/client_test.go`.
+  - Replaced household LAN IPs with example placeholders (`198.51.100.50`, `198.51.100.10`) in `MainActivity.kt`, `cmd/example-tv/main.go`, `cmd/fritzbox/main.go`, `FritzBoxTr064ClientTest.kt`, `tr064_test.go`, and all `issues/*.md` and `docs/studies/*.md` notes.
+  - Replaced household hostname with generic `tv.local`.
 - Git history rewrite:
   - Executed `git-filter-repo` with blob and commit-message sanitization callbacks across all revisions.
   - Verified with full history scan script that 0 household MACs, IPs, hostnames, or private keys exist across all commits.
