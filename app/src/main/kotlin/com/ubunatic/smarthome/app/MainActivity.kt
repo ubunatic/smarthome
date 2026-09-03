@@ -20,6 +20,7 @@ import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.app.databinding.DialogAboutBinding
 import com.ubunatic.smarthome.app.databinding.DialogFritzQrBinding
+import com.ubunatic.smarthome.app.databinding.DialogLicensesBinding
 import com.ubunatic.smarthome.app.databinding.DialogPairingCodeBinding
 import com.ubunatic.smarthome.app.databinding.DialogSettingsBinding
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
@@ -226,9 +227,19 @@ class MainActivity : AppCompatActivity() {
     private fun showAboutDialog() {
         val dialogBinding = DialogAboutBinding.inflate(layoutInflater).apply {
             aboutVersion.text = getString(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            aboutLicensesButton.setOnClickListener { showLicensesDialog() }
         }
         AlertDialog.Builder(this)
             .setTitle(R.string.about_title)
+            .setView(dialogBinding.root)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun showLicensesDialog() {
+        val dialogBinding = DialogLicensesBinding.inflate(layoutInflater)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.licenses_title)
             .setView(dialogBinding.root)
             .setPositiveButton(android.R.string.ok, null)
             .show()

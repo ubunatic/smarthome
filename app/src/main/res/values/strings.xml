@@ -45,9 +45,15 @@
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_developer">Developed by Ubunatic</string>
     <string name="about_source_support">Website and support:\nhttps://ubunatic.com/smarthome/</string>
+    <string name="about_impressum">Legal notice (Impressum):\nhttps://ubunatic.com/impressum/</string>
     <string name="about_privacy_policy">Privacy policy:\nhttps://ubunatic.com/smarthome/privacy/</string>
-    <string name="about_source_planned">Source code (publication planned):\nhttps://codeberg.org/ubunatic/smarthome</string>
-    <string name="about_open_source_licenses">Open-source software: AndroidX, Material Components, OkHttp, org.json, ZXing and ZXing Android Embedded. Their respective licences and notices apply; ZXing components are licensed under Apache License 2.0.</string>
+    <string name="about_source_code">Source code:\nhttps://codeberg.org/ubunatic/smarthome</string>
+    <string name="about_open_source_licenses">View Open Source Licenses</string>
+    <string name="licenses_title">Open Source Licenses</string>
+    <string name="license_app_header">Smarthome (GNU AGPL-3.0-or-later)</string>
+    <string name="license_app_text">Copyright (C) 2026 Uwe Jugel &lt;uwe@ubunatic.com&gt;\nLicensed under the GNU Affero General Public License v3.0 or later.</string>
+    <string name="license_third_party_header">Third-Party Software</string>
+    <string name="license_third_party_text">• AndroidX &amp; Material Components (Apache-2.0)\n  Copyright (C) The Android Open Source Project\n\n• OkHttp (Apache-2.0)\n  Copyright (C) 2019 Square, Inc.\n\n• ZXing &amp; ZXing Android Embedded (Apache-2.0)\n  Copyright (C) 2008 ZXing authors, 2012-2018 Journey Mobile\n\n• org.json (JSON License / Apache-2.0 compatible)\n  Copyright (c) 2002 JSON.org</string>
     <string name="fritz_share_warning_title">Share sensitive account?</string>
     <string name="fritz_share_warning_message">The QR code is encrypted, but anyone who can see both it and the six-digit code can import your FRITZ!Box account today. Keep the screen private.</string>
     <string name="fritz_share_continue">Show QR code</string>
