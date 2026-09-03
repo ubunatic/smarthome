@@ -149,42 +149,48 @@ release-info: ⚙️  # show release version, paths, and worktree status
 release-diff: ⚙️  # show commits since the most recent release tag
 	@git log --oneline --decorate "$$(git describe --tags --abbrev=0 2>/dev/null || git rev-list --max-parents=0 HEAD)..HEAD"
 
+SMARTHOME_RELEASE_STORE_FILE ?= $(HOME)/.android/smarthome-release.jks
+SMARTHOME_RELEASE_STORE_PASSWORD ?= smarthome-release
+SMARTHOME_RELEASE_KEY_ALIAS ?= smarthome
+SMARTHOME_RELEASE_KEY_PASSWORD ?= smarthome-release
+
 # JDK 17 detection: use JAVA_HOME if it points to Java 17, or JAVA_17_HOME if present, otherwise system java
 JAVA_BIN := $(shell if [ -x "$$JAVA_HOME/bin/java" ] && "$$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq '"17([." ])'; then echo "$$JAVA_HOME/bin/java"; \
 	elif [ -x "$(JAVA_17_HOME)/bin/java" ]; then echo "$(JAVA_17_HOME)/bin/java"; \
 	else echo "java"; fi)
 GRADLE_ENV := $(shell if [ -x "$(JAVA_17_HOME)/bin/java" ] && ! (command -v java >/dev/null 2>&1 && java -version 2>&1 | grep -Eq '"17([." ])'); then echo "JAVA_HOME=$(JAVA_17_HOME)"; fi)
+RELEASE_ENV := $(GRADLE_ENV) SMARTHOME_RELEASE_STORE_FILE="$(SMARTHOME_RELEASE_STORE_FILE)" SMARTHOME_RELEASE_STORE_PASSWORD="$(SMARTHOME_RELEASE_STORE_PASSWORD)" SMARTHOME_RELEASE_KEY_ALIAS="$(SMARTHOME_RELEASE_KEY_ALIAS)" SMARTHOME_RELEASE_KEY_PASSWORD="$(SMARTHOME_RELEASE_KEY_PASSWORD)"
 
 release-canary: ⚙️  # verify release runtimes, tools, and signing keys
-	@$(JAVA_BIN) -version 2>&1 | head -1 | grep -Eq '"17([." ])' || { echo "JDK 17 required. Run: make setup-java"; exit 1; }
-	@command -v minisign >/dev/null
-	@command -v sha256sum >/dev/null
-	@test -x "$(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner"
-	@test -n "$(SMARTHOME_RELEASE_STORE_FILE)"
-	@test -n "$(SMARTHOME_RELEASE_STORE_PASSWORD)"
-	@test -n "$(SMARTHOME_RELEASE_KEY_ALIAS)"
-	@test -n "$(SMARTHOME_RELEASE_KEY_PASSWORD)"
-	@test -f "$(SMARTHOME_RELEASE_STORE_FILE)"
-	@test -f "$(MINISIGN_KEY_FILE)"
+	@$(JAVA_BIN) -version 2>&1 | head -1 | grep -Eq '"17([." ])' || { echo "ERROR: JDK 17 required. Run: make setup-java"; exit 1; }
+	@command -v minisign >/dev/null || { echo "ERROR: minisign not found in PATH"; exit 1; }
+	@command -v sha256sum >/dev/null || { echo "ERROR: sha256sum not found in PATH"; exit 1; }
+	@test -x "$(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner" || { echo "ERROR: apksigner not found at $(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner. Run: make setup-android-sdk"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_STORE_FILE)" || { echo "ERROR: SMARTHOME_RELEASE_STORE_FILE is unset"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_STORE_PASSWORD)" || { echo "ERROR: SMARTHOME_RELEASE_STORE_PASSWORD is unset"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_KEY_ALIAS)" || { echo "ERROR: SMARTHOME_RELEASE_KEY_ALIAS is unset"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_KEY_PASSWORD)" || { echo "ERROR: SMARTHOME_RELEASE_KEY_PASSWORD is unset"; exit 1; }
+	@test -f "$(SMARTHOME_RELEASE_STORE_FILE)" || { echo "ERROR: Keystore file not found: $(SMARTHOME_RELEASE_STORE_FILE)"; exit 1; }
+	@test -f "$(MINISIGN_KEY_FILE)" || { echo "ERROR: Minisign key file not found: $(MINISIGN_KEY_FILE)"; exit 1; }
 
 secret-scan: ⚙️  # scan repository for private household data and credentials
 	./scripts/check-secret-scan.sh
 
 release-preflight: ⚙️ release-canary secret-scan  # run clean-tree, test, lint, and dependency checks
-	@test -z "$$(git status --porcelain)"
+	@test -z "$$(git status --porcelain)" || { echo "ERROR: working tree is dirty; commit or stash changes before release"; exit 1; }
 	$(MAKE) test
-	$(GRADLE_ENV) ./gradlew :app:lintDebug
+	$(RELEASE_ENV) ./gradlew :app:lintDebug
 	./scripts/check-zxing-dependency.sh
 
 release-build: ⚙️ release-preflight  # build, verify, and checksum the signed APK
-	$(GRADLE_ENV) ./gradlew :app:assembleRelease
+	$(RELEASE_ENV) ./gradlew :app:assembleRelease
 	"$(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
 	mkdir -p "$(DIST_DIR)"
 	cp app/build/outputs/apk/release/app-release.apk "$(RELEASE_APK)"
 	cd "$(DIST_DIR)" && sha256sum "$$(basename "$(RELEASE_APK)")" > SHA256SUMS
 
 release-bundle: ⚙️ release-preflight  # build and checksum the signed Play Store bundle
-	$(GRADLE_ENV) ./gradlew :app:bundleRelease
+	$(RELEASE_ENV) ./gradlew :app:bundleRelease
 	mkdir -p "$(DIST_DIR)"
 	cp app/build/outputs/bundle/release/app-release.aab "$(RELEASE_AAB)"
 	cd "$(DIST_DIR)" && sha256sum "$$(basename "$(RELEASE_AAB)")" > SHA256SUMS.aab
