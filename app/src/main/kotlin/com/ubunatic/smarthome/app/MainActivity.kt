@@ -271,6 +271,7 @@ class MainActivity : AppCompatActivity() {
         scanStartedFromFirstRun = firstRun
         barcodeLauncher.launch(
             ScanOptions()
+                .setCaptureActivity(FritzQrCaptureActivity::class.java)
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                 .setPrompt(getString(R.string.fritz_scan_prompt))
                 .setBeepEnabled(false)

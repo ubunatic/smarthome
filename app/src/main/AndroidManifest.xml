@@ -13,6 +13,14 @@
         android:usesCleartextTraffic="true">
 
         <activity
+            android:name=".FritzQrCaptureActivity"
+            android:exported="false"
+            android:screenOrientation="behind"
+            android:stateNotNeeded="true"
+            android:theme="@style/zxing_CaptureTheme"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
