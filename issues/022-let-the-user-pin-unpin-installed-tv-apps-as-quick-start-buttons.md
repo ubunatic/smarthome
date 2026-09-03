@@ -1,6 +1,10 @@
 # 022 — Let the user pin/unpin installed TV apps as quick-start buttons
 
-**Status**: Resolved
+**Status**: Reopened — disabled pending a real bug fix. On-device testing found the pin/unpin
+dialog opens but shows an empty checklist (no app titles, just Cancel/Save) instead of the TV's
+installed apps. The "Channels & Series" card and "Pin Apps" menu item are now hidden
+(`android:visibility="gone"` / `android:visible="false"`) so the app doesn't ship a visibly
+broken feature, but all the underlying code (§4) is left in place. See §6.
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature / UX
@@ -164,3 +168,52 @@ Two corrections to this ticket's own premises, found while implementing:
   limitation noted by the 019/020 agents in this session's investigation log. The multi-choice
   dialog logic, JSON persistence round-trip, and SSAP request/response parsing are covered by the
   new `core:test` unit test instead.
+
+## 6. On-device bug found; feature disabled (2026-09-03)
+
+The gap flagged in §5 ("not confirmed visually") turned out to hide a real bug: on the actual
+device, tapping "Pin Apps" shows a brief "Loading installed apps…" toast, then an `AlertDialog`
+with the title, message, and Cancel/Save buttons — but **no checklist items**, i.e. an apparently
+empty `titles`/`checked` array even though `error == null` (no `apps_load_failed` toast shown).
+
+**What was ruled out**: the wire format itself. A live `go run ./cmd/example-tv apps` call
+against the same TV during this investigation confirmed the real `listLaunchPoints` response
+does contain a top-level `"launchPoints"` array with `"id"`/`"title"` fields per entry (e.g.
+`"id":"ard.mediathek","title":"ARD Mediathek"`, `"id":"de.zdf.app.zdfm3","title":"ZDFmediathek"`,
+several more) — so the field names `listLaunchPoints()`'s Kotlin parsing expects do exist on the
+real device, matching §4's `id`-not-`launchPointId` correction. The response is also sizeable
+(~30KB for this TV's app count), comparable to a size that hit a hard-coded read-buffer limit in
+the **Go** websocket reader elsewhere in this project — but OkHttp (used by the Kotlin/Android
+`WebOsTvClient`) has no equivalent default limit anywhere near that size, so response-size
+truncation was considered but not confirmed as the cause on the Kotlin side.
+
+A one-off debug log (`Log.d("SmarthomeTv", "listLaunchPoints success: N apps")`) was added to
+`MainActivity.showPinnedAppsDialog()` to observe the actual parsed count on-device, and the app
+was reinstalled — but the reproduction session was interrupted (device navigation/app
+backgrounding got in the way of a clean capture) before a conclusive logcat trace was captured.
+**Root cause is still unknown** — leading candidates, for whoever picks this back up: (a) a
+genuine empty/short-circuited response on some TV/app state, (b) a UI-thread or dialog-timing
+issue where the checklist is populated but not actually rendered on the visible dialog instance
+(e.g. `AlertDialog.Builder.setMessage()` combined with `setMultiChoiceItems()` — this combination
+is unusual and worth checking in isolation), or (c) a JSON-parsing edge case specific to this
+TV's actual field values (e.g. an unexpected type) that silently yields zero entries rather than
+throwing. The debug log line added during this session was left in place (harmless, consistent
+with the codebase's existing `SmarthomeFritz`-tag debug-log convention) to help whoever
+re-investigates.
+
+**Decision**: rather than ship a visibly broken "Pin Apps" experience, the feature was disabled
+at the UI layer only:
+- `app/src/main/res/layout/activity_main.xml` — `channelsCard` set to `android:visibility="gone"`.
+- `app/src/main/res/menu/main_menu.xml` — `action_manage_apps` set to `android:visible="false"`
+  and `app:showAsAction="never"`.
+
+All Kotlin/core code from §4 (`WebOsTvClient.listLaunchPoints`, `LaunchPoint`, `PinnedAppsStore`,
+`MainActivity`'s `showPinnedAppsDialog`/`renderPinnedApps`/`onPinnedAppClicked`) is **unchanged
+and still compiled in** — re-enabling once the root cause is fixed is just reverting the two XML
+visibility flags above. `./gradlew :app:assembleDebug :core:test` still pass; installed to the
+attached device successfully. With the card hidden, the app now shows only TV Controls and
+Online Time, matching its pre-022 layout.
+
+**Status set to Reopened** rather than Closed, since the underlying feature does not actually
+work yet — this ticket should stay open until the root cause above is found and fixed, at which
+point the visibility flags can be flipped back and this can close for real.

@@ -315,6 +315,7 @@ class MainActivity : AppCompatActivity() {
                     return@runOnUiThread
                 }
 
+                android.util.Log.d("SmarthomeTv", "listLaunchPoints success: ${launchPoints.size} apps")
                 val pinnedIds = pinnedAppsStore.loadPinned().map { it.id }.toSet()
                 val titles = launchPoints.map { it.title }.toTypedArray()
                 val checked = launchPoints.map { it.id in pinnedIds }.toBooleanArray()

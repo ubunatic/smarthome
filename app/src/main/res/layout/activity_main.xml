@@ -131,12 +131,19 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Group: Channels / Series (deeplinks into specific apps/shows — issue 010/017). -->
+    <!--
+    Group: Channels / Series (deeplinks into specific apps/shows — issue 010/017).
+    Temporarily hidden (issue 022): the pin/quick-start feature's listLaunchPoints dialog
+    isn't reliably showing apps on-device yet (empty checklist, still under investigation).
+    Code (WebOsTvClient.listLaunchPoints, PinnedAppsStore, MainActivity's dialog/render logic)
+    is left in place — only this card and the "Pin Apps" menu entry are hidden.
+    -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/channelsCard"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
+        android:visibility="gone"
         app:cardCornerRadius="16dp"
         app:cardElevation="4dp"
         app:layout_constraintTop_toBottomOf="@id/tvControlsCard"
