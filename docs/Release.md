@@ -41,6 +41,10 @@ keytool -genkeypair \
 
 ## Build
 
+Use JDK 17 for Android release builds. Android Gradle Plugin 8.7.3's lint worker crashes under the
+Java 25 runtime currently installed on the development host; release lint remains enabled and must
+pass on the supported runtime before publication.
+
 For direct distribution, build a signed release APK:
 
 ```sh
