@@ -5,13 +5,12 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
-import android.view.Gravity
-import android.widget.EditText
-import android.widget.LinearLayout
+import android.view.Menu
+import android.view.MenuItem
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
+import com.ubunatic.smarthome.app.databinding.DialogFritzCredentialsBinding
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
 import com.ubunatic.smarthome.core.FritzCredentials
 import com.ubunatic.smarthome.core.WebOsTvClient
@@ -26,6 +25,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var tvClient: WebOsTvClient
     private lateinit var fritzClient: FritzBoxTr064Client
+    private lateinit var fritzStore: EncryptedFritzCredentialsStore
 
     private val pollHandler = Handler(Looper.getMainLooper())
     private val pollRunnable = object : Runnable {
@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
 
         // v1: manual IP entry. TODO(phase 2+): SSDP discovery, settings screen.
         tvClient = WebOsTvClient(host = EXAMPLE_TV_IP, keyStore = EncryptedClientKeyStore(this))
@@ -73,8 +74,21 @@ class MainActivity : AppCompatActivity() {
         pollHandler.removeCallbacks(pollRunnable)
     }
 
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.main_menu, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == R.id.action_settings) {
+            showFritzCredentialsDialog(fritzStore, reopen = true)
+            return true
+        }
+        return super.onOptionsItemSelected(item)
+    }
+
     private fun setupFritzClient() {
-        val fritzStore = EncryptedFritzCredentialsStore(this)
+        fritzStore = EncryptedFritzCredentialsStore(this)
         val creds = fritzStore.loadCredentials()
 
         applyFritzCredentials(
@@ -82,7 +96,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         if (creds == null) {
-            showFritzCredentialsDialog(fritzStore)
+            showFritzCredentialsDialog(fritzStore, reopen = false)
         }
     }
 
@@ -96,37 +110,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Shows a plain AlertDialog asking the user to type in their FRITZ!Box username/password.
+     * Shows an AlertDialog asking the user to type in their FRITZ!Box username/password.
      * No build-time credential is ever used; this is the only path credentials reach the app.
+     *
+     * Used both for the 019 first-run flow ([reopen] = false, cancelable = false since the app
+     * has no working credentials yet) and for the 020 settings-gear reopen flow ([reopen] = true,
+     * cancelable, pre-filled with the currently stored username only — the stored password is
+     * never read back into the field, re-entry only).
      */
-    private fun showFritzCredentialsDialog(fritzStore: EncryptedFritzCredentialsStore) {
-        val padding = (16 * resources.displayMetrics.density).toInt()
+    private fun showFritzCredentialsDialog(fritzStore: EncryptedFritzCredentialsStore, reopen: Boolean) {
+        val dialogBinding = DialogFritzCredentialsBinding.inflate(layoutInflater)
 
-        val usernameInput = EditText(this).apply {
-            hint = getString(R.string.fritz_username_hint)
-            inputType = InputType.TYPE_CLASS_TEXT
-        }
-        val passwordInput = EditText(this).apply {
-            hint = getString(R.string.fritz_password_hint)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(padding, padding, padding, padding)
-            addView(usernameInput)
-            addView(passwordInput)
+        if (reopen) {
+            val currentUsername = fritzStore.loadCredentials()?.username.orEmpty()
+            dialogBinding.fritzUsernameInput.setText(currentUsername)
         }
 
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.fritz_credentials_title))
-            .setMessage(getString(R.string.fritz_credentials_message))
-            .setView(layout)
-            .setCancelable(false)
+            .setMessage(
+                getString(
+                    if (reopen) R.string.fritz_credentials_reopen_message else R.string.fritz_credentials_message,
+                ),
+            )
+            .setView(dialogBinding.root)
+            .setCancelable(reopen)
             .setPositiveButton(getString(R.string.fritz_credentials_save)) { _, _ ->
-                val username = usernameInput.text.toString()
-                val password = passwordInput.text.toString()
+                val username = dialogBinding.fritzUsernameInput.text.toString()
+                val password = dialogBinding.fritzPasswordInput.text.toString()
                 val creds = FritzCredentials(
                     host = FRITZBOX_HOST,
                     port = FRITZBOX_PORT,
@@ -137,6 +148,7 @@ class MainActivity : AppCompatActivity() {
                 applyFritzCredentials(creds)
                 refreshFritzStatus(showFeedback = false)
             }
+            .apply { if (reopen) setNegativeButton(android.R.string.cancel, null) }
             .show()
     }
 

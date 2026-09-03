@@ -36,5 +36,7 @@
     <string name="fritz_username_hint">Username</string>
     <string name="fritz_password_hint">Password</string>
     <string name="fritz_credentials_save">Save</string>
+    <string name="fritz_credentials_reopen_message">Update your FRITZ!Box username and password. The password field is left blank; entering a new one overwrites the stored password.</string>
+    <string name="action_settings">Settings</string>
 </resources>
 
