@@ -26,3 +26,4 @@
 | 022 | [022-let-the-user-pin-unpin-installed-tv-apps-as-quick-start-buttons.md](022-let-the-user-pin-unpin-installed-tv-apps-as-quick-start-buttons.md) | Let the user pin/unpin installed TV apps as quick-start buttons | Reopened — disabled pending a real bug fix. On-device testing found the pin/unpin |
 | 023 | [023-share-fritz-box-account-details-via-qr-code-to-another-app-instance.md](023-share-fritz-box-account-details-via-qr-code-to-another-app-instance.md) | Share FRITZ!Box account details via QR code to another app instance | In Progress |
 | 024 | [024-sanitize-repository-history-before-public-release.md](024-sanitize-repository-history-before-public-release.md) | Sanitize repository history before public release | Open |
+| 025 | [025-keep-qr-scanner-orientation-stable-during-account-import.md](025-keep-qr-scanner-orientation-stable-during-account-import.md) | Keep QR scanner orientation stable during account import | In Progress |
