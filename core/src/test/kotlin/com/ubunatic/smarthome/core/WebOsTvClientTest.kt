@@ -219,6 +219,39 @@ class WebOsTvClientTest {
 
 
     @Test
+    fun `listLaunchPoints sends the applicationManager listLaunchPoints request and parses the response`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.listLaunchPoints()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val request = JSONObject(socket.sentMessages[1])
+        assertEquals("request", request.getString("type"))
+        assertEquals("ssap://com.webos.applicationManager/listLaunchPoints", request.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${request.getString("id")}","payload":{"launchPoints":[
+                {"id":"ard.mediathek","title":"ARD Mediathek","icon":"http://tv/icon.png"},
+                {"id":"netflix","title":"Netflix"}
+            ]}}"""
+        )
+
+        val points = future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+        assertTrue(socket.closed)
+        assertEquals(2, points.size)
+        assertEquals(LaunchPoint("ard.mediathek", "ARD Mediathek", "http://tv/icon.png"), points[0])
+        assertEquals(LaunchPoint("netflix", "Netflix", null), points[1])
+    }
+
+    @Test
     fun `reconnect with a stored key sends register with the client-key and skips the prompt wait`() {
         val keyStore = InMemoryClientKeyStore()
         keyStore.saveKey(host, "previously-paired-key")

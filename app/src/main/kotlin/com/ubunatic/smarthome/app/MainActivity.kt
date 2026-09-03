@@ -7,12 +7,15 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.Button
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.app.databinding.DialogFritzCredentialsBinding
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
 import com.ubunatic.smarthome.core.FritzCredentials
+import com.ubunatic.smarthome.core.LaunchPoint
 import com.ubunatic.smarthome.core.WebOsTvClient
 
 /**
@@ -26,6 +29,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvClient: WebOsTvClient
     private lateinit var fritzClient: FritzBoxTr064Client
     private lateinit var fritzStore: EncryptedFritzCredentialsStore
+    private lateinit var pinnedAppsStore: PinnedAppsStore
 
     private val pollHandler = Handler(Looper.getMainLooper())
     private val pollRunnable = object : Runnable {
@@ -46,15 +50,16 @@ class MainActivity : AppCompatActivity() {
 
         // v1: manual IP entry. TODO(phase 2+): SSDP discovery, settings screen.
         tvClient = WebOsTvClient(host = EXAMPLE_TV_IP, keyStore = EncryptedClientKeyStore(this))
+        pinnedAppsStore = PinnedAppsStore(this)
 
         setupFritzClient()
 
         render()
+        renderPinnedApps()
         binding.turnOnButton.setOnClickListener { onTurnOnClicked() }
         binding.turnOffButton.setOnClickListener { onTurnOffClicked() }
         binding.playButton.setOnClickListener { onPlayClicked() }
         binding.pauseButton.setOnClickListener { onPauseClicked() }
-        binding.ardButton.setOnClickListener { onArdClicked() }
         binding.addBonusTimeButton.setOnClickListener { onAddBonusTimeClicked() }
         binding.blockInternetButton.setOnClickListener { onBlockInternetClicked() }
         binding.unblockInternetButton.setOnClickListener { onUnblockInternetClicked() }
@@ -79,9 +84,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.action_settings) {
-            showFritzCredentialsDialog(fritzStore, reopen = true)
-            return true
+        when (item.itemId) {
+            R.id.action_settings -> {
+                showFritzCredentialsDialog(fritzStore, reopen = true)
+                return true
+            }
+            R.id.action_manage_apps -> {
+                showPinnedAppsDialog()
+                return true
+            }
         }
         return super.onOptionsItemSelected(item)
     }
@@ -249,14 +260,78 @@ class MainActivity : AppCompatActivity() {
         binding.turnOffButton.isEnabled = enabled
         binding.playButton.isEnabled = enabled
         binding.pauseButton.isEnabled = enabled
-        binding.ardButton.isEnabled = enabled
         binding.addBonusTimeButton.isEnabled = enabled
         binding.blockInternetButton.isEnabled = enabled
         binding.unblockInternetButton.isEnabled = enabled
+        for (i in 0 until binding.launcherControlsRow.childCount) {
+            binding.launcherControlsRow.getChildAt(i).isEnabled = enabled
+        }
     }
 
-    private fun onArdClicked() {
-        launchApp(getString(R.string.launch_ard)) { tvClient.launchArd() }
+    /**
+     * Rebuilds the "Channels & Series" card's quick-start buttons from [PinnedAppsStore], one
+     * `Button` per pinned app (022 §4). Called on startup and again whenever the pin/unpin
+     * dialog saves a new selection.
+     */
+    private fun renderPinnedApps() {
+        val pinned = pinnedAppsStore.loadPinned()
+        binding.launcherControlsRow.removeAllViews()
+        pinned.forEach { app ->
+            val button = Button(this).apply {
+                text = app.title
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = if (binding.launcherControlsRow.childCount > 0) dpToPx(8) else 0 }
+                setOnClickListener { onPinnedAppClicked(app) }
+            }
+            binding.launcherControlsRow.addView(button)
+        }
+        binding.channelsEmptyHintText.visibility = if (pinned.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+    }
+
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
+
+    private fun onPinnedAppClicked(app: LaunchPoint) {
+        launchApp(app.title) { tvClient.launchApp(app.id) }
+    }
+
+    /**
+     * Fetches the TV's installed-app list via [WebOsTvClient.listLaunchPoints] and shows a
+     * checklist dialog (consistent with 019/020's lightweight-dialog pattern) so the user can
+     * pin/unpin quick-start apps. Saving persists the selection via [PinnedAppsStore] and
+     * re-renders the "Channels & Series" card.
+     */
+    private fun showPinnedAppsDialog() {
+        val loadingToast = Toast.makeText(this, R.string.loading_apps, Toast.LENGTH_SHORT)
+        loadingToast.show()
+
+        tvClient.listLaunchPoints().whenComplete { launchPoints, error ->
+            runOnUiThread {
+                loadingToast.cancel()
+                if (error != null || launchPoints == null) {
+                    android.util.Log.e("SmarthomeTv", "listLaunchPoints failed", error)
+                    Toast.makeText(this, R.string.apps_load_failed, Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+
+                val pinnedIds = pinnedAppsStore.loadPinned().map { it.id }.toSet()
+                val titles = launchPoints.map { it.title }.toTypedArray()
+                val checked = launchPoints.map { it.id in pinnedIds }.toBooleanArray()
+
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.pinned_apps_title)
+                    .setMessage(R.string.pinned_apps_message)
+                    .setMultiChoiceItems(titles, checked) { _, which, isChecked -> checked[which] = isChecked }
+                    .setPositiveButton(R.string.pinned_apps_save) { _, _ ->
+                        val selected = launchPoints.filterIndexed { index, _ -> checked[index] }
+                        pinnedAppsStore.savePinned(selected)
+                        renderPinnedApps()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
     }
 
     private fun launchApp(appName: String, action: () -> java.util.concurrent.CompletableFuture<Unit>) {

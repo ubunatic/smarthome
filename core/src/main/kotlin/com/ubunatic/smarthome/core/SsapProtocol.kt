@@ -87,6 +87,7 @@ object SsapProtocol {
     const val URI_PLAY = "ssap://media.controls/play"
     const val URI_PAUSE = "ssap://media.controls/pause"
     const val URI_LAUNCH = "ssap://system.launcher/launch"
+    const val URI_LIST_LAUNCH_POINTS = "ssap://com.webos.applicationManager/listLaunchPoints"
 
     const val APP_TAGESSCHAU = "tagesschau"
     const val APP_ARD = "ard.mediathek"

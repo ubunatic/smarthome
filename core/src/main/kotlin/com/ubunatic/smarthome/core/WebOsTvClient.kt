@@ -1,9 +1,17 @@
 package com.ubunatic.smarthome.core
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CompletableFuture
 
 class WebOsTvException(message: String) : Exception(message)
+
+/**
+ * One entry from `ssap://com.webos.applicationManager/listLaunchPoints` — an installed app
+ * the TV's own launcher can start. [id] is the `launchPointId` to pass to
+ * [WebOsTvClient.launchApp]; [iconUrl] is best-effort (not every launch point reports one).
+ */
+data class LaunchPoint(val id: String, val title: String, val iconUrl: String? = null)
 
 /**
  * Talks to a single LG webOS TV over the local-network SSAP WebSocket protocol.
@@ -70,8 +78,31 @@ class WebOsTvClient(
     /** Pairs (reusing a stored key when available), then launches the ARD Mediathek app. */
     fun launchArd(): CompletableFuture<Unit> = launchApp(SsapProtocol.APP_ARD)
 
-    private fun sendRequest(prefix: String, uri: String, payload: JSONObject? = null): CompletableFuture<Unit> {
-        val result = CompletableFuture<Unit>()
+    /**
+     * Pairs (reusing a stored key when available), then fetches the TV's installed-app list
+     * via `ssap://com.webos.applicationManager/listLaunchPoints`. Each entry's `id` is the
+     * `launchPointId` accepted by [launchApp] — this is the generic launch-by-ID path a
+     * pin/unpin UI (issue 022) reuses instead of adding a new per-app launch method.
+     */
+    fun listLaunchPoints(): CompletableFuture<List<LaunchPoint>> =
+        sendRequestForPayload("launchPoints", SsapProtocol.URI_LIST_LAUNCH_POINTS).thenApply { payload ->
+            val points = payload.optJSONArray("launchPoints") ?: JSONArray()
+            (0 until points.length()).map { i ->
+                val point = points.getJSONObject(i)
+                val id = point.getString("id")
+                LaunchPoint(
+                    id = id,
+                    title = point.optString("title").ifBlank { id },
+                    iconUrl = point.optString("icon", "").ifBlank { null },
+                )
+            }
+        }
+
+    private fun sendRequest(prefix: String, uri: String, payload: JSONObject? = null): CompletableFuture<Unit> =
+        sendRequestForPayload(prefix, uri, payload).thenApply { }
+
+    private fun sendRequestForPayload(prefix: String, uri: String, payload: JSONObject? = null): CompletableFuture<JSONObject> {
+        val result = CompletableFuture<JSONObject>()
         val requestId = nextId(prefix)
         openRegisteredSession(
             onRegistered = { socket, _ ->
@@ -79,7 +110,7 @@ class WebOsTvClient(
             },
             onResponse = { socket, json ->
                 if (json.optString("id") == requestId) {
-                    result.complete(Unit)
+                    result.complete(json.optJSONObject("payload") ?: JSONObject())
                     socket.close()
                 }
             },
