@@ -1,6 +1,12 @@
 # 021 — Query the foreground ARD app on the TV for its actual content URL/deeplink
 
-**Status**: Open
+**Status**: Closed — dead end, confirmed live with human eyes on the TV. `getForegroundAppInfo`
+now works (added `READ_RUNNING_APPS` to the pairing manifest — the TV granted it silently, no
+new on-screen prompt needed) but only returns `{"appId":"ard.mediathek","windowId":"","processId":""}`,
+no content/URL info. Combined with live confirmation that `system.launcher/launch` params are
+ignored on both warm (app already foregrounded) and cold (app freshly closed then relaunched)
+launches, every known SSAP avenue for discovering or driving the deep-link target is exhausted.
+See §4.
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Bug / Research
@@ -46,13 +52,63 @@ blind, as 010's five guessed payload variants had to be.
 
 ## 3. Deliverables & Exit Criteria
 
-- [ ] Attempt to query the foreground ARD app for its actual content URL/target while the user
+- [x] Attempt to query the foreground ARD app for its actual content URL/target while the user
       has it open live on the TV.
-- [ ] Record findings in this ticket, whatever the outcome (a confirmed content URL/params to
-      hand back to 010, or a documented dead end with reasoning).
-- [ ] If a working deep-link target is found, hand it back to 010 (append a note there, don't
-      duplicate the fix implementation here — 010 owns updating `MainActivity.kt`/
-      `WebOsTvClient`).
-- **Exit criteria**: either a concrete, confirmed content URL/deeplink target is found and
-  handed to 010, or this ticket closes with a clear "not obtainable via SSAP without X" finding
-  that saves the next attempt from re-treading the same dead ends.
+- [x] Record findings in this ticket — a documented dead end, see §4.
+- [x] Handed the negative result back to 010 (see that ticket's updated §4.5).
+- **Exit criteria met**: `getForegroundAppInfo` was reached (permission gap closed) and confirmed
+  to expose no content-level info; no working deep-link target exists to hand back. This is now a
+  clear, saved-for-the-record "not obtainable via SSAP" finding.
+
+## 4. Live investigation (2026-09-03, user at the TV)
+
+With the user physically at the TV and able to both observe the screen and approve any pairing
+prompt, this session re-ran 010 §4's blind SSAP probes with real visual confirmation for the
+first time, plus one new capability:
+
+1. **User manually opened ARD Mediathek and navigated to live Tagesschau content** (confirmed
+   on-screen — this is the ground truth the rest of the session was checked against).
+2. **Warm relaunch test**: with Tagesschau content already showing, `go run ./cmd/example-tv ard`
+   (plain `ard.mediathek` launch, no params) was sent. **Result: stayed on the Tagesschau stream**
+   — i.e. launching an already-foregrounded app is just a no-op foreground-bring, not a
+   navigation command. This alone doesn't confirm or rule out param-driven deep-linking.
+3. **Close + cold-launch test, no params**: `ssap://system.launcher/close {"id":"ard.mediathek"}`
+   confirmed on-screen to actually close the app (TV went to its home screen). Then
+   `ssap://system.launcher/launch {"id":"ard.mediathek"}` (no params) was sent.
+   **Result: landed on the ARD Mediathek home screen**, not Tagesschau — expected baseline.
+4. **Close + cold-launch test, `params.target = "tagesschau24"`**: same close/relaunch cycle,
+   this time with `{"id":"ard.mediathek","params":{"target":"tagesschau24"}}`.
+   **Result: landed on ARD home screen — identical to the no-params case.** This is the first
+   *human-confirmed* (not just blind-`returnValue:true`) evidence that `ard.mediathek` ignores
+   this launch param entirely, upgrading 010 §4.2's inconclusive finding to a confirmed one.
+5. **Close + cold-launch test, `params.target` = full URL**
+   (`https://www.ardmediathek.de/live/tagesschau24`): same cycle. **Result: also landed on ARD
+   home**, not the stream. Confirms the app does not treat a full mediathek.de URL as a content
+   target via this launch param either.
+6. **`getForegroundAppInfo` permission gap closed**: 010 §4.1 found this SSAP call fails with
+   `401 insufficient permissions` under the existing pairing manifest. Added `READ_RUNNING_APPS`
+   to `internal/webos/ssap.go`'s `permissions` list (an educated guess based on webOS SDK
+   permission-group naming, not documentation confirmed in-session) and re-ran the same client —
+   **it worked immediately, no new on-screen pairing prompt appeared** (the TV silently extended
+   the existing trusted client-key's grant rather than requiring re-approval, at least on this
+   firmware). Response, captured while the user had manually navigated back to live Tagesschau
+   content: `{"appId":"ard.mediathek","returnValue":true,"windowId":"","processId":""}` — **no
+   content ID, URL, or any sub-app-level state**, only confirms which app is foregrounded. This
+   permission is being kept in the codebase (real, working, harmless capability gain for future
+   use) even though it didn't solve this ticket's actual question.
+
+**Conclusion**: every SSAP surface this project has access to — `listLaunchPoints`, `listApps`,
+`system.launcher/launch` params (multiple variants, now human-confirmed ignored), and
+`getForegroundAppInfo` (newly reachable) — has been tried, and none exposes or lets us drive the
+specific Tagesschau content within `ard.mediathek`. The temporary `raw` SSAP debug subcommand and
+`Client.Request` helper added for this live session were removed again afterward (matching 010
+§4's investigation-only pattern); the `READ_RUNNING_APPS` permission addition was kept.
+
+**Recommendation for 010**: this SSAP-only line of investigation is exhausted. Remaining options
+are non-SSAP: (a) inspect ARD Mediathek's own mobile-app deep-link scheme / public API for a
+content ID scheme that might coincidentally work on webOS too (unconfirmed, would need separate
+research), (b) accept the Tagesschau button cannot deep-link and either retire it or repoint it
+at plain `ard.mediathek` (lands on home screen, user navigates manually from there — strictly
+better than the current 404), or (c) inspect actual network traffic from the TV during manual
+navigation (packet capture) to observe what request the app itself makes — a materially different
+investigation approach than anything tried so far.

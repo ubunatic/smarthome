@@ -110,3 +110,30 @@ introspection capability and no camera/eyes on the physical TV screen.
 `SsapProtocol.kt` this session, since no working replacement mechanism could be confirmed.
 `./gradlew :app:assembleDebug :core:test` and `go build ./...`/`go test ./...` were run and pass
 (no functional changes, nothing to regress).
+
+## 4.5 Live, human-confirmed follow-up (2026-09-03, issue 021)
+
+021 picked this up with the user physically at the TV — able to both watch the screen and
+approve any pairing prompt, closing the blind spot §4.4 identified. Findings (full detail in
+021):
+
+- Every `ard.mediathek` launch-param variant tried (`target: "tagesschau24"`, full
+  `https://www.ardmediathek.de/live/tagesschau24` URL) landed on the **ARD Mediathek home
+  screen**, confirmed on-screen — **not** the Tagesschau stream. This upgrades §4.2's
+  `returnValue:true`-only finding to a real, human-confirmed negative result: the app ignores
+  these launch params entirely, on both warm and cold launch.
+- `getForegroundAppInfo`'s permission gap was closed (added `READ_RUNNING_APPS` to
+  `internal/webos/ssap.go`, kept in the codebase) and confirmed reachable, but it only returns
+  `{"appId": "ard.mediathek", "windowId": "", "processId": ""}` — no content ID or URL, even
+  while the app was genuinely showing live Tagesschau content the user had navigated to
+  manually.
+
+**This closes off every known SSAP avenue.** 021 is closed as a confirmed dead end. Remaining
+options for this ticket, in rough order of effort: (a) research ARD Mediathek's own mobile-app
+deep-link/content-ID scheme for something that might coincidentally work on webOS too — separate,
+unconfirmed research; (b) give up on deep-linking and either retire the Tagesschau button or
+repoint it at plain `ard.mediathek` (lands on its home screen rather than a 404 — a strict
+improvement even without a real fix, letting the user navigate manually from there); (c) capture
+actual network traffic from the TV during manual navigation to observe what request the app
+itself makes internally — a materially different investigation approach not yet tried. This
+ticket stays **Open**, now with SSAP-based approaches exhausted rather than merely unconfirmed.
