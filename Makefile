@@ -18,10 +18,29 @@ setup: ⚙️  # show required system packages
 	@echo "Run this once (needs sudo):"
 	@echo "  sudo dnf install -y java-17-openjdk-devel android-tools minisign unzip"
 
-setup-java: ⚙️  # show command to install JDK 17 for release builds
-	@echo "To install and switch to JDK 17 (required for release builds):"
-	@echo "  sudo dnf install -y java-17-openjdk-devel"
-	@echo "  sudo alternatives --config java"
+# User-space (no sudo) JDK 17 bootstrap for release builds. Downloads Eclipse
+# Temurin 17 into ~/.local/lib/jvm/jdk-17 if not already installed.
+JAVA_17_HOME ?= $(HOME)/.local/lib/jvm/jdk-17
+TEMURIN_17_URL := https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse
+
+setup-java: ⚙️  # install Eclipse Temurin JDK 17 in user space when needed
+	@if [ -x "$(JAVA_17_HOME)/bin/java" ]; then \
+		echo "JDK 17 already present at $(JAVA_17_HOME)"; \
+	else \
+		echo "Downloading Eclipse Temurin JDK 17 into $(JAVA_17_HOME) ..."; \
+		mkdir -p "$(JAVA_17_HOME)" || { echo "cannot create $(JAVA_17_HOME), skipping"; exit 0; }; \
+		TMPTAR=$$(mktemp -u); \
+		if ! curl -fsSL -o "$$TMPTAR" "$(TEMURIN_17_URL)"; then \
+			echo "no network access to api.adoptium.net from this environment; skipping setup-java"; \
+			exit 0; \
+		fi; \
+		TMPDIR=$$(mktemp -d); \
+		tar -xzf "$$TMPTAR" -C "$$TMPDIR" && \
+		rm -rf "$(JAVA_17_HOME)"/* && \
+		mv "$$TMPDIR"/*/* "$(JAVA_17_HOME)/" && \
+		rm -rf "$$TMPDIR" "$$TMPTAR" && \
+		echo "JDK 17 installed successfully to $(JAVA_17_HOME)"; \
+	fi
 
 # User-space (no sudo) Android SDK bootstrap. Downloads the commandline-tools
 # into ~/Android/Sdk if not already present, then installs the packages this
@@ -130,9 +149,14 @@ release-info: ⚙️  # show release version, paths, and worktree status
 release-diff: ⚙️  # show commits since the most recent release tag
 	@git log --oneline --decorate "$$(git describe --tags --abbrev=0 2>/dev/null || git rev-list --max-parents=0 HEAD)..HEAD"
 
+# JDK 17 detection: use JAVA_HOME if it points to Java 17, or JAVA_17_HOME if present, otherwise system java
+JAVA_BIN := $(shell if [ -x "$$JAVA_HOME/bin/java" ] && "$$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq '"17([." ])'; then echo "$$JAVA_HOME/bin/java"; \
+	elif [ -x "$(JAVA_17_HOME)/bin/java" ]; then echo "$(JAVA_17_HOME)/bin/java"; \
+	else echo "java"; fi)
+GRADLE_ENV := $(shell if [ -x "$(JAVA_17_HOME)/bin/java" ] && ! (command -v java >/dev/null 2>&1 && java -version 2>&1 | grep -Eq '"17([." ])'); then echo "JAVA_HOME=$(JAVA_17_HOME)"; fi)
+
 release-canary: ⚙️  # verify release runtimes, tools, and signing keys
-	@command -v java >/dev/null
-	@java -version 2>&1 | head -1 | grep -Eq '"17([." ])'
+	@$(JAVA_BIN) -version 2>&1 | head -1 | grep -Eq '"17([." ])' || { echo "JDK 17 required. Run: make setup-java"; exit 1; }
 	@command -v minisign >/dev/null
 	@command -v sha256sum >/dev/null
 	@test -x "$(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner"
@@ -149,18 +173,18 @@ secret-scan: ⚙️  # scan repository for private household data and credential
 release-preflight: ⚙️ release-canary secret-scan  # run clean-tree, test, lint, and dependency checks
 	@test -z "$$(git status --porcelain)"
 	$(MAKE) test
-	./gradlew :app:lintDebug
+	$(GRADLE_ENV) ./gradlew :app:lintDebug
 	./scripts/check-zxing-dependency.sh
 
 release-build: ⚙️ release-preflight  # build, verify, and checksum the signed APK
-	./gradlew :app:assembleRelease
+	$(GRADLE_ENV) ./gradlew :app:assembleRelease
 	"$(ANDROID_SDK_ROOT)/build-tools/$(ANDROID_BUILD_TOOLS)/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
 	mkdir -p "$(DIST_DIR)"
 	cp app/build/outputs/apk/release/app-release.apk "$(RELEASE_APK)"
 	cd "$(DIST_DIR)" && sha256sum "$$(basename "$(RELEASE_APK)")" > SHA256SUMS
 
 release-bundle: ⚙️ release-preflight  # build and checksum the signed Play Store bundle
-	./gradlew :app:bundleRelease
+	$(GRADLE_ENV) ./gradlew :app:bundleRelease
 	mkdir -p "$(DIST_DIR)"
 	cp app/build/outputs/bundle/release/app-release.aab "$(RELEASE_AAB)"
 	cd "$(DIST_DIR)" && sha256sum "$$(basename "$(RELEASE_AAB)")" > SHA256SUMS.aab
