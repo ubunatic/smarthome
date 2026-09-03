@@ -53,8 +53,11 @@ setup-android-sdk: ⚙️  # install the Android SDK in user space when needed
 		echo "sdkmanager not available, skipping package install"; \
 	fi
 
+license-lint: ⚙️  # verify REUSE license compliance
+	@reuse lint
+
 # Headless core/ tests — no Android SDK, no emulator, no real TV needed.
-check: ⚙️ test-core test-go  # run static analysis and tests
+check: ⚙️ license-lint test-core test-go  # run static analysis and tests
 
 test: ⚙️ check  # alias for check
 

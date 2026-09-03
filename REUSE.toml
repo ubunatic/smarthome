@@ -1,0 +1,20 @@
+version = 1
+SPDX-PackageName = "smarthome"
+SPDX-PackageSupplier = "Uwe Jugel <uwe@ubunatic.com>"
+SPDX-PackageDownloadLocation = "https://codeberg.org/ubunatic/smarthome"
+
+[[annotations]]
+path = ["**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Uwe Jugel"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = [
+    "gradlew",
+    "gradlew.bat",
+    "gradle/wrapper/**"
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2015 the original authors"
+SPDX-License-Identifier = "Apache-2.0"
