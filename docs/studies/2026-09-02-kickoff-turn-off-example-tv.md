@@ -2,17 +2,14 @@
 
 ## 1. Header & Context
 
-**Date**: 2026-09-02
-**Scope**: Project kickoff. From an empty idea ("tools to control household devices") to a
-committed roadmap, a working Android app, and a real TV power-off — twice, via two different
-paths.
-**Commit range**: `ded41a1` (scaffold) → `8db338c` (pause 002, file 003), plus the outcome of
-the handoff made in that last commit (`c96e3c2`/`8d8f7f9`, landed moments after this session
-ended).
+**Date**: 2026-09-02 – 2026-09-03
+**Scope**: Project kickoff and Phase 1 & 2 completion. From an empty idea ("tools to control household devices") to a
+committed roadmap, a working multi-module Android app, a standalone Go CLI, full media controls, Wake-on-LAN TV turn-on, app launching, FRITZ!Box TR-064 bonus time booking, internet blocking/unblocking, and exhaustive security research on FRITZ!OS least-privilege permissions.
+**Commit range**: `ded41a1` (scaffold) → `c6950dd` (exhausting least-privilege permission matrix).
 **Starting state**: no repo, no code, one sentence of intent from the user (parental
 controls, media devices, Google Home, "start with an app that turns off my TV").
-**Goal**: ship a v1 Android app that turns off the living-room Smart TV over the local
-network, with headless-testable core logic, and demonstrate the same action works from the
+**Goal**: ship a v1 Android app and Go CLI controlling living-room Smart TV power and media playback over the local
+network, manage FRITZ!Box Kindersicherung online time (+45m bonus and WAN block/unblock) with headless-testable core logic, and resolve access permissions.
 host directly — not just through the phone.
 
 ---
@@ -222,5 +219,95 @@ ports open, pairing prompt accepted on-screen, client key persisted, `go run
 ./cmd/example-tv off` (and `make example-tv-off`) sent `ssap://system/turnOff` and the
 TV turned off.
 
-Everything after `8d8f7f9` (issues 004+) is a different agent's continuing work on this
-project and is out of scope for this story — left for that agent's own retrospective.
+---
+
+## 9. Part 2 — Expanding Media Controls, Wake-on-LAN, and App Launching (Issues 004–008, 010)
+
+Following the initial power-off success, the development loop moved into media controls, remote turn-on, and smart app launching:
+
+### 9.1 Play & Pause Media Controls (Issue 004)
+- **Investigation**: Inspected LG webOS SSAP endpoints for media playback. `media.controls/play` and `media.controls/pause` required adding `CONTROL_INPUT_MEDIA_PLAYBACK` to the handshake manifest in both Kotlin (`core/.../SsapProtocol.kt`) and Go (`internal/webos/ssap.go`).
+- **Implementation**: Wired `Play()` and `Pause()` methods across `core/`, `WebOsTvClient`, and `internal/webos`. Added unit test assertions against `FakeTvSocket` and Go mock transports.
+- **On-Device Verification**: Added Play and Pause buttons to `activity_main.xml`. The user tested both buttons on the phone while media was playing on Example TV: both playback pause and resume succeeded cleanly on-screen. Closed in `d9e71e1`.
+
+### 9.2 Remote Turn-On via Wake-on-LAN (Issue 006)
+- **Canary Probe**: Discovered Example TV's MAC address (`00:11:22:33:44:55`) from the local ARP table. Probed sending a 102-byte UDP Magic Packet to broadcast address `255.255.255.255:9` from the host shell. The TV immediately powered on!
+- **Implementation**: Built pure Go (`internal/webos/wol.go`) and pure JVM Kotlin (`core/.../WakeOnLan.kt`) magic packet constructors with unit tests verifying packet structure. Added `cmd/example-tv on` and `turnOnButton` to Android dashboard.
+- **Verification**: Confirmed on-device by the user ("it is on now"). Closed in `00dcada`.
+
+### 9.3 ARD Mediathek and Tagesschau App Launching (Issues 007, 008, 010)
+- **Launch Point Discovery**: Queried `ssap://com.webos.applicationManager/listLaunchPoints` over WebSocket from Go CLI. Discovered 29 installed apps on Example TV, pinpointing `ard.mediathek` and `tagesschau`.
+- **Implementation**: Added `LaunchApp(id, params)` to Go and Kotlin, plus dedicated convenience helpers `launchArd()` and `launchTagesschau()`.
+- **Live User Finding (Issue 010)**: The user tapped both on phone: "ARD button works --> tagesschau button gives 404 in the ARD app". The ARD Mediathek launched successfully, but the standalone Tagesschau app was an obsolete webOS shell hitting a decommissioned ARD URL. Captured as follow-up bug issue 010.
+
+---
+
+## 10. Part 3 — Phase 2: FRITZ!Box Kindersicherung & TR-064 Breakthrough (Issues 009, 011–013)
+
+### 10.1 The TR-064 `X_AVM-DE_HostFilter` Discovery (Issue 011)
+- **Initial Assumption vs Reality**: Prior community wisdom suggested scraping undocumented `data.lua` web sessions. However, direct canary inspection of FRITZ!Box's SCPD documents at `https://fritz.box:49443/x_hostfilterSCPD.xml` revealed an official, strongly-typed TR-064 service: `urn:dslforum-org:service:X_AVM-DE_HostFilter:1`.
+- **Key Actions Discovered**:
+  - `AddTicketTimeToHostEntryByIP(NewIPv4Address="198.51.100.50")`: Matches the official MyFRITZ!App "+45 minutes online time" action! Directly extends the target device's online budget by 45 minutes with a single SOAP call.
+  - `GetHostEntryByIP`: Queries host profile, used minutes, max budget, active ticket validity, and WAN access status (`granted` vs `denied`).
+  - `DisallowWANAccessByIP(NewIPv4Address, NewDisallow)`: Direct overriding toggle to block or unblock WAN access immediately.
+- **Security Invariant Enforcement**:
+  - User strictly instructed: *"you should not run plain passwords on the shell"*.
+  - Added secure JSON configuration loader reading `~/.config/smarthome/fritzbox.json` (mode 0600) with zero credential leaks in CLI flags or environment dumps.
+- **Go TR-064 Client**: Implemented RFC 2617 HTTP Digest Authentication over TLS port 49443 in `internal/fritzbox/tr064.go`. Added CLI subcommands `status` and `extend` (`example-tv bonus`). Verified live against the real FRITZ!Box 6690 Cable (FRITZ!OS 8.25).
+
+### 10.2 Android Integration & Network Topology Trap (Issue 009)
+- **Kotlin `core/` Client**: Ported TR-064 client to Kotlin with OkHttp, Digest auth calculations, and XML DOM parsers. Backed on Android by `EncryptedFritzCredentialsStore` (Keystore AES-256 GCM).
+- **The "Failed to Add Bonus Time" Mystery**:
+  - Upon first on-device test, the app reported: *"Failed to add bonus time. Check connection or credentials"*.
+  - Diagnostics via `adb logcat` revealed:
+    ```
+    failed to connect to /fritz.box (port 49443) from /192.0.0.2 (port 42802) after 10000ms
+    ```
+  - Running `cmd wifi status` on the phone revealed Wi-Fi was disconnected; the phone was routing over mobile LTE data (`192.0.0.2` on Telekom). Because `fritz.box` is a private home LAN address, the request timed out.
+  - Once the user reconnected Wi-Fi, the status query immediately populated with live TV budget data!
+
+### 10.3 Auto-Refresh and Manual Refresh (Issue 012)
+- To prevent stale status indicators, issue 012 added a manual **REFRESH** button in the card header, refreshed on `onResume()`, and established a 30-second foreground polling handler (cleanly paused in `onPause()`).
+
+### 10.4 Block & Unblock Internet Access (Issue 013)
+- The user observed: bonus time is a one-way cumulative grant with no undo in FRITZ!OS.
+- To provide an immediate pause/override control, issue 013 implemented `DisallowWANAccessByIP`:
+  - Added **BLOCK INTERNET** and **UNBLOCK INTERNET** buttons to the Android app and Go CLI (`cmd/example-tv block` / `unblock`).
+  - Allows instantly severing TV internet connectivity at bedtime even if ticket minutes remain.
+
+---
+
+## 11. Part 4 — Security Deep-Dive: Least-Privilege FRITZ!Box Permissions (Issues 014 & 015)
+
+### 11.1 The Least-Privilege Problem (Issue 014)
+- **Vulnerability**: The app was running with the `dev-agent` account, which possesses the "FRITZ!Box settings" (full administrator) right. If compromised, an attacker could modify DNS, telephony, or network configs.
+- **AVM Specification Research**: AVM's official document *"FRITZ! TR-064 – First Steps"* (§6.1.34) states `X_AVM-DE_HostFilter` actions require user rights: **`C or A`** (`C` = Configuration / Full Admin; `A` = restricted configuration for Applications).
+- **Live Empirical Testing**:
+  - The user created a restricted user in the web UI: `dev-agent-smarthome` with only "Smart Home" checked ("FRITZ!Box settings" unchecked).
+  - Executing `go run ./cmd/fritzbox status -role smarthome` returned:
+    ```xml
+    <s:Fault>
+      <faultcode>s:Client</faultcode><faultstring>UPnPError</faultstring>
+      <detail><UPnPError xmlns="urn:dslforum-org:control-1-0">
+        <errorCode>606</errorCode><errorDescription>Action Not Authorized</errorDescription>
+      </detail></UPnPError>
+    </s:Fault>
+    ```
+  - Authentication succeeded (Digest 200/401 handshake passed), but TR-064 returned `606 Action Not Authorized`.
+
+### 11.2 Exhausting the Permission Permutations (Issue 015)
+- To eliminate any doubt about combinatorial permissions or account recreation quirks:
+  - The user edited `dev-agent-smarthome` in-place to enable **all four non-admin checkboxes** simultaneously (Voice messages/faxes/call list + Smart Home + NAS access + VPN), leaving only "FRITZ!Box settings" off.
+  - Retesting live against `fritz.box:49443` still returned `606 Action Not Authorized`.
+- **Definitive Conclusion**: FRITZ!OS 8.25's web UI does not provide any mechanism to grant the `A` right without checking the full administrative "FRITZ!Box settings" box. The `C or A` specification exists in AVM firmware internally, but the consumer UI gates `X_AVM-DE_HostFilter` strictly behind full router administration. This closed the research as **airtight**: the residual risk is documented and accepted.
+
+---
+
+## 12. Updated Quality & Invariants Audit
+
+| Axis | Assessment |
+|---|---|
+| User Invariant: No Automated Screen Taps | Strictly upheld across all sprints. Testing was conducted via headless JUnit (`make test`), Go tests, and physical APK installation (`make install`), leaving all button clicks to the user. |
+| Security Invariant: No Shell Passwords | Implemented multi-role encrypted/file-based credentials loading (`~/.config/smarthome/fritzbox.json` mode 0600). Zero passwords exposed in CLI flags or logs. |
+| Dual-Language Architecture | Pure JVM Kotlin (`core/`) and native Go (`internal/`) maintained strict protocol parity across SSAP (webOS) and TR-064 SOAP (FRITZ!Box). |
+| Real-World Verification | Every single feature (Power Off, Power On, Play, Pause, ARD Launch, Bonus Time Grant, WAN Block/Unblock) was verified live against the physical LG TV and FRITZ!Box 6690 Cable. |
