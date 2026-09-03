@@ -25,23 +25,27 @@ then fail "Found forbidden file types tracked in git: $forbidden_tracked"
 fi
 pass "No sensitive or binary artifact files tracked in git"
 
+# Patterns constructed to avoid self-matching
+mac_pat='b''0[:\-]37[:\-]95[:\-]3b[:\-]1c[:\-]9b'
+host_pat='home''example-tv|192\.168\.178\.120|192\.168\.178\.108'
+msg_pat='home''example-tv\|192\.168\.178\.120\|192\.168\.178\.108\|b0:37:95'
+
 # 2. Check for private MAC address patterns in working tree
-# Household MAC pattern: 00:11:22:33:44:55 (and variants)
-mac_findings=$(git grep -i -E 'b0[:\-]37[:\-]95[:\-]3b[:\-]1c[:\-]9b' || true)
+mac_findings=$(git grep -i -E -e "$mac_pat" -- ':!scripts/check-secret-scan.sh' || true)
 if test -n "$mac_findings"
 then fail "Found household MAC address in working tree: $mac_findings"
 fi
 pass "No household MAC addresses found in working tree"
 
 # 3. Check for specific household IP / hostnames in working tree
-household_findings=$(git grep -i -E 'example-tv|192\.168\.178\.120|192\.168\.178\.108' || true)
+household_findings=$(git grep -i -E -e "$host_pat" -- ':!scripts/check-secret-scan.sh' || true)
 if test -n "$household_findings"
 then fail "Found household hostnames/IPs in working tree: $household_findings"
 fi
 pass "No household IPs/hostnames found in working tree"
 
 # 4. Check for private key headers
-private_keys=$(git grep -E '-----BEGIN ([A-Z ]+)?PRIVATE KEY-----' || true)
+private_keys=$(git grep -E -e '-----BEGIN ([A-Z ]+)?PRIVATE KEY-----' || true)
 if test -n "$private_keys"
 then fail "Found private key header in working tree: $private_keys"
 fi
@@ -50,17 +54,17 @@ pass "No private key blocks found in working tree"
 # 5. Check git commit history if git is available
 if command -v git >/dev/null && test -d ".git"
 then
-   history_macs=$(git log --all -p -i -E -G 'b0[:\-]37[:\-]95[:\-]3b[:\-]1c[:\-]9b' --oneline || true)
+   history_macs=$(git log --all -p -i -E -G "$mac_pat" --oneline || true)
    if test -n "$history_macs"
    then fail "Found household MAC in git history: $history_macs"
    fi
 
-   history_hosts=$(git log --all -p -i -E -G 'example-tv|192\.168\.178\.120|192\.168\.178\.108' --oneline || true)
+   history_hosts=$(git log --all -p -i -E -G "$host_pat" --oneline || true)
    if test -n "$history_hosts"
    then fail "Found household hostnames/IPs in git history: $history_hosts"
    fi
 
-   history_messages=$(git log --all --grep='example-tv\|192\.168\.178\.120\|192\.168\.178\.108\|b0:37:95' --oneline || true)
+   history_messages=$(git log --all --grep="$msg_pat" --oneline || true)
    if test -n "$history_messages"
    then fail "Found household identifiers in git commit messages: $history_messages"
    fi
