@@ -1,6 +1,6 @@
 # 023 — Share FRITZ!Box account details via QR code to another app instance
 
-**Status**: Open (backlog — for later)
+**Status**: In Progress
 **Priority**: P3 (Low)
 **Severity**: Trivial
 **Category**: Feature / UX
@@ -22,6 +22,20 @@ sharing, 2FA app setup, etc.) and avoids retyping a password on a second device'
 keyboard.
 
 ## 2. Technical Specification / Questions to Investigate
+
+### Decision (2026-09-03)
+
+- Use a versioned JSON payload (`type`, `version`, `host`, `port`, `username`, `password`) so
+  scanners can reject unrelated, malformed, or future incompatible QR codes.
+- Keep the payload plaintext. End-to-end encryption would require communicating a second secret
+  and would defeat the ticket's scan-only setup goal; transport encryption also cannot protect a
+  QR code already visible to a camera. Treat the displayed QR as equivalent to showing the
+  password: require an explicit warning/confirmation and remove it automatically after a short
+  timeout.
+- Generate QR codes locally and scan them on-device. Do not send credentials to a network service.
+- Use ZXing's Apache-2.0 licensed Android libraries for generation and embedded camera scanning;
+  validate the dependency and Android integration with a minimal build/test canary before wiring
+  the feature into the UI.
 
 - **Generation**: from the settings gear (020's entry point, or a new "Share account" action
   alongside it), render a QR code encoding the current stored `FritzCredentials`
