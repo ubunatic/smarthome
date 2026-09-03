@@ -1,4 +1,4 @@
-.PHONY: setup setup-android-sdk test install
+.PHONY: setup setup-android-sdk test install release release-bundle
 
 # One-time system package install. Requires sudo — this target only prints the
 # command; it does not shell out to sudo itself.
@@ -93,3 +93,17 @@ install:
 		echo "No Android device attached (adb devices shows none) — built the APK but did not install it."; \
 		echo "Connect a phone (same Wi-Fi as Example TV) with USB debugging on, then re-run: make install"; \
 	fi
+
+release:
+	@test -n "$(SMARTHOME_RELEASE_STORE_FILE)" || { echo "Missing SMARTHOME_RELEASE_STORE_FILE"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_STORE_PASSWORD)" || { echo "Missing SMARTHOME_RELEASE_STORE_PASSWORD"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_KEY_ALIAS)" || { echo "Missing SMARTHOME_RELEASE_KEY_ALIAS"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_KEY_PASSWORD)" || { echo "Missing SMARTHOME_RELEASE_KEY_PASSWORD"; exit 1; }
+	./gradlew :app:assembleRelease
+
+release-bundle:
+	@test -n "$(SMARTHOME_RELEASE_STORE_FILE)" || { echo "Missing SMARTHOME_RELEASE_STORE_FILE"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_STORE_PASSWORD)" || { echo "Missing SMARTHOME_RELEASE_STORE_PASSWORD"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_KEY_ALIAS)" || { echo "Missing SMARTHOME_RELEASE_KEY_ALIAS"; exit 1; }
+	@test -n "$(SMARTHOME_RELEASE_KEY_PASSWORD)" || { echo "Missing SMARTHOME_RELEASE_KEY_PASSWORD"; exit 1; }
+	./gradlew :app:bundleRelease

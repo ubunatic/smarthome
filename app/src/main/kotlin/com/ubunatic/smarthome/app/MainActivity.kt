@@ -18,6 +18,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
+import com.ubunatic.smarthome.app.databinding.DialogAboutBinding
 import com.ubunatic.smarthome.app.databinding.DialogFritzCredentialsBinding
 import com.ubunatic.smarthome.app.databinding.DialogFritzQrBinding
 import com.ubunatic.smarthome.app.databinding.DialogPairingCodeBinding
@@ -128,6 +129,10 @@ class MainActivity : AppCompatActivity() {
                 startFritzAccountScan(firstRun = false)
                 return true
             }
+            R.id.action_about -> {
+                showAboutDialog()
+                return true
+            }
         }
         return super.onOptionsItemSelected(item)
     }
@@ -211,6 +216,17 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.fritz_share_warning_message)
             .setPositiveButton(R.string.fritz_share_continue) { _, _ -> showFritzAccountQr() }
             .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showAboutDialog() {
+        val dialogBinding = DialogAboutBinding.inflate(layoutInflater).apply {
+            aboutVersion.text = getString(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.about_title)
+            .setView(dialogBinding.root)
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
 
