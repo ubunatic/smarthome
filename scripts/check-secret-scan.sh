@@ -27,8 +27,8 @@ pass "No sensitive or binary artifact files tracked in git"
 
 # Patterns constructed to avoid self-matching
 mac_pat='b''0[:\-]37[:\-]95[:\-]3b[:\-]1c[:\-]9b'
-host_pat='home''example-tv|192\.168\.178\.120|192\.168\.178\.108'
-msg_pat='home''example-tv\|192\.168\.178\.120\|192\.168\.178\.108\|b0:37:95'
+host_pat='home''example-tv|192\.168\.178\.'
+msg_pat='home''example-tv\|192\.168\.178\.\|b0:37:95'
 
 # 2. Check for private MAC address patterns in working tree
 mac_findings=$(git grep -i -E -e "$mac_pat" -- ':!scripts/check-secret-scan.sh' || true)
