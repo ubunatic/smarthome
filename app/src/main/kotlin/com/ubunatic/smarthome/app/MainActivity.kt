@@ -19,13 +19,15 @@ import com.journeyapps.barcodescanner.ScanOptions
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.app.databinding.DialogAboutBinding
-import com.ubunatic.smarthome.app.databinding.DialogFritzCredentialsBinding
 import com.ubunatic.smarthome.app.databinding.DialogFritzQrBinding
 import com.ubunatic.smarthome.app.databinding.DialogPairingCodeBinding
+import com.ubunatic.smarthome.app.databinding.DialogSettingsBinding
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
 import com.ubunatic.smarthome.core.FritzCredentials
 import com.ubunatic.smarthome.core.FritzCredentialsQrCodec
 import com.ubunatic.smarthome.core.LaunchPoint
+import com.ubunatic.smarthome.core.TvSettings
+import com.ubunatic.smarthome.core.TvSettingsStore
 import com.ubunatic.smarthome.core.WebOsTvClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var fritzClient: FritzBoxTr064Client
     private lateinit var fritzStore: EncryptedFritzCredentialsStore
     private lateinit var pinnedAppsStore: PinnedAppsStore
+    private lateinit var tvSettingsStore: TvSettingsStore
     private var scanStartedFromFirstRun = false
 
     private val barcodeLauncher = registerForActivityResult(ScanContract()) { result ->
@@ -52,7 +55,7 @@ class MainActivity : AppCompatActivity() {
         val payload = result.contents
         if (payload == null) {
             if (firstRun && fritzStore.loadCredentials() == null) {
-                showFritzCredentialsDialog(fritzStore, reopen = false)
+                showSettingsDialog(reopen = false)
             }
         } else {
             showPairingCodeDialog(payload, firstRun)
@@ -76,10 +79,10 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
 
-        // v1: manual IP entry. TODO(phase 2+): SSDP discovery, settings screen.
-        tvClient = WebOsTvClient(host = EXAMPLE_TV_IP, keyStore = EncryptedClientKeyStore(this))
+        tvSettingsStore = TvSettingsStoreImpl(this)
         pinnedAppsStore = PinnedAppsStore(this)
 
+        setupTvClient()
         setupFritzClient()
 
         render()
@@ -114,7 +117,7 @@ class MainActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_settings -> {
-                showFritzCredentialsDialog(fritzStore, reopen = true)
+                showSettingsDialog(reopen = true)
                 return true
             }
             R.id.action_manage_apps -> {
@@ -137,16 +140,22 @@ class MainActivity : AppCompatActivity() {
         return super.onOptionsItemSelected(item)
     }
 
+    private fun setupTvClient() {
+        val settings = tvSettingsStore.loadSettings()
+        val host = settings.host.ifBlank { "tv.local" }
+        tvClient = WebOsTvClient(host = host, keyStore = EncryptedClientKeyStore(this))
+    }
+
     private fun setupFritzClient() {
         fritzStore = EncryptedFritzCredentialsStore(this)
         val creds = fritzStore.loadCredentials()
 
         applyFritzCredentials(
-            creds ?: FritzCredentials(host = FRITZBOX_HOST, port = FRITZBOX_PORT, username = "", password = ""),
+            creds ?: FritzCredentials(host = FritzBoxTr064Client.DEFAULT_HOST, port = FritzBoxTr064Client.DEFAULT_PORT, username = "", password = ""),
         )
 
         if (creds == null) {
-            showFritzCredentialsDialog(fritzStore, reopen = false)
+            showSettingsDialog(reopen = false)
         }
     }
 
@@ -159,45 +168,40 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /**
-     * Shows an AlertDialog asking the user to type in their FRITZ!Box username/password.
-     * No build-time credential is ever used. Credentials can also arrive through the encrypted
-     * QR import flow.
-     *
-     * Used both for the 019 first-run flow ([reopen] = false, cancelable = false since the app
-     * has no working credentials yet) and for the 020 settings-gear reopen flow ([reopen] = true,
-     * cancelable, pre-filled with the currently stored username only — the stored password is
-     * never read back into the field, re-entry only).
-     */
-    private fun showFritzCredentialsDialog(fritzStore: EncryptedFritzCredentialsStore, reopen: Boolean) {
-        val dialogBinding = DialogFritzCredentialsBinding.inflate(layoutInflater)
+    private fun showSettingsDialog(reopen: Boolean) {
+        val dialogBinding = DialogSettingsBinding.inflate(layoutInflater)
+        val currentTv = tvSettingsStore.loadSettings()
+        val currentFritz = fritzStore.loadCredentials()
 
-        if (reopen) {
-            val currentUsername = fritzStore.loadCredentials()?.username.orEmpty()
-            dialogBinding.fritzUsernameInput.setText(currentUsername)
-        }
+        dialogBinding.tvHostInput.setText(currentTv.host)
+        dialogBinding.tvMacInput.setText(currentTv.mac)
+        dialogBinding.fritzHostInput.setText(currentFritz?.host ?: FritzBoxTr064Client.DEFAULT_HOST)
+        dialogBinding.fritzUsernameInput.setText(currentFritz?.username.orEmpty())
 
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.fritz_credentials_title))
-            .setMessage(
-                getString(
-                    if (reopen) R.string.fritz_credentials_reopen_message else R.string.fritz_credentials_message,
-                ),
-            )
+            .setTitle(getString(R.string.settings_title))
             .setView(dialogBinding.root)
             .setCancelable(reopen)
             .setPositiveButton(getString(R.string.fritz_credentials_save)) { _, _ ->
-                val username = dialogBinding.fritzUsernameInput.text.toString()
-                val password = dialogBinding.fritzPasswordInput.text.toString()
+                val newTvHost = dialogBinding.tvHostInput.text.toString().trim()
+                val newTvMac = dialogBinding.tvMacInput.text.toString().trim()
+                tvSettingsStore.saveSettings(TvSettings(host = newTvHost, mac = newTvMac.ifBlank { TvSettings.DEFAULT_MAC }))
+                setupTvClient()
+
+                val fritzHost = dialogBinding.fritzHostInput.text.toString().trim().ifBlank { FritzBoxTr064Client.DEFAULT_HOST }
+                val username = dialogBinding.fritzUsernameInput.text.toString().trim()
+                val passwordInput = dialogBinding.fritzPasswordInput.text.toString()
+                val password = if (passwordInput.isNotEmpty()) passwordInput else currentFritz?.password.orEmpty()
                 val creds = FritzCredentials(
-                    host = FRITZBOX_HOST,
-                    port = FRITZBOX_PORT,
+                    host = fritzHost,
+                    port = currentFritz?.port ?: FritzBoxTr064Client.DEFAULT_PORT,
                     username = username,
                     password = password,
                 )
                 fritzStore.saveCredentials(creds)
                 applyFritzCredentials(creds)
                 refreshFritzStatus(showFeedback = false)
+                Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             }
             .setNeutralButton(R.string.fritz_credentials_scan) { _, _ ->
                 startFritzAccountScan(firstRun = !reopen)
@@ -291,7 +295,7 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(
                 if (firstRun) R.string.fritz_enter_manually else android.R.string.cancel,
             ) { _, _ ->
-                if (firstRun) showFritzCredentialsDialog(fritzStore, reopen = false)
+                if (firstRun) showSettingsDialog(reopen = false)
             }
             .create()
 
@@ -329,13 +333,17 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun getTargetTvHost(): String = tvSettingsStore.loadSettings().host.ifBlank { "tv.local" }
+    private fun getTargetTvMac(): String = tvSettingsStore.loadSettings().mac.ifBlank { TvSettings.DEFAULT_MAC }
+
     private fun refreshFritzStatus(showFeedback: Boolean = false) {
         if (showFeedback) {
             binding.refreshBudgetButton.isEnabled = false
             binding.fritzActionStatusText.text = getString(R.string.refreshing_budget)
         }
-        android.util.Log.d("SmarthomeFritz", "refreshFritzStatus calling getHostEntryByIP")
-        fritzClient.getHostEntryByIP(EXAMPLE_TV_IP).whenComplete { entry, error ->
+        val targetHost = getTargetTvHost()
+        android.util.Log.d("SmarthomeFritz", "refreshFritzStatus calling getHostEntryByIP for $targetHost")
+        fritzClient.getHostEntryByIP(targetHost).whenComplete { entry, error ->
             runOnUiThread {
                 if (showFeedback) {
                     binding.refreshBudgetButton.isEnabled = true
@@ -358,9 +366,10 @@ class MainActivity : AppCompatActivity() {
     private fun onAddBonusTimeClicked() {
         setControlsEnabled(false)
         binding.fritzActionStatusText.text = getString(R.string.adding_bonus_time)
-        android.util.Log.d("SmarthomeFritz", "onAddBonusTimeClicked calling addTicketTimeByIP")
+        val targetHost = getTargetTvHost()
+        android.util.Log.d("SmarthomeFritz", "onAddBonusTimeClicked calling addTicketTimeByIP for $targetHost")
 
-        fritzClient.addTicketTimeByIP(EXAMPLE_TV_IP).whenComplete { result, error ->
+        fritzClient.addTicketTimeByIP(targetHost).whenComplete { result, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null && result != null) {
@@ -383,9 +392,10 @@ class MainActivity : AppCompatActivity() {
     private fun onBlockInternetClicked() {
         setControlsEnabled(false)
         binding.fritzActionStatusText.text = getString(R.string.blocking_internet)
-        android.util.Log.d("SmarthomeFritz", "onBlockInternetClicked calling disallowWANAccessByIP(true)")
+        val targetHost = getTargetTvHost()
+        android.util.Log.d("SmarthomeFritz", "onBlockInternetClicked calling disallowWANAccessByIP(true) for $targetHost")
 
-        fritzClient.disallowWANAccessByIP(EXAMPLE_TV_IP, disallow = true).whenComplete { _, error ->
+        fritzClient.disallowWANAccessByIP(targetHost, disallow = true).whenComplete { _, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null) {
@@ -404,9 +414,10 @@ class MainActivity : AppCompatActivity() {
     private fun onUnblockInternetClicked() {
         setControlsEnabled(false)
         binding.fritzActionStatusText.text = getString(R.string.unblocking_internet)
-        android.util.Log.d("SmarthomeFritz", "onUnblockInternetClicked calling disallowWANAccessByIP(false)")
+        val targetHost = getTargetTvHost()
+        android.util.Log.d("SmarthomeFritz", "onUnblockInternetClicked calling disallowWANAccessByIP(false) for $targetHost")
 
-        fritzClient.disallowWANAccessByIP(EXAMPLE_TV_IP, disallow = false).whenComplete { _, error ->
+        fritzClient.disallowWANAccessByIP(targetHost, disallow = false).whenComplete { _, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null) {
@@ -560,7 +571,8 @@ class MainActivity : AppCompatActivity() {
         setControlsEnabled(false)
         binding.statusText.text = getString(R.string.turning_on)
 
-        tvClient.turnOn().whenComplete { _, error ->
+        val mac = getTargetTvMac()
+        tvClient.turnOn(mac = mac).whenComplete { _, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null) {
@@ -605,11 +617,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        // Manual v1 setting — same LAN as the TV. Replace with a settings screen / SSDP
-        // discovery in a later phase.
-        private const val EXAMPLE_TV_IP = "198.51.100.50"
-        private const val FRITZBOX_HOST = "fritz.box"
-        private const val FRITZBOX_PORT = 49443
         private const val FRITZ_POLL_INTERVAL_MS = 30_000L
         private const val PAIRING_CODE_TIMEOUT_MS = 3 * 60_000L
         private const val QR_SIZE_PX = 768

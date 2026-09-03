@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	defaultHost = "198.51.100.50"
+	defaultHost = "tv.local"
 	defaultMAC  = webos.DefaultMAC
 	usageText   = `Usage: example-tv [-host <ip>] [-mac <mac>] <command>
 

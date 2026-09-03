@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	defaultIP  = "198.51.100.50"
+	defaultIP  = ""
 	defaultURL = "https://fritz.box:49443"
 	usageText  = `Usage: fritzbox <command> [options]
 
@@ -23,7 +23,7 @@ Commands:
 
 Options:
   -ip string
-        Target host IPv4 address (default "198.51.100.50")
+        Target host IPv4 address (or configure default)
   -host string
         FRITZ!Box base URL (default "https://fritz.box:49443")
   -config string

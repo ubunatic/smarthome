@@ -75,4 +75,14 @@
     <string name="loading_apps">Loading installed apps…</string>
     <string name="apps_load_failed">Could not load the TV\'s installed apps. Check it\'s on and reachable.</string>
     <string name="channels_empty_hint">No apps pinned yet. Tap \"Pin Apps\" above to add a quick-start button.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_tv_section_title">TV Configuration</string>
+    <string name="settings_tv_section_subtitle">Enter your LG webOS TV IP or hostname and MAC address for Wake-on-LAN.</string>
+    <string name="tv_host_hint">TV IP / Hostname (e.g. 198.51.100.50 or tv.local)</string>
+    <string name="tv_mac_hint">TV MAC Address (e.g. 00:11:22:33:44:55)</string>
+    <string name="settings_fritz_section_title">FRITZ!Box Configuration</string>
+    <string name="settings_fritz_section_subtitle">Credentials and router host for parental control &amp; bonus time.</string>
+    <string name="fritz_host_hint">Router Host / IP (e.g. fritz.box or fritz.box)</string>
+    <string name="settings_saved">Settings saved.</string>
+    <string name="tv_not_configured">TV IP/hostname is not configured. Please enter it in Settings.</string>
 </resources>
