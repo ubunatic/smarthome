@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
 	"time"
 
 	"github.com/ubunatic/smarthome/internal/fritzbox"
+	"github.com/ubunatic/smarthome/internal/termqr"
 )
 
 const (
@@ -20,6 +22,7 @@ Commands:
   extend   Add 45-minute bonus ticket to a host
   block    Block WAN/internet access for a host
   unblock  Unblock WAN/internet access for a host
+  share    Display FRITZ!Box configuration QR code for app pairing (alias: qr)
 
 Options:
   -ip string
@@ -64,6 +67,16 @@ func main() {
 	unblockHost := unblockCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	unblockConfig := unblockCmd.String("config", "", "Path to credentials JSON")
 	unblockRole := unblockCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
+
+	shareCmd := flag.NewFlagSet("share", flag.ExitOnError)
+	shareHost := shareCmd.String("host", defaultURL, "FRITZ!Box base URL")
+	shareConfig := shareCmd.String("config", "", "Path to credentials JSON")
+	shareRole := shareCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
+	sharePin := shareCmd.String("pin", "", "6-digit pairing PIN (auto-generated if empty)")
+	shareSecret := shareCmd.String("secret", fritzbox.DefaultAppSecret, "App pairing shared secret")
+	shareInvert := shareCmd.Bool("invert", false, "Invert QR code (for dark terminal backgrounds)")
+	shareInvertShort := shareCmd.Bool("i", false, "Invert QR code (shorthand)")
+	shareRaw := shareCmd.Bool("raw", false, "Encode raw JSON credentials instead of encrypted envelope")
 
 	switch subcmd {
 	case "status":
@@ -164,6 +177,63 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Printf("Internet access unblocked for %s.\n", *unblockIP)
+
+	case "share", "qr":
+		shareCmd.Parse(os.Args[2:])
+		cfg, err := fritzbox.LoadConfig(*shareConfig, *shareRole)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error loading credentials: %v\n", err)
+			os.Exit(1)
+		}
+		if cfg.Host == "" || *shareHost != defaultURL {
+			cfg.Host = *shareHost
+		}
+
+		var payload string
+		pin := *sharePin
+		invert := *shareInvert || *shareInvertShort
+
+		if *shareRaw {
+			host, port, err := fritzbox.ParseHostAndPort(cfg.Host)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error parsing host: %v\n", err)
+				os.Exit(1)
+			}
+			creds := fritzbox.ShareCredentials{
+				Host:     host,
+				Port:     port,
+				Username: cfg.User,
+				Password: cfg.Pass,
+			}
+			rawBytes, _ := json.Marshal(creds)
+			payload = string(rawBytes)
+			fmt.Println("FRITZ!Box Account QR Code (Raw JSON):")
+		} else {
+			if pin == "" {
+				pin, err = fritzbox.GeneratePairingCode()
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "Error generating pairing PIN: %v\n", err)
+					os.Exit(1)
+				}
+			}
+			today := time.Now()
+			payload, err = fritzbox.EncryptSharePayload(cfg, pin, *shareSecret, today)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error encrypting share payload: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Println("FRITZ!Box Account Pairing QR Code:")
+			fmt.Printf("  Pairing PIN: %s (valid for today: %s)\n\n", pin, today.Format("2006-01-02"))
+		}
+
+		if err := termqr.Print(payload, termqr.WithInvert(invert)); err != nil {
+			fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
+			os.Exit(1)
+		}
+
+		if !*shareRaw {
+			fmt.Printf("Scan this QR code with the Smarthome app, then enter the 6-digit pairing PIN.\n")
+		}
 
 	case "-h", "--help", "help":
 		fmt.Print(usageText)

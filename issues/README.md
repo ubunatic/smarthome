@@ -33,6 +33,6 @@
 | 029 | [029-close-out-tracker-drift-on-shipped-tickets.md](029-close-out-tracker-drift-on-shipped-tickets.md) | Close out tracker drift on shipped tickets | Closed |
 | 030 | [030-discover-tv-ip-and-mac-directly-via-app.md](030-discover-tv-ip-and-mac-directly-via-app.md) | Discover TV IP and MAC directly via app | Closed |
 | 031 | [031-add-an-app-icon.md](031-add-an-app-icon.md) | Add an app icon | Closed — launcher and adaptive icons implemented and verified on device. |
-| 032 | [032-print-qr-codes-in-terminal-using-unicode-quadrant-blocks.md](032-print-qr-codes-in-terminal-using-unicode-quadrant-blocks.md) | Print QR codes in terminal using unicode quadrant blocks | Open |
+| 032 | [032-print-qr-codes-in-terminal-using-unicode-quadrant-blocks.md](032-print-qr-codes-in-terminal-using-unicode-quadrant-blocks.md) | Print QR codes in terminal using unicode quadrant blocks | Closed |
 | 033 | [033-share-tv-ip-and-mac-via-qr-code-across-go-cli-and-app.md](033-share-tv-ip-and-mac-via-qr-code-across-go-cli-and-app.md) | Share TV IP and MAC via QR code across Go CLI and App | Open |
 | 034 | [034-allow-setting-color-theme-of-app.md](034-allow-setting-color-theme-of-app.md) | Allow setting color theme of app | Open |
