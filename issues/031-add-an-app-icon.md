@@ -1,6 +1,6 @@
 # 031 — Add an app icon
 
-**Status**: Open
+**Status**: Closed — launcher and adaptive icons implemented and verified on device.
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
@@ -30,7 +30,7 @@ A custom app icon is needed so users can easily recognize the app on their home 
   - `res/mipmap-anydpi-v26/ic_launcher.xml`
   - `res/mipmap-anydpi-v26/ic_launcher_round.xml`
 - **Legacy Fallbacks**:
-  - PNG / XML drawables in `mipmap-hdpi`, `mipmap-xhdpi`, `mipmap-xxhdpi`, `mipmap-xxxhdpi` (or standalone vector drawables).
+  - PNG / XML drawables in `mipmap-mdpi`, `mipmap-hdpi`, `mipmap-xhdpi`, `mipmap-xxhdpi`, `mipmap-xxxhdpi`.
 - **Manifest Registration**:
   - Update `app/src/main/AndroidManifest.xml` `<application>` tag with `android:icon="@mipmap/ic_launcher"` and `android:roundIcon="@mipmap/ic_launcher_round"`.
 
@@ -38,9 +38,9 @@ A custom app icon is needed so users can easily recognize the app on their home 
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Design SVG / vector asset for the smarthome launcher icon (foreground and background layers).
-- [ ] Create adaptive icon XML resources in `app/src/main/res/mipmap-anydpi-v26/` and `app/src/main/res/drawable/`.
-- [ ] Generate standard density mipmap drawables for legacy Android compatibility.
-- [ ] Update `AndroidManifest.xml` with `android:icon` and `android:roundIcon`.
-- [ ] Verify build and rendering with `./gradlew assembleDebug`.
-- [ ] Verify on connected device with `make install` that the app displays the new icon on the home screen / launcher.
+- [x] Design SVG / vector asset for the smarthome launcher icon (foreground and background layers).
+- [x] Create adaptive icon XML resources in `app/src/main/res/mipmap-anydpi-v26/` and `app/src/main/res/drawable/`.
+- [x] Generate standard density mipmap drawables for legacy Android compatibility (`mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi`).
+- [x] Update `AndroidManifest.xml` with `android:icon` and `android:roundIcon`.
+- [x] Verify build and rendering with `./gradlew assembleDebug` and `make check`.
+- [x] Verify on connected device with `make install` that the app displays the new icon on the home screen / launcher.
