@@ -277,5 +277,140 @@ class FritzBoxTr064ClientTest {
         assertTrue(disallowed)
         assertEquals("denied", wanAccess)
     }
+
+    @Test
+    fun `getSpecificHostEntryByMAC sends GetSpecificHostEntry action and parses device host entry`() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="NONCE_MAC_1",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                assertEquals(
+                    "\"urn:dslforum-org:service:Hosts:1#GetSpecificHostEntry\"",
+                    request.getHeader("SoapAction")
+                )
+                val body = request.body.readUtf8()
+                assertTrue(body.contains("<NewMACAddress>02:00:00:00:00:02</NewMACAddress>"))
+
+                val respXml = """
+                    <?xml version="1.0"?>
+                    <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                    <s:Body>
+                    <u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+                    <NewIPAddress>198.51.100.50</NewIPAddress>
+                    <NewAddressSource>DHCP</NewAddressSource>
+                    <NewLeaseTimeRemaining>86400</NewLeaseTimeRemaining>
+                    <NewMACAddress>02:00:00:00:00:02</NewMACAddress>
+                    <NewHostName>LG-webOS-TV</NewHostName>
+                    <NewInterfaceType>Ethernet</NewInterfaceType>
+                    <NewActive>1</NewActive>
+                    </u:GetSpecificHostEntryResponse>
+                    </s:Body>
+                    </s:Envelope>
+                """.trimIndent()
+
+                return MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "text/xml; charset=utf-8")
+                    .setBody(respXml)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "admin",
+            password = "secret",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        val devHost = client.getSpecificHostEntryByMAC("02:00:00:00:00:02").get(5, TimeUnit.SECONDS)
+        assertEquals("198.51.100.50", devHost.ipAddress)
+        assertEquals("02:00:00:00:00:02", devHost.macAddress)
+        assertEquals("LG-webOS-TV", devHost.hostName)
+        assertEquals("Ethernet", devHost.interfaceType)
+        assertTrue(devHost.active)
+        assertEquals(86400, devHost.leaseTimeRemaining)
+    }
+
+    @Test
+    fun `getHostEntryByMAC chains MAC discovery and IP filter query`() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="NONCE_MAC_2",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                val action = request.getHeader("SoapAction").orEmpty()
+                if (action.contains("Hosts:1#GetSpecificHostEntry")) {
+                    val respXml = """
+                        <?xml version="1.0"?>
+                        <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                        <s:Body>
+                        <u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+                        <NewIPAddress>198.51.100.88</NewIPAddress>
+                        <NewMACAddress>AA:BB:CC:DD:EE:FF</NewMACAddress>
+                        <NewHostName>SmartTV</NewHostName>
+                        <NewActive>1</NewActive>
+                        </u:GetSpecificHostEntryResponse>
+                        </s:Body>
+                        </s:Envelope>
+                    """.trimIndent()
+                    return MockResponse().setResponseCode(200).setHeader("Content-Type", "text/xml; charset=utf-8").setBody(respXml)
+                }
+
+                if (action.contains("X_AVM-DE_HostFilter:1#GetHostEntryByIP")) {
+                    val respXml = """
+                        <?xml version="1.0"?>
+                        <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                        <s:Body>
+                        <u:GetHostEntryByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+                        <NewHostName>SmartTV</NewHostName>
+                        <NewFilterProfileID>Standard</NewFilterProfileID>
+                        <NewTimeUsed>10</NewTimeUsed>
+                        <NewTimeMax>18000</NewTimeMax>
+                        <NewTicketsInAdvance>1</NewTicketsInAdvance>
+                        <NewTicketValid>30</NewTicketValid>
+                        <NewIsTimeShared>0</NewIsTimeShared>
+                        <NewWANAccess>granted</NewWANAccess>
+                        </u:GetHostEntryByIPResponse>
+                        </s:Body>
+                        </s:Envelope>
+                    """.trimIndent()
+                    return MockResponse().setResponseCode(200).setHeader("Content-Type", "text/xml; charset=utf-8").setBody(respXml)
+                }
+
+                return MockResponse().setResponseCode(404)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "admin",
+            password = "secret",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        val (filterEntry, devHost) = client.getHostEntryByMAC("AA:BB:CC:DD:EE:FF").get(5, TimeUnit.SECONDS)
+        assertEquals("198.51.100.88", devHost.ipAddress)
+        assertEquals("Standard", filterEntry.filterProfileId)
+        assertEquals("granted", filterEntry.wanAccess)
+        assertEquals(30, filterEntry.ticketValid)
+    }
 }
+
 

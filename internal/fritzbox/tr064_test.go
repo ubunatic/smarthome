@@ -240,3 +240,142 @@ func TestTR064_GetWANAccessByIP(t *testing.T) {
 	}
 }
 
+func TestTR064_GetSpecificHostEntryByMAC(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		if auth == "" {
+			w.Header().Set("WWW-Authenticate", `Digest realm="HTTPS Access",nonce="NONCE_MAC_123",algorithm=MD5,qop="auth"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+
+		soapAction := r.Header.Get("SoapAction")
+		if soapAction != `"urn:dslforum-org:service:Hosts:1#GetSpecificHostEntry"` {
+			t.Errorf("Unexpected SoapAction: %s", soapAction)
+		}
+
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatalf("reading body: %v", err)
+		}
+		if !strings.Contains(string(body), "<NewMACAddress>02:00:00:00:00:02</NewMACAddress>") {
+			t.Errorf("Expected MAC in body, got: %s", string(body))
+		}
+
+		respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+<NewIPAddress>198.51.100.50</NewIPAddress>
+<NewAddressSource>DHCP</NewAddressSource>
+<NewLeaseTimeRemaining>86400</NewLeaseTimeRemaining>
+<NewMACAddress>02:00:00:00:00:02</NewMACAddress>
+<NewHostName>LG-webOS-TV</NewHostName>
+<NewInterfaceType>Ethernet</NewInterfaceType>
+<NewActive>1</NewActive>
+</u:GetSpecificHostEntryResponse>
+</s:Body>
+</s:Envelope>`
+		w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, respXML)
+	}))
+	defer ts.Close()
+
+	client := fritzbox.NewTR064Client(ts.URL, "admin", "secret")
+	hostEntry, err := client.GetSpecificHostEntryByMAC(context.Background(), "02:00:00:00:00:02")
+	if err != nil {
+		t.Fatalf("GetSpecificHostEntryByMAC failed: %v", err)
+	}
+
+	if hostEntry.IPAddress != "198.51.100.50" {
+		t.Errorf("Expected IP 198.51.100.50, got %s", hostEntry.IPAddress)
+	}
+	if hostEntry.MACAddress != "02:00:00:00:00:02" {
+		t.Errorf("Expected MAC 02:00:00:00:00:02, got %s", hostEntry.MACAddress)
+	}
+	if hostEntry.HostName != "LG-webOS-TV" {
+		t.Errorf("Expected HostName LG-webOS-TV, got %s", hostEntry.HostName)
+	}
+	if hostEntry.InterfaceType != "Ethernet" {
+		t.Errorf("Expected InterfaceType Ethernet, got %s", hostEntry.InterfaceType)
+	}
+	if !hostEntry.Active {
+		t.Errorf("Expected Active true, got false")
+	}
+	if hostEntry.LeaseTimeRemaining != 86400 {
+		t.Errorf("Expected LeaseTimeRemaining 86400, got %d", hostEntry.LeaseTimeRemaining)
+	}
+}
+
+func TestTR064_GetHostEntryByMAC(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		if auth == "" {
+			w.Header().Set("WWW-Authenticate", `Digest realm="HTTPS Access",nonce="NONCE_MAC_456",algorithm=MD5,qop="auth"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+
+		soapAction := r.Header.Get("SoapAction")
+		if strings.Contains(soapAction, "Hosts:1#GetSpecificHostEntry") {
+			respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+<NewIPAddress>198.51.100.77</NewIPAddress>
+<NewMACAddress>AA:BB:CC:DD:EE:FF</NewMACAddress>
+<NewHostName>SmartTV</NewHostName>
+<NewActive>1</NewActive>
+</u:GetSpecificHostEntryResponse>
+</s:Body>
+</s:Envelope>`
+			w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+			w.WriteHeader(http.StatusOK)
+			fmt.Fprint(w, respXML)
+			return
+		}
+
+		if strings.Contains(soapAction, "X_AVM-DE_HostFilter:1#GetHostEntryByIP") {
+			respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:GetHostEntryByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+<NewHostName>SmartTV</NewHostName>
+<NewFilterProfileID>Standard</NewFilterProfileID>
+<NewTimeUsed>45</NewTimeUsed>
+<NewTimeMax>18000</NewTimeMax>
+<NewTicketsInAdvance>0</NewTicketsInAdvance>
+<NewTicketValid>0</NewTicketValid>
+<NewWANAccess>granted</NewWANAccess>
+</u:GetHostEntryByIPResponse>
+</s:Body>
+</s:Envelope>`
+			w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+			w.WriteHeader(http.StatusOK)
+			fmt.Fprint(w, respXML)
+			return
+		}
+
+		t.Errorf("Unexpected action: %s", soapAction)
+	}))
+	defer ts.Close()
+
+	client := fritzbox.NewTR064Client(ts.URL, "admin", "secret")
+	filterEntry, devHost, err := client.GetHostEntryByMAC(context.Background(), "AA:BB:CC:DD:EE:FF")
+	if err != nil {
+		t.Fatalf("GetHostEntryByMAC failed: %v", err)
+	}
+
+	if devHost.IPAddress != "198.51.100.77" {
+		t.Errorf("Expected IP 198.51.100.77, got %s", devHost.IPAddress)
+	}
+	if filterEntry.FilterProfileID != "Standard" {
+		t.Errorf("Expected FilterProfileID 'Standard', got %s", filterEntry.FilterProfileID)
+	}
+	if filterEntry.WANAccess != "granted" {
+		t.Errorf("Expected WANAccess 'granted', got %s", filterEntry.WANAccess)
+	}
+}
+
+

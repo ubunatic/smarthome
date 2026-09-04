@@ -19,6 +19,15 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class FritzBoxException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+data class FritzDeviceHostEntry(
+    val ipAddress: String,
+    val macAddress: String,
+    val hostName: String,
+    val interfaceType: String,
+    val active: Boolean,
+    val leaseTimeRemaining: Int,
+)
+
 data class FritzHostEntry(
     val hostName: String,
     val filterProfileId: String,
@@ -38,7 +47,7 @@ data class FritzTicketResult(
 )
 
 /**
- * Pure JVM Kotlin client for FRITZ!Box TR-064 SOAP interface (`X_AVM-DE_HostFilter`).
+ * Pure JVM Kotlin client for FRITZ!Box TR-064 SOAP interface (`X_AVM-DE_HostFilter` and `Hosts:1`).
  * Supports HTTP Digest Authentication and self-signed TLS certificates (port 49443).
  */
 class FritzBoxTr064Client(
@@ -53,6 +62,35 @@ class FritzBoxTr064Client(
         "https://$host:$port"
     } else {
         "http://$host:$port"
+    }
+
+    /**
+     * Queries host information (IP, hostname, active status) by MAC address using Hosts:1.
+     */
+    fun getSpecificHostEntryByMAC(mac: String): CompletableFuture<FritzDeviceHostEntry> {
+        val action = "GetSpecificHostEntry"
+        val payloadXml = "<u:$action xmlns:u=\"$HOSTS_SERVICE_URN\"><NewMACAddress>$mac</NewMACAddress></u:$action>"
+        return CompletableFuture.supplyAsync {
+            val responseXml = executeSoapAction(action, payloadXml, HOSTS_SERVICE_URN, HOSTS_ACTION_PATH)
+            parseDeviceHostEntry(responseXml)
+        }
+    }
+
+    /**
+     * Resolves host IP by MAC address and then queries its filter profile.
+     */
+    fun getHostEntryByMAC(mac: String): CompletableFuture<Pair<FritzHostEntry, FritzDeviceHostEntry>> {
+        return getSpecificHostEntryByMAC(mac).thenCompose { devHost ->
+            if (devHost.ipAddress.isBlank()) {
+                val future = CompletableFuture<Pair<FritzHostEntry, FritzDeviceHostEntry>>()
+                future.completeExceptionally(FritzBoxException("No IP address found for MAC $mac"))
+                future
+            } else {
+                getHostEntryByIP(devHost.ipAddress).thenApply { filterEntry ->
+                    filterEntry to devHost
+                }
+            }
+        }
     }
 
     /**
@@ -105,7 +143,12 @@ class FritzBoxTr064Client(
         }
     }
 
-    private fun executeSoapAction(action: String, actionPayloadXml: String): String {
+    private fun executeSoapAction(
+        action: String,
+        actionPayloadXml: String,
+        serviceUrn: String = SERVICE_URN,
+        actionPath: String = ACTION_PATH,
+    ): String {
         val soapBody = """
             <?xml version="1.0"?>
             <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
@@ -115,8 +158,8 @@ class FritzBoxTr064Client(
             </s:Envelope>
         """.trimIndent()
 
-        val url = "$baseUrl$ACTION_PATH"
-        val soapActionHeader = "\"$SERVICE_URN#$action\""
+        val url = "$baseUrl$actionPath"
+        val soapActionHeader = "\"$serviceUrn#$action\""
         val mediaType = "text/xml; charset=utf-8".toMediaType()
 
         val initialRequest = Request.Builder()
@@ -141,7 +184,7 @@ class FritzBoxTr064Client(
                     username = username,
                     password = password,
                     method = "POST",
-                    uri = ACTION_PATH,
+                    uri = actionPath,
                 )
 
                 val authenticatedRequest = Request.Builder()
@@ -169,6 +212,22 @@ class FritzBoxTr064Client(
             throw FritzBoxException("SOAP request failed with HTTP $statusCode: $responseBody")
         }
         return responseBody
+    }
+
+    private fun parseDeviceHostEntry(xml: String): FritzDeviceHostEntry {
+        try {
+            val doc = parseXmlDocument(xml)
+            return FritzDeviceHostEntry(
+                ipAddress = doc.getTagText("NewIPAddress"),
+                macAddress = doc.getTagText("NewMACAddress"),
+                hostName = doc.getTagText("NewHostName"),
+                interfaceType = doc.getTagText("NewInterfaceType"),
+                active = doc.getTagText("NewActive") == "1",
+                leaseTimeRemaining = doc.getTagText("NewLeaseTimeRemaining").toIntOrNull() ?: 0,
+            )
+        } catch (e: Exception) {
+            throw FritzBoxException("Failed to parse GetSpecificHostEntry response: ${e.message}", e)
+        }
     }
 
     private fun parseHostEntry(xml: String): FritzHostEntry {
@@ -240,6 +299,8 @@ class FritzBoxTr064Client(
         const val HTTP_PORT = 49000
         const val SERVICE_URN = "urn:dslforum-org:service:X_AVM-DE_HostFilter:1"
         const val ACTION_PATH = "/upnp/control/x_hostfilter"
+        const val HOSTS_SERVICE_URN = "urn:dslforum-org:service:Hosts:1"
+        const val HOSTS_ACTION_PATH = "/upnp/control/hosts"
 
         fun createDefaultOkHttpClient(): OkHttpClient {
             val trustAllManager = object : X509TrustManager {

@@ -115,6 +115,7 @@ class MainActivity : AppCompatActivity() {
         val scheme = uri.scheme
 
         if (scheme == "smarthome") {
+            intent.data = null
             val payload = uri.getQueryParameter("p")
                 ?: uri.getQueryParameter("payload")
                 ?: uri.toString()
@@ -513,18 +514,28 @@ class MainActivity : AppCompatActivity() {
             binding.fritzActionStatusText.text = getString(R.string.refreshing_budget)
         }
         val targetHost = getTargetTvHost()
-        android.util.Log.d("SmarthomeFritz", "refreshFritzStatus calling getHostEntryByIP for $targetHost")
-        fritzClient.getHostEntryByIP(targetHost).whenComplete { entry, error ->
+        val targetMac = getTargetTvMac()
+        android.util.Log.d("SmarthomeFritz", "refreshFritzStatus calling discovery for host=$targetHost, mac=$targetMac")
+
+        val future = if (targetMac.isNotBlank()) {
+            fritzClient.getHostEntryByMAC(targetMac).thenApply { (entry, _) -> entry }
+                .exceptionallyCompose { _ -> fritzClient.getHostEntryByIP(targetHost) }
+        } else {
+            fritzClient.getHostEntryByIP(targetHost)
+        }
+
+        future.whenComplete { entry, error ->
             runOnUiThread {
                 if (showFeedback) {
                     binding.refreshBudgetButton.isEnabled = true
                     binding.fritzActionStatusText.text = ""
                 }
                 if (error == null && entry != null) {
-                    android.util.Log.d("SmarthomeFritz", "getHostEntryByIP success: $entry")
-                    binding.fritzBudgetStatusText.text = "WAN: ${entry.wanAccess} | Active Ticket: ${entry.ticketValid} min | Advance: ${entry.ticketsInAdvance}"
+                    android.util.Log.d("SmarthomeFritz", "getHostEntry success: $entry")
+                    val profileLabel = if (entry.filterProfileId.isNotBlank()) "Profile: ${entry.filterProfileId} | " else ""
+                    binding.fritzBudgetStatusText.text = "${profileLabel}WAN: ${entry.wanAccess} | Active: ${entry.ticketValid} min | Advance: ${entry.ticketsInAdvance}"
                 } else {
-                    android.util.Log.e("SmarthomeFritz", "getHostEntryByIP failed", error)
+                    android.util.Log.e("SmarthomeFritz", "getHostEntry failed", error)
                     if (showFeedback) {
                         val msg = error?.message ?: "Unknown error"
                         binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"

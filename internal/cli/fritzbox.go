@@ -14,6 +14,7 @@ import (
 // FritzboxOptions holds persistent options for fritzbox subcommands.
 type FritzboxOptions struct {
 	IP         string
+	MAC        string
 	Host       string
 	ConfigPath string
 	Role       string
@@ -48,6 +49,7 @@ func NewFritzboxCmd() *cobra.Command {
 
 	pflags := cmd.PersistentFlags()
 	pflags.StringVar(&opts.IP, "ip", "", "Target host IPv4 address")
+	pflags.StringVar(&opts.MAC, "mac", "", "Target host MAC address")
 	pflags.StringVar(&opts.Host, "host", fritzbox.DefaultBaseURL, "FRITZ!Box base URL")
 	pflags.StringVar(&opts.ConfigPath, "config", "", "Path to credentials JSON (defaults to ~/.config/smarthome/fritzbox.json)")
 	pflags.StringVar(&opts.Role, "role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
@@ -89,13 +91,26 @@ func newFritzboxStatusCmd(opts *FritzboxOptions) *cobra.Command {
 			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
 			defer cancel()
 
-			entry, err := client.GetHostEntryByIP(ctx, opts.IP)
-			if err != nil {
-				return fmt.Errorf("get host status for %s: %w", opts.IP, err)
+			var entry *fritzbox.HostEntry
+			targetDesc := opts.IP
+
+			if opts.MAC != "" {
+				filterEntry, devHost, err := client.GetHostEntryByMAC(ctx, opts.MAC)
+				if err != nil {
+					return fmt.Errorf("get host status for MAC %s: %w", opts.MAC, err)
+				}
+				entry = filterEntry
+				targetDesc = fmt.Sprintf("%s (MAC: %s)", devHost.IPAddress, opts.MAC)
+			} else {
+				filterEntry, err := client.GetHostEntryByIP(ctx, opts.IP)
+				if err != nil {
+					return fmt.Errorf("get host status for %s: %w", opts.IP, err)
+				}
+				entry = filterEntry
 			}
 
 			out := cmd.OutOrStdout()
-			fmt.Fprintf(out, "Host Status for %s (%s):\n", entry.HostName, opts.IP)
+			fmt.Fprintf(out, "Host Status for %s (%s):\n", entry.HostName, targetDesc)
 			fmt.Fprintf(out, "  Profile ID:         %s\n", entry.FilterProfileID)
 			fmt.Fprintf(out, "  WAN Access:         %s\n", entry.WANAccess)
 			fmt.Fprintf(out, "  Time Used:          %d min\n", entry.TimeUsed)

@@ -19,7 +19,19 @@ const (
 	DefaultBaseURL = "http://fritz.box:49000"
 	hostFilterURN  = "urn:dslforum-org:service:X_AVM-DE_HostFilter:1"
 	hostFilterPath = "/upnp/control/x_hostfilter"
+	hostsURN       = "urn:dslforum-org:service:Hosts:1"
+	hostsPath      = "/upnp/control/hosts"
 )
+
+// DeviceHostEntry holds host network information from the Hosts:1 service.
+type DeviceHostEntry struct {
+	IPAddress         string
+	MACAddress        string
+	HostName          string
+	InterfaceType     string
+	Active            bool
+	LeaseTimeRemaining int
+}
 
 // HostEntry holds information about a host's filter profile and time budget.
 type HostEntry struct {
@@ -136,6 +148,26 @@ type getWANAccessByIPResponse struct {
 	NewWANAccess string `xml:"NewWANAccess"`
 }
 
+type getSpecificHostEntryByMACRequest struct {
+	XMLName           xml.Name `xml:"urn:dslforum-org:service:Hosts:1 GetSpecificHostEntry"`
+	NewMACAddress     string   `xml:"NewMACAddress"`
+}
+
+type getSpecificHostEntryByMACResponseBody struct {
+	XMLName                      xml.Name                           `xml:"Envelope"`
+	GetSpecificHostEntryResponse getSpecificHostEntryByMACResponse `xml:"Body>GetSpecificHostEntryResponse"`
+}
+
+type getSpecificHostEntryByMACResponse struct {
+	NewIPAddress          string `xml:"NewIPAddress"`
+	NewAddressSource      string `xml:"NewAddressSource"`
+	NewLeaseTimeRemaining int    `xml:"NewLeaseTimeRemaining"`
+	NewMACAddress         string `xml:"NewMACAddress"`
+	NewHostName           string `xml:"NewHostName"`
+	NewInterfaceType      string `xml:"NewInterfaceType"`
+	NewActive             int    `xml:"NewActive"`
+}
+
 // DisallowWANAccessByIP blocks (disallow=true) or unblocks (disallow=false) internet access for an IP.
 func (c *TR064Client) DisallowWANAccessByIP(ctx context.Context, ip string, disallow bool) error {
 	disallowVal := 0
@@ -194,6 +226,47 @@ func (c *TR064Client) GetHostEntryByIP(ctx context.Context, ip string) (*HostEnt
 		IsTimeShared:     r.NewIsTimeShared != 0,
 		WANAccess:        r.NewWANAccess,
 	}, nil
+}
+
+// GetSpecificHostEntryByMAC queries host information (IP, hostname, active status) by MAC address.
+func (c *TR064Client) GetSpecificHostEntryByMAC(ctx context.Context, mac string) (*DeviceHostEntry, error) {
+	reqBody := getSpecificHostEntryByMACRequest{NewMACAddress: mac}
+	respData, err := c.doSOAP(ctx, hostsPath, hostsURN, "GetSpecificHostEntry", reqBody)
+	if err != nil {
+		return nil, fmt.Errorf("GetSpecificHostEntry: %w", err)
+	}
+
+	var parsed getSpecificHostEntryByMACResponseBody
+	if err := xml.Unmarshal(respData, &parsed); err != nil {
+		return nil, fmt.Errorf("parsing GetSpecificHostEntryResponse: %w", err)
+	}
+
+	r := parsed.GetSpecificHostEntryResponse
+	return &DeviceHostEntry{
+		IPAddress:          r.NewIPAddress,
+		MACAddress:         r.NewMACAddress,
+		HostName:           r.NewHostName,
+		InterfaceType:      r.NewInterfaceType,
+		Active:             r.NewActive != 0,
+		LeaseTimeRemaining: r.NewLeaseTimeRemaining,
+	}, nil
+}
+
+// GetHostEntryByMAC resolves the IP address for the given MAC address via Hosts:1 and then queries its filter profile.
+func (c *TR064Client) GetHostEntryByMAC(ctx context.Context, mac string) (*HostEntry, *DeviceHostEntry, error) {
+	devHost, err := c.GetSpecificHostEntryByMAC(ctx, mac)
+	if err != nil {
+		return nil, nil, fmt.Errorf("resolving MAC %s: %w", mac, err)
+	}
+	if devHost.IPAddress == "" {
+		return nil, devHost, fmt.Errorf("no IP address found for MAC %s", mac)
+	}
+
+	filterEntry, err := c.GetHostEntryByIP(ctx, devHost.IPAddress)
+	if err != nil {
+		return nil, devHost, fmt.Errorf("getting filter entry for IP %s (MAC %s): %w", devHost.IPAddress, mac, err)
+	}
+	return filterEntry, devHost, nil
 }
 
 // AddTicketTimeToHostEntryByIP adds a 45-minute bonus ticket to the given IP.

@@ -72,6 +72,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            app:endIconMode="clear_text"
             android:hint="@string/tv_host_hint">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -86,6 +87,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            app:endIconMode="clear_text"
             android:hint="@string/tv_mac_hint">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -116,6 +118,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            app:endIconMode="clear_text"
             android:hint="@string/fritz_host_hint">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -130,6 +133,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            app:endIconMode="clear_text"
             android:hint="@string/fritz_username_hint">
 
             <com.google.android.material.textfield.TextInputEditText
