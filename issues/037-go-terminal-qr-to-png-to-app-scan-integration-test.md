@@ -1,6 +1,6 @@
 # 037 — Go QR -> pty/terminal -> PNG -> App code QR scan integration test
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Moderate
 **Category**: Quality
@@ -24,6 +24,13 @@ Go CLI renders terminal QR codes (Half-block, Quadrant, Sextant) -> rendered tex
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Implement end-to-end QR scan test in Kotlin `core` / `app` (or Go integration test) testing rendered terminal QR characters rasterized to image and decoded by ZXing.
-- [ ] Test Half-blocks, Quadrants, and Sextants (both normal and inverted).
-- [ ] Run `make check` / `./gradlew test` to ensure it passes reliably in CI/offline.
+- [x] Implement end-to-end QR scan test in Kotlin `core` (`TerminalQrRasterizer.kt` and `TerminalQrScanIntegrationTest.kt`) testing rendered terminal QR characters rasterized to image and decoded by ZXing.
+- [x] Test Half-blocks, Quadrants, Sextants, and 1x1 Blocks (both normal and inverted polarities).
+- [x] Run `make check` / `./gradlew :core:test` to ensure it passes reliably in CI/offline.
+
+## 4. Verification & Results
+
+- Created [`TerminalQrRasterizer.kt`](../core/src/test/kotlin/com/ubunatic/smarthome/core/TerminalQrRasterizer.kt) with lookup tables for Unicode sextants (`U+1FB00..U+1FB3B`), quadrants, and half-blocks, matrix rendering, terminal line rasterization, and ZXing image scanning.
+- Created [`TerminalQrScanIntegrationTest.kt`](../core/src/test/kotlin/com/ubunatic/smarthome/core/TerminalQrScanIntegrationTest.kt) parameterizing over all 4 terminal block formats (`HALF_BLOCKS`, `QUADRANTS`, `SEXTANTS`, `BLOCKS`) in both normal and inverted polarities, scanning TV config and encrypted FRITZ!Box credentials (`sh1:...`), decoding via ZXing `QRCodeReader` / `MultiFormatReader` (`HybridBinarizer` and `GlobalHistogramBinarizer`), and asserting successful decryption with `FritzCredentialsQrCodec.decrypt`.
+- Verified 10/10 test executions pass cleanly under `make check` / `./gradlew :core:test`.
+
