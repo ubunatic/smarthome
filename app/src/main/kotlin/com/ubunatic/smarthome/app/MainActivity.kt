@@ -98,6 +98,32 @@ class MainActivity : AppCompatActivity() {
         binding.blockInternetButton.setOnClickListener { onBlockInternetClicked() }
         binding.unblockInternetButton.setOnClickListener { onUnblockInternetClicked() }
         binding.refreshBudgetButton.setOnClickListener { refreshFritzStatus(showFeedback = true) }
+
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: android.content.Intent?) {
+        val uri = intent?.data ?: return
+        val scheme = uri.scheme
+        val host = uri.host
+
+        if (scheme == "smarthome") {
+            val payload = uri.getQueryParameter("p")
+                ?: uri.getQueryParameter("payload")
+                ?: uri.toString()
+            handleScannedPayload(payload)
+        }
+    }
+
+    private fun handleScannedPayload(payload: String) {
+        if (payload.isBlank()) return
+        showPairingCodeDialog(payload, firstRun = false)
     }
 
     override fun onResume() {

@@ -106,6 +106,25 @@ func TestSharePayloadRoundTrip(t *testing.T) {
 	if decrypted.Host != cfg.Host {
 		t.Errorf("decrypted host = %q, want %q", decrypted.Host, cfg.Host)
 	}
+
+	// Deep link URI support (smarthome://pair?p=... and smarthome://import?payload=...)
+	deepLinkPair := fmt.Sprintf("smarthome://pair?p=%s", payload)
+	decryptedPair, err := DecryptSharePayload(deepLinkPair, pin, appSecret, day)
+	if err != nil {
+		t.Fatalf("DecryptSharePayload failed for smarthome://pair: %v", err)
+	}
+	if decryptedPair.User != cfg.User || decryptedPair.Pass != cfg.Pass || decryptedPair.Host != cfg.Host {
+		t.Errorf("decrypted deepLinkPair mismatch: %+v", decryptedPair)
+	}
+
+	deepLinkImport := fmt.Sprintf("smarthome://import?payload=%s", payload)
+	decryptedImport, err := DecryptSharePayload(deepLinkImport, pin, appSecret, day)
+	if err != nil {
+		t.Fatalf("DecryptSharePayload failed for smarthome://import: %v", err)
+	}
+	if decryptedImport.User != cfg.User || decryptedImport.Pass != cfg.Pass || decryptedImport.Host != cfg.Host {
+		t.Errorf("decrypted deepLinkImport mismatch: %+v", decryptedImport)
+	}
 }
 
 func TestLegacyJSONCompatibility(t *testing.T) {

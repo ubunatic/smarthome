@@ -102,6 +102,19 @@ class FritzCredentialsQrCodecTest {
         }
     }
 
+    @Test
+    fun `decrypts payload wrapped in deep link URIs`() {
+        val payload = FritzCredentialsQrCodec.encrypt(credentials, "042731", APP_SECRET, day)
+
+        // smarthome://pair?p=...
+        val deepLinkPair = "smarthome://pair?p=$payload"
+        assertEquals(credentials, FritzCredentialsQrCodec.decrypt(deepLinkPair, "042731", APP_SECRET, day))
+
+        // smarthome://import?payload=...
+        val deepLinkImport = "smarthome://import?payload=$payload"
+        assertEquals(credentials, FritzCredentialsQrCodec.decrypt(deepLinkImport, "042731", APP_SECRET, day))
+    }
+
     companion object {
         private const val APP_SECRET = "test-only-app-secret"
     }

@@ -65,15 +65,32 @@ object FritzCredentialsQrCodec {
             val ivStr: String
             val ciphertextStr: String
 
-            if (payload.startsWith("sh1:")) {
-                val parts = payload.substring(4).split(".")
+            val cleanPayload = when {
+                payload.startsWith("smarthome://pair?p=") -> payload.removePrefix("smarthome://pair?p=")
+                payload.startsWith("smarthome://import?p=") -> payload.removePrefix("smarthome://import?p=")
+                payload.startsWith("smarthome://pair?payload=") -> payload.removePrefix("smarthome://pair?payload=")
+                payload.startsWith("smarthome://import?payload=") -> payload.removePrefix("smarthome://import?payload=")
+                payload.startsWith("smarthome://") -> {
+                    val uri = java.net.URI(payload)
+                    val query = uri.rawQuery.orEmpty()
+                    val params = query.split("&").associate { param ->
+                        val parts = param.split("=", limit = 2)
+                        parts[0] to (if (parts.size > 1) java.net.URLDecoder.decode(parts[1], "UTF-8") else "")
+                    }
+                    params["p"] ?: params["payload"] ?: payload
+                }
+                else -> payload
+            }
+
+            if (cleanPayload.startsWith("sh1:")) {
+                val parts = cleanPayload.substring(4).split(".")
                 require(parts.size == 4) { "Invalid sh1 payload format" }
                 day = LocalDate.parse(parts[0], java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
                 saltStr = parts[1]
                 ivStr = parts[2]
                 ciphertextStr = parts[3]
             } else {
-                val envelope = JSONObject(payload)
+                val envelope = JSONObject(cleanPayload)
                 require(envelope.getString("type") == TYPE) { "Not a Smarthome account QR code" }
                 require(envelope.getInt("version") == VERSION) { "Unsupported account QR version" }
                 day = LocalDate.parse(envelope.getString("day"))

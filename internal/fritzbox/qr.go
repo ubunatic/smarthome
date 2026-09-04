@@ -189,10 +189,31 @@ func DecryptSharePayload(payload, pairingCode, appSecret string, today time.Time
 		return nil, errors.New("app secret must not be empty")
 	}
 
+	cleanPayload := payload
+	if strings.HasPrefix(payload, "smarthome://pair?p=") {
+		cleanPayload = strings.TrimPrefix(payload, "smarthome://pair?p=")
+	} else if strings.HasPrefix(payload, "smarthome://import?p=") {
+		cleanPayload = strings.TrimPrefix(payload, "smarthome://import?p=")
+	} else if strings.HasPrefix(payload, "smarthome://pair?payload=") {
+		cleanPayload = strings.TrimPrefix(payload, "smarthome://pair?payload=")
+	} else if strings.HasPrefix(payload, "smarthome://import?payload=") {
+		cleanPayload = strings.TrimPrefix(payload, "smarthome://import?payload=")
+	} else if strings.HasPrefix(payload, "smarthome://") {
+		u, err := url.Parse(payload)
+		if err == nil {
+			q := u.Query()
+			if p := q.Get("p"); p != "" {
+				cleanPayload = p
+			} else if pl := q.Get("payload"); pl != "" {
+				cleanPayload = pl
+			}
+		}
+	}
+
 	var dayStr, saltB64, ivB64, ciphertextB64 string
 
-	if strings.HasPrefix(payload, "sh1:") {
-		parts := strings.Split(payload[4:], ".")
+	if strings.HasPrefix(cleanPayload, "sh1:") {
+		parts := strings.Split(cleanPayload[4:], ".")
 		if len(parts) != 4 {
 			return nil, errors.New("invalid sh1 payload format")
 		}
@@ -206,7 +227,7 @@ func DecryptSharePayload(payload, pairingCode, appSecret string, today time.Time
 		ciphertextB64 = parts[3]
 	} else {
 		var envelope ShareEnvelope
-		if err := json.Unmarshal([]byte(payload), &envelope); err != nil {
+		if err := json.Unmarshal([]byte(cleanPayload), &envelope); err != nil {
 			return nil, fmt.Errorf("parsing QR envelope: %w", err)
 		}
 

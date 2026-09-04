@@ -86,6 +86,7 @@ func main() {
 	shareFull := shareCmd.Bool("full", false, "Use 1x1 full module blocks (██ or spaces)")
 	shareBlocks := shareCmd.Bool("blocks", false, "Use 1x1 full module blocks (alias)")
 	shareRaw := shareCmd.Bool("raw", false, "Encode raw JSON credentials instead of encrypted envelope")
+	shareURI := shareCmd.Bool("uri", false, "Wrap encrypted payload in smarthome://pair deep link URI for system camera scanners")
 
 	switch subcmd {
 	case "status":
@@ -230,6 +231,9 @@ func main() {
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Error encrypting share payload: %v\n", err)
 				os.Exit(1)
+			}
+			if *shareURI {
+				payload = "smarthome://pair?p=" + payload
 			}
 			fmt.Println("FRITZ!Box Account Pairing QR Code:")
 			fmt.Printf("  Pairing PIN: %s (valid for today: %s)\n\n", pin, today.Format("2006-01-02"))
