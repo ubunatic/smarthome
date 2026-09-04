@@ -1,6 +1,6 @@
 # 028 — Privacy Policy link 404s on the live website
 
-**Status**: In Progress — rendered locally, ready to deploy (`uman website sync smarthome` pending)
+**Status**: Closed — deployed and verified live 2026-09-04
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Bug
@@ -65,5 +65,6 @@ policy link is exactly the claim a user or regulator would check first.
       website/index.html`, then restored the file and re-ran green.
 - [x] `make check` green with the new assertion. (`make legal-check` and `make check` both
       pass locally; `make install` does not apply to this website-only change.)
-- [ ] `curl -sI https://ubunatic.com/smarthome/privacy/` returns 200 after sync. Not yet run —
-      deployment (`uman website sync smarthome`) is intentionally left to the user.
+- [x] `curl -sI https://ubunatic.com/smarthome/privacy/` returns 200 after sync. Deployed via
+      `uman website sync smarthome` + `ubunatic.com` `./scripts/sync.sh` and pushed
+      (`ubunatic.com@5be6abc`); confirmed `HTTP/2 200` live on 2026-09-04.
