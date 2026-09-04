@@ -1,6 +1,6 @@
 # 049 — Fix TV discovery layout and show discovered devices list with copyable IP/host/MAC
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Bug / UI
@@ -28,17 +28,19 @@ In the Settings dialog (`dialog_settings.xml`):
 ## 2. Technical Specification / Findings
 
 1. **Layout Fix**:
-   - Move `tvDiscoverProgress` and `tvDiscoverStatus` out of the button row into a dedicated status container or dedicated row below the action buttons (or wrap in a `FlowLayout`/`ConstraintLayout`).
-   - Give `tvDiscoverStatus` full width (`match_parent`) with proper margins so status messages like "Discovering TV on local network..." or "Found: Example TV 55 (tv.local)" render legibly on a single or naturally wrapped line.
+   - Move `tvDiscoverProgress` and `tvDiscoverStatus` out of the button row into a dedicated status container row below the action buttons.
+   - Give `tvDiscoverStatus` full width with proper margins so status messages like "Scanning network…" or "Discovered Example TV 55 (tv.local)" render legibly on a naturally wrapped line.
 2. **Discovered Devices Display & Copy**:
-   - Provide a clean list / cards or dialog showing all discovered TVs (Name, Host/IP, MAC address).
-   - Allow tapping to select/apply to settings, plus long-press or copy icon to copy IP/Host or MAC to clipboard.
+   - Provide a clean dialog (`dialog_discovered_tvs.xml` + `item_discovered_tv.xml`) showing each discovered TV (Name, Model, Host/IP, MAC address).
+   - Allow tapping "Use this TV" or the device card to apply host & MAC to settings.
+   - Include dedicated copy buttons and long-press handlers on host and MAC rows to copy values directly to Android `ClipboardManager` with toast confirmation.
+   - Tapping the discovery status text opens the discovered devices list when devices are found.
 
 ---
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Refactor `dialog_settings.xml` TV discovery row so buttons and status text are in separate, clean horizontal/vertical rows.
-- [ ] Implement discovered devices list with tap-to-select and copy-to-clipboard functionality.
-- [ ] Verify visually on device `SP81B253A001353` that "Discovering..." and results render without broken vertical wrapping.
-- [ ] Run `make check` and deploy with `make install`.
+- [x] Refactor `dialog_settings.xml` TV discovery row so buttons and status text are in separate, clean horizontal/vertical rows.
+- [x] Implement discovered devices list with tap-to-select and copy-to-clipboard functionality.
+- [x] Verify visually on device `SP81B253A001353` that "Discovering..." and results render without broken vertical wrapping.
+- [x] Run `make check` and deploy with `make install`.

@@ -19,14 +19,19 @@ import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import android.content.ClipData
+import android.content.ClipboardManager
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.app.databinding.DialogAboutBinding
+import com.ubunatic.smarthome.app.databinding.DialogDiscoveredTvsBinding
 import com.ubunatic.smarthome.app.databinding.DialogFritzQrBinding
 import com.ubunatic.smarthome.app.databinding.DialogLicensesBinding
 import com.ubunatic.smarthome.app.databinding.DialogPairingCodeBinding
 import com.ubunatic.smarthome.app.databinding.DialogSettingsBinding
 import com.ubunatic.smarthome.app.databinding.DialogTvQrBinding
+import com.ubunatic.smarthome.app.databinding.ItemDiscoveredTvBinding
 import androidx.appcompat.app.AppCompatDelegate
+import com.ubunatic.smarthome.core.DiscoveredTv
 import com.ubunatic.smarthome.core.AccentTheme
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
 import com.ubunatic.smarthome.core.FritzCredentials
@@ -290,6 +295,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        var lastDiscoveredTvs: List<DiscoveredTv> = emptyList()
+
+        dialogBinding.tvDiscoverStatusLayout.setOnClickListener {
+            if (lastDiscoveredTvs.isNotEmpty()) {
+                showDiscoveredTvsDialog(lastDiscoveredTvs, dialogBinding)
+            }
+        }
+
         dialogBinding.btnDiscoverTv.setOnClickListener {
             dialogBinding.btnDiscoverTv.isEnabled = false
             dialogBinding.tvDiscoverProgress.visibility = android.view.View.VISIBLE
@@ -309,30 +322,23 @@ class MainActivity : AppCompatActivity() {
                     dialogBinding.tvDiscoverProgress.visibility = android.view.View.GONE
 
                     if (error != null || tvs.isNullOrEmpty()) {
+                        lastDiscoveredTvs = emptyList()
                         dialogBinding.tvDiscoverStatus.text = getString(R.string.no_tv_discovered)
                         Toast.makeText(this, R.string.no_tv_discovered, Toast.LENGTH_SHORT).show()
-                    } else if (tvs.size == 1) {
-                        val tv = tvs[0]
-                        dialogBinding.tvHostInput.setText(tv.host)
-                        if (!tv.mac.isNullOrBlank()) {
-                            dialogBinding.tvMacInput.setText(tv.mac)
-                        }
-                        dialogBinding.tvDiscoverStatus.text = getString(R.string.tv_discovered, tv.name, tv.host)
-                        Toast.makeText(this, getString(R.string.tv_discovered, tv.name, tv.host), Toast.LENGTH_SHORT).show()
                     } else {
-                        val labels = tvs.map { "${it.name} (${it.host})" }.toTypedArray()
-                        AlertDialog.Builder(this)
-                            .setTitle(R.string.select_tv_title)
-                            .setItems(labels) { _, which ->
-                                val selected = tvs[which]
-                                dialogBinding.tvHostInput.setText(selected.host)
-                                if (!selected.mac.isNullOrBlank()) {
-                                    dialogBinding.tvMacInput.setText(selected.mac)
-                                }
-                                dialogBinding.tvDiscoverStatus.text = getString(R.string.tv_discovered, selected.name, selected.host)
+                        lastDiscoveredTvs = tvs
+                        if (tvs.size == 1) {
+                            val tv = tvs[0]
+                            dialogBinding.tvHostInput.setText(tv.host)
+                            if (!tv.mac.isNullOrBlank()) {
+                                dialogBinding.tvMacInput.setText(tv.mac)
                             }
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show()
+                            dialogBinding.tvDiscoverStatus.text = getString(R.string.tv_discovered, tv.name, tv.host)
+                            Toast.makeText(this, getString(R.string.tv_discovered, tv.name, tv.host), Toast.LENGTH_SHORT).show()
+                        } else {
+                            dialogBinding.tvDiscoverStatus.text = getString(R.string.tvs_discovered, tvs.size)
+                        }
+                        showDiscoveredTvsDialog(tvs, dialogBinding)
                     }
                 }
             }
@@ -419,6 +425,83 @@ class MainActivity : AppCompatActivity() {
             if (!qrBitmap.isRecycled) qrBitmap.recycle()
         }
         dialog.show()
+    }
+
+    private fun showDiscoveredTvsDialog(
+        tvs: List<DiscoveredTv>,
+        dialogBinding: DialogSettingsBinding,
+    ) {
+        val listBinding = DialogDiscoveredTvsBinding.inflate(layoutInflater)
+        var dialog: AlertDialog? = null
+
+        for (tv in tvs) {
+            val itemBinding = ItemDiscoveredTvBinding.inflate(
+                layoutInflater,
+                listBinding.discoveredTvsContainer,
+                false
+            )
+            itemBinding.tvDeviceName.text = tv.name
+            if (!tv.modelName.isNullOrBlank()) {
+                itemBinding.tvDeviceModel.text = tv.modelName
+                itemBinding.tvDeviceModel.visibility = android.view.View.VISIBLE
+            } else {
+                itemBinding.tvDeviceModel.visibility = android.view.View.GONE
+            }
+
+            itemBinding.tvDeviceHost.text = tv.host
+            itemBinding.btnCopyHost.setOnClickListener {
+                copyToClipboard("TV Host", tv.host, getString(R.string.copied_host_to_clipboard))
+            }
+            itemBinding.rowHost.setOnLongClickListener {
+                copyToClipboard("TV Host", tv.host, getString(R.string.copied_host_to_clipboard))
+                true
+            }
+
+            val mac = tv.mac
+            if (!mac.isNullOrBlank()) {
+                itemBinding.tvDeviceMac.text = mac
+                itemBinding.btnCopyMac.visibility = android.view.View.VISIBLE
+                itemBinding.btnCopyMac.setOnClickListener {
+                    copyToClipboard("TV MAC", mac, getString(R.string.copied_mac_to_clipboard))
+                }
+                itemBinding.rowMac.setOnLongClickListener {
+                    copyToClipboard("TV MAC", mac, getString(R.string.copied_mac_to_clipboard))
+                    true
+                }
+            } else {
+                itemBinding.tvDeviceMac.text = getString(R.string.tv_device_mac_unavailable)
+                itemBinding.btnCopyMac.visibility = android.view.View.GONE
+                itemBinding.rowMac.setOnLongClickListener(null)
+            }
+
+            val selectTvAction = {
+                dialogBinding.tvHostInput.setText(tv.host)
+                if (!tv.mac.isNullOrBlank()) {
+                    dialogBinding.tvMacInput.setText(tv.mac)
+                }
+                dialogBinding.tvDiscoverStatus.text = getString(R.string.tv_discovered, tv.name, tv.host)
+                Toast.makeText(this, getString(R.string.tv_device_applied, tv.name, tv.host), Toast.LENGTH_SHORT).show()
+                dialog?.dismiss()
+            }
+
+            itemBinding.btnUseTv.setOnClickListener { selectTvAction() }
+            itemBinding.root.setOnClickListener { selectTvAction() }
+
+            listBinding.discoveredTvsContainer.addView(itemBinding.root)
+        }
+
+        dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.discovered_tvs_title)
+            .setView(listBinding.root)
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun copyToClipboard(label: String, text: String, toastMessage: String) {
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+        val clip = ClipData.newPlainText(label, text)
+        clipboard?.setPrimaryClip(clip)
+        Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
     }
 
     private fun confirmShareFritzAccount() {

@@ -50,4 +50,4 @@
 | 046 | [046-fix-accent-theme-radio-group-mutual-exclusion.md](046-fix-accent-theme-radio-group-mutual-exclusion.md) | Fix accent theme RadioGroup mutual exclusion in settings dialog | Closed |
 | 047 | [047-quiet-make-install-and-install-go-binary.md](047-quiet-make-install-and-install-go-binary.md) | Quiet `make install` output and install Go binary | Closed |
 | 048 | [048-add-volume-controls-to-tv.md](048-add-volume-controls-to-tv.md) | Add Volume Up / Down / Mute controls to TV | Closed |
-| 049 | [049-fix-tv-discovery-layout-and-show-discovered-devices-list-with-copyable-ip-host-mac.md](049-fix-tv-discovery-layout-and-show-discovered-devices-list-with-copyable-ip-host-mac.md) | Fix TV discovery layout and show discovered devices list with copyable IP/host/MAC | Open |
+| 049 | [049-fix-tv-discovery-layout-and-show-discovered-devices-list-with-copyable-ip-host-mac.md](049-fix-tv-discovery-layout-and-show-discovered-devices-list-with-copyable-ip-host-mac.md) | Fix TV discovery layout and show discovered devices list with copyable IP/host/MAC | Closed |
