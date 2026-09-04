@@ -68,6 +68,16 @@ class WebOsTvClient(
     /** Pairs (reusing a stored key when available), then sends `ssap://media.controls/pause`. */
     fun pause(): CompletableFuture<Unit> = sendRequest("pause", SsapProtocol.URI_PAUSE)
 
+    /** Pairs (reusing a stored key when available), then sends `ssap://audio/volumeUp`. */
+    fun volumeUp(): CompletableFuture<Unit> = sendRequest("volumeUp", SsapProtocol.URI_VOLUME_UP)
+
+    /** Pairs (reusing a stored key when available), then sends `ssap://audio/volumeDown`. */
+    fun volumeDown(): CompletableFuture<Unit> = sendRequest("volumeDown", SsapProtocol.URI_VOLUME_DOWN)
+
+    /** Pairs (reusing a stored key when available), then sends `ssap://audio/setMute` with `{"mute": mute}`. */
+    fun setMute(mute: Boolean): CompletableFuture<Unit> =
+        sendRequest("setMute", SsapProtocol.URI_SET_MUTE, JSONObject().put("mute", mute))
+
     /** Pairs (reusing a stored key when available), then launches an application by [appId]. */
     fun launchApp(appId: String): CompletableFuture<Unit> =
         sendRequest("launch", SsapProtocol.URI_LAUNCH, JSONObject().put("id", appId))

@@ -61,6 +61,9 @@ func NewTVCmd() *cobra.Command {
 		newTVPairCmd(opts),
 		newTVPlayCmd(opts),
 		newTVPauseCmd(opts),
+		newTVVolumeUpCmd(opts),
+		newTVVolumeDownCmd(opts),
+		newTVMuteCmd(opts),
 		newTVAppsCmd(opts),
 		newTVTagesschauCmd(opts),
 		newTVArdCmd(opts),
@@ -244,6 +247,107 @@ func newTVPauseCmd(opts *TVOptions) *cobra.Command {
 				return fmt.Errorf("send pause: %w", err)
 			}
 			fmt.Fprintln(out, "Pause sent.")
+			return nil
+		},
+	}
+}
+
+func newTVVolumeUpCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "volume-up",
+		Aliases:      []string{"volup", "vol+", "up"},
+		Short:        "Increase TV volume",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Sending volume up to %s...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := client.VolumeUp(ctx); err != nil {
+				return fmt.Errorf("send volume up: %w", err)
+			}
+			fmt.Fprintln(out, "Volume up sent.")
+			return nil
+		},
+	}
+}
+
+func newTVVolumeDownCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "volume-down",
+		Aliases:      []string{"voldown", "vol-", "down"},
+		Short:        "Decrease TV volume",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Sending volume down to %s...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := client.VolumeDown(ctx); err != nil {
+				return fmt.Errorf("send volume down: %w", err)
+			}
+			fmt.Fprintln(out, "Volume down sent.")
+			return nil
+		},
+	}
+}
+
+func newTVMuteCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "mute [on|off]",
+		Short:        "Mute or unmute TV audio",
+		SilenceUsage: true,
+		Args:         cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			mute := true
+			if len(args) == 1 {
+				switch args[0] {
+				case "off", "false", "0", "unmute":
+					mute = false
+				case "on", "true", "1", "mute":
+					mute = true
+				default:
+					return fmt.Errorf("invalid mute argument %q (expected on or off)", args[0])
+				}
+			}
+
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			actionStr := "muting"
+			if !mute {
+				actionStr = "unmuting"
+			}
+			fmt.Fprintf(out, "Sending %s to %s...\n", actionStr, host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := client.SetMute(ctx, mute); err != nil {
+				return fmt.Errorf("send mute: %w", err)
+			}
+			if mute {
+				fmt.Fprintln(out, "Mute sent (muted).")
+			} else {
+				fmt.Fprintln(out, "Mute sent (unmuted).")
+			}
 			return nil
 		},
 	}

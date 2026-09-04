@@ -30,6 +30,8 @@ object SsapProtocol {
             "READ_POWER_STATE",
             "TEST_SECURE",
             "CONTROL_INPUT_MEDIA_PLAYBACK",
+            "CONTROL_VOLUME",
+            "READ_VOLUME_STATUS",
             "READ_INSTALLED_APPS",
             "READ_RUNNING_APPS",
             "READ_NETWORK_STATE",
@@ -90,6 +92,9 @@ object SsapProtocol {
     const val URI_TURN_OFF = "ssap://system/turnOff"
     const val URI_PLAY = "ssap://media.controls/play"
     const val URI_PAUSE = "ssap://media.controls/pause"
+    const val URI_VOLUME_UP = "ssap://audio/volumeUp"
+    const val URI_VOLUME_DOWN = "ssap://audio/volumeDown"
+    const val URI_SET_MUTE = "ssap://audio/setMute"
     const val URI_LAUNCH = "ssap://system.launcher/launch"
     const val URI_LIST_LAUNCH_POINTS = "ssap://com.webos.applicationManager/listLaunchPoints"
     const val URI_GET_CONNECTION_INFO = "ssap://com.webos.service.connectionmanager/getinfo"

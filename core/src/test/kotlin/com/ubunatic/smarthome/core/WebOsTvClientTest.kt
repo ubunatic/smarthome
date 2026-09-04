@@ -35,6 +35,8 @@ class WebOsTvClientTest {
         val manifestPermissions = payload.getJSONObject("manifest").getJSONArray("permissions")
         val permissions = (0 until manifestPermissions.length()).map { manifestPermissions.getString(it) }
         assertTrue("CONTROL_POWER" in permissions, "manifest must request power-control permission")
+        assertTrue("CONTROL_VOLUME" in permissions, "manifest must request volume-control permission")
+        assertTrue("READ_VOLUME_STATUS" in permissions, "manifest must request read-volume-status permission")
     }
 
     @Test
@@ -135,6 +137,88 @@ class WebOsTvClientTest {
 
         socket.fireMessage(
             """{"type":"response","id":"${pauseRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+        assertTrue(socket.closed)
+    }
+
+    @Test
+    fun `volumeUp sends the ssap audio volumeUp request after registration`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.volumeUp()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val volumeUpRequest = JSONObject(socket.sentMessages[1])
+        assertEquals("request", volumeUpRequest.getString("type"))
+        assertEquals("ssap://audio/volumeUp", volumeUpRequest.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${volumeUpRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+        assertTrue(socket.closed)
+    }
+
+    @Test
+    fun `volumeDown sends the ssap audio volumeDown request after registration`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.volumeDown()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val volumeDownRequest = JSONObject(socket.sentMessages[1])
+        assertEquals("request", volumeDownRequest.getString("type"))
+        assertEquals("ssap://audio/volumeDown", volumeDownRequest.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${volumeDownRequest.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+        assertTrue(socket.closed)
+    }
+
+    @Test
+    fun `setMute sends the ssap audio setMute request with mute boolean payload`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.setMute(true)
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val muteRequest = JSONObject(socket.sentMessages[1])
+        assertEquals("request", muteRequest.getString("type"))
+        assertEquals("ssap://audio/setMute", muteRequest.getString("uri"))
+        assertTrue(muteRequest.getJSONObject("payload").getBoolean("mute"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${muteRequest.getString("id")}","payload":{"returnValue":true}}"""
         )
 
         future.get(1, TimeUnit.SECONDS)

@@ -12,6 +12,8 @@
     <string name="turn_on_failed">Failed to send Wake-on-LAN packet to %1$s.</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
+    <string name="volume_up">Vol +</string>
+    <string name="volume_down">Vol -</string>
     <string name="launch_ard">ARD Mediathek</string>
     <string name="launching_app">Launching %1$s…</string>
     <string name="sending_command">Sending command…</string>

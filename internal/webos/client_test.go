@@ -82,14 +82,27 @@ func TestRegisterRequestShape(t *testing.T) {
 		t.Errorf("expected empty client-key on first pairing, got %q", parsed.Payload.ClientKey)
 	}
 	foundPower := false
+	foundVolume := false
+	foundVolumeStatus := false
 	for _, p := range parsed.Payload.Manifest.Permissions {
 		if p == "CONTROL_POWER" {
 			foundPower = true
-			break
+		}
+		if p == "CONTROL_VOLUME" {
+			foundVolume = true
+		}
+		if p == "READ_VOLUME_STATUS" {
+			foundVolumeStatus = true
 		}
 	}
 	if !foundPower {
 		t.Errorf("expected CONTROL_POWER permission in manifest")
+	}
+	if !foundVolume {
+		t.Errorf("expected CONTROL_VOLUME permission in manifest")
+	}
+	if !foundVolumeStatus {
+		t.Errorf("expected READ_VOLUME_STATUS permission in manifest")
 	}
 }
 
@@ -236,6 +249,127 @@ func TestPauseSuccess(t *testing.T) {
 	}
 	if !fake.closed {
 		t.Errorf("expected conn to be closed after Pause")
+	}
+}
+
+func TestVolumeUpSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"volumeUp_0","payload":{"returnValue":true}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.VolumeUp(context.Background())
+	if err != nil {
+		t.Fatalf("VolumeUp failed: %v", err)
+	}
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages (register, volumeUp), got %d", len(fake.written))
+	}
+
+	var volMsg struct {
+		Type string `json:"type"`
+		ID   string `json:"id"`
+		URI  string `json:"uri"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &volMsg); err != nil {
+		t.Fatalf("failed to unmarshal volumeUp msg: %v", err)
+	}
+	if volMsg.URI != webos.URIVolumeUp {
+		t.Errorf("expected URI %q, got %q", webos.URIVolumeUp, volMsg.URI)
+	}
+	if !fake.closed {
+		t.Errorf("expected conn to be closed after VolumeUp")
+	}
+}
+
+func TestVolumeDownSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"volumeDown_0","payload":{"returnValue":true}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.VolumeDown(context.Background())
+	if err != nil {
+		t.Fatalf("VolumeDown failed: %v", err)
+	}
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages (register, volumeDown), got %d", len(fake.written))
+	}
+
+	var volMsg struct {
+		Type string `json:"type"`
+		ID   string `json:"id"`
+		URI  string `json:"uri"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &volMsg); err != nil {
+		t.Fatalf("failed to unmarshal volumeDown msg: %v", err)
+	}
+	if volMsg.URI != webos.URIVolumeDown {
+		t.Errorf("expected URI %q, got %q", webos.URIVolumeDown, volMsg.URI)
+	}
+	if !fake.closed {
+		t.Errorf("expected conn to be closed after VolumeDown")
+	}
+}
+
+func TestSetMuteSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"setMute_0","payload":{"returnValue":true}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.SetMute(context.Background(), true)
+	if err != nil {
+		t.Fatalf("SetMute failed: %v", err)
+	}
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages (register, setMute), got %d", len(fake.written))
+	}
+
+	var muteMsg struct {
+		Type    string         `json:"type"`
+		ID      string         `json:"id"`
+		URI     string         `json:"uri"`
+		Payload map[string]any `json:"payload"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &muteMsg); err != nil {
+		t.Fatalf("failed to unmarshal setMute msg: %v", err)
+	}
+	if muteMsg.URI != webos.URISetMute {
+		t.Errorf("expected URI %q, got %q", webos.URISetMute, muteMsg.URI)
+	}
+	if muteMsg.Payload["mute"] != true {
+		t.Errorf("expected mute payload true, got %v", muteMsg.Payload["mute"])
+	}
+	if !fake.closed {
+		t.Errorf("expected conn to be closed after SetMute")
 	}
 }
 

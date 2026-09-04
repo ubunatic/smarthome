@@ -209,6 +209,22 @@ func TestTVCommand(t *testing.T) {
 			t.Errorf("expected raw JSON in example-tv share output, got: %s", out)
 		}
 	})
+
+	t.Run("volume and mute subcommands exist and show help", func(t *testing.T) {
+		for _, sub := range []string{"volume-up", "volume-down", "mute"} {
+			cmd := NewRootCmd()
+			buf := new(bytes.Buffer)
+			cmd.SetOut(buf)
+			cmd.SetErr(buf)
+			cmd.SetArgs([]string{"tv", sub, "--help"})
+			if err := cmd.Execute(); err != nil {
+				t.Fatalf("failed to execute tv %s --help: %v", sub, err)
+			}
+			if buf.Len() == 0 {
+				t.Errorf("expected help output for tv %s", sub)
+			}
+		}
+	})
 }
 
 func TestFritzboxCommand(t *testing.T) {

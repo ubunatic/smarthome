@@ -107,6 +107,8 @@ class MainActivity : AppCompatActivity() {
         binding.turnOffButton.setOnClickListener { onTurnOffClicked() }
         binding.playButton.setOnClickListener { onPlayClicked() }
         binding.pauseButton.setOnClickListener { onPauseClicked() }
+        binding.volDownButton.setOnClickListener { onVolumeDownClicked() }
+        binding.volUpButton.setOnClickListener { onVolumeUpClicked() }
         binding.addBonusTimeButton.setOnClickListener { onAddBonusTimeClicked() }
         binding.blockInternetButton.setOnClickListener { onBlockInternetClicked() }
         binding.unblockInternetButton.setOnClickListener { onUnblockInternetClicked() }
@@ -669,6 +671,8 @@ class MainActivity : AppCompatActivity() {
         binding.turnOffButton.isEnabled = enabled
         binding.playButton.isEnabled = enabled
         binding.pauseButton.isEnabled = enabled
+        binding.volDownButton.isEnabled = enabled
+        binding.volUpButton.isEnabled = enabled
         binding.addBonusTimeButton.isEnabled = enabled
         binding.blockInternetButton.isEnabled = enabled
         binding.unblockInternetButton.isEnabled = enabled
@@ -785,6 +789,42 @@ class MainActivity : AppCompatActivity() {
         binding.statusText.text = getString(R.string.sending_command)
 
         tvClient.pause().whenComplete { _, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null) {
+                    state = TvState.ON
+                    binding.statusText.text = ""
+                } else {
+                    binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
+                }
+                render()
+            }
+        }
+    }
+
+    private fun onVolumeUpClicked() {
+        setControlsEnabled(false)
+        binding.statusText.text = getString(R.string.sending_command)
+
+        tvClient.volumeUp().whenComplete { _, error ->
+            runOnUiThread {
+                setControlsEnabled(true)
+                if (error == null) {
+                    state = TvState.ON
+                    binding.statusText.text = ""
+                } else {
+                    binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
+                }
+                render()
+            }
+        }
+    }
+
+    private fun onVolumeDownClicked() {
+        setControlsEnabled(false)
+        binding.statusText.text = getString(R.string.sending_command)
+
+        tvClient.volumeDown().whenComplete { _, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null) {

@@ -181,6 +181,28 @@ func (c *Client) Pause(ctx context.Context) error {
 	return c.sendRequest(ctx, "pause_0", URIPause)
 }
 
+// VolumeUp pairs (reusing a stored key when available) and sends
+// ssap://audio/volumeUp, returning once the TV acknowledges the request.
+func (c *Client) VolumeUp(ctx context.Context) error {
+	return c.sendRequest(ctx, "volumeUp_0", URIVolumeUp)
+}
+
+// VolumeDown pairs (reusing a stored key when available) and sends
+// ssap://audio/volumeDown, returning once the TV acknowledges the request.
+func (c *Client) VolumeDown(ctx context.Context) error {
+	return c.sendRequest(ctx, "volumeDown_0", URIVolumeDown)
+}
+
+// SetMute pairs (reusing a stored key when available) and sends
+// ssap://audio/setMute with {"mute": mute}, returning once the TV acknowledges the request.
+func (c *Client) SetMute(ctx context.Context, mute bool) error {
+	payload := map[string]any{
+		"mute": mute,
+	}
+	_, err := c.SendRequestWithPayload(ctx, "setMute_0", URISetMute, payload)
+	return err
+}
+
 // ListLaunchPoints retrieves the launch points (installed apps visible on the launcher).
 func (c *Client) ListLaunchPoints(ctx context.Context) (json.RawMessage, error) {
 	return c.SendRequestWithPayload(ctx, "launchPoints_0", "ssap://com.webos.applicationManager/listLaunchPoints", nil)
