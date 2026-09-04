@@ -101,6 +101,24 @@ func TestTvConfigCodecs(t *testing.T) {
 	if decJSON.Host != cfg.Host || decJSON.MAC != cfg.MAC || decJSON.Name != cfg.Name {
 		t.Errorf("Decoded JSON mismatch: %+v", decJSON)
 	}
+
+	// 4. Test Hostnames (e.g. tv.local, LGwebOSTV.local, example-tv.fritz.box)
+	hostnames := []string{"tv.local", "LGwebOSTV.local", "example-tv.fritz.box"}
+	for _, h := range hostnames {
+		hCfg := &webos.TvConfig{
+			Host: h,
+			MAC:  "02:00:00:00:00:02",
+			Name: "Living Room TV",
+		}
+		c := webos.EncodeTvConfig(hCfg)
+		decC, err := webos.DecodeTvConfig(c)
+		if err != nil {
+			t.Fatalf("DecodeTvConfig(%q) failed: %v", c, err)
+		}
+		if decC.Host != h || decC.MAC != hCfg.MAC || decC.Name != hCfg.Name {
+			t.Errorf("Decoded hostname config mismatch: %+v", decC)
+		}
+	}
 }
 
 func TestTvConfigPersistence(t *testing.T) {

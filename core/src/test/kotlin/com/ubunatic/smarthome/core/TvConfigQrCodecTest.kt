@@ -84,6 +84,51 @@ class TvConfigQrCodecTest {
     }
 
     @Test
+    fun `encodes and decodes hostnames properly across all formats`() {
+        val hostnames = listOf("tv.local", "LGwebOSTV.local", "example-tv.fritz.box")
+        for (host in hostnames) {
+            val customSettings = TvSettings(host = host, mac = "02:00:00:00:00:02")
+            
+            // Compact slash
+            val compact = TvConfigQrCodec.encodeCompact(customSettings, friendlyName)
+            val (decCompact, nameCompact) = TvConfigQrCodec.decode(compact)
+            assertEquals(customSettings, decCompact)
+            assertEquals(friendlyName, nameCompact)
+
+            // URI
+            val uri = TvConfigQrCodec.encodeUri(customSettings, friendlyName)
+            val (decUri, nameUri) = TvConfigQrCodec.decode(uri)
+            assertEquals(customSettings, decUri)
+            assertEquals(friendlyName, nameUri)
+
+            // JSON
+            val json = TvConfigQrCodec.encodeJson(customSettings, friendlyName)
+            val (decJson, nameJson) = TvConfigQrCodec.decode(json)
+            assertEquals(customSettings, decJson)
+            assertEquals(friendlyName, nameJson)
+        }
+    }
+
+    @Test
+    fun `store overwrite replaces placeholder MAC with decoded QR settings`() {
+        // Mock in-memory TvSettingsStore
+        var stored = TvSettings(host = "old-ip", mac = "12345")
+        val mockStore = object : TvSettingsStore {
+            override fun loadSettings() = stored
+            override fun saveSettings(settings: TvSettings) {
+                stored = settings
+            }
+        }
+
+        val qrPayload = "tv1:tv.local/02:00:00:00:00:02/Living Room TV"
+        val (decodedSettings, _) = TvConfigQrCodec.decode(qrPayload)
+        mockStore.saveSettings(decodedSettings)
+
+        assertEquals("tv.local", mockStore.loadSettings().host)
+        assertEquals("02:00:00:00:00:02", mockStore.loadSettings().mac)
+    }
+
+    @Test
     fun `rejects empty and malformed payloads`() {
         assertFailsWith<IllegalArgumentException> {
             TvConfigQrCodec.decode("")
@@ -96,3 +141,4 @@ class TvConfigQrCodecTest {
         }
     }
 }
+

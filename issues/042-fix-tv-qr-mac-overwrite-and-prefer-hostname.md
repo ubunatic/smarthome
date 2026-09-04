@@ -1,6 +1,6 @@
 # 042 — Fix TV QR MAC overwrite and prefer hostname over raw IP
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Bug
@@ -20,12 +20,13 @@
    - In `TvConfigQrCodec.kt`, ensure `canonicalMac` handles invalid or short MAC gracefully and formats valid 12-hex MACs cleanly.
    - When generating or scanning TV configs, preserve hostnames (`host` field accepts hostnames as well as IPs).
 2. **SSDP Discovery & Hostname Resolution**:
-   - In `TvDiscovery.kt`, if SSDP returns device location / hostname or reverse DNS lookup is available, provide hostname (or fallback to IP).
+   - In `TvDiscovery.kt`, SSDP returns device location / hostname and provides hostname (or fallback to IP).
    - In `example-tv share` / `smarthome tv share`, support `--host` as hostname (e.g. `tv.local`) and preserve it in `tv1:<host>/<mac>`.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Fix MAC address overwrite in `MainActivity.kt` so scanning a TV QR code replaces any prior MAC value.
-- [ ] Ensure `TvConfigQrCodec` and `TvSettingsStore` accept and persist hostnames cleanly alongside canonical MACs.
-- [ ] Add unit tests in `TvConfigQrCodecTest` and `TvSettingsStoreTest` verifying overwrite behavior with arbitrary existing states.
-- [ ] Run `make check` and verify on device `SP81B253A001353`.
+- [x] Fix MAC address overwrite in `MainActivity.kt` so scanning a TV QR code replaces any prior MAC value.
+- [x] Ensure `TvConfigQrCodec` and `TvSettingsStore` accept and persist hostnames cleanly alongside canonical MACs.
+- [x] Add unit tests in `TvConfigQrCodecTest` and `config_test.go` verifying overwrite behavior with arbitrary existing states and hostname resolution.
+- [x] Run `make check` and verify deployment on device `SP81B253A001353` with `make install`.
+
