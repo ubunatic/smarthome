@@ -34,11 +34,11 @@
 | 030 | [030-discover-tv-ip-and-mac-directly-via-app.md](030-discover-tv-ip-and-mac-directly-via-app.md) | Discover TV IP and MAC directly via app | Closed |
 | 031 | [031-add-an-app-icon.md](031-add-an-app-icon.md) | Add an app icon | Closed — launcher and adaptive icons implemented and verified on device. |
 | 032 | [032-print-qr-codes-in-terminal-using-unicode-quadrant-blocks.md](032-print-qr-codes-in-terminal-using-unicode-quadrant-blocks.md) | Print QR codes in terminal using unicode quadrant blocks | Closed |
-| 033 | [033-share-tv-ip-and-mac-via-qr-code-across-go-cli-and-app.md](033-share-tv-ip-and-mac-via-qr-code-across-go-cli-and-app.md) | Share TV IP and MAC via QR code across Go CLI and App | Open |
+| 033 | [033-share-tv-ip-and-mac-via-qr-code-across-go-cli-and-app.md](033-share-tv-ip-and-mac-via-qr-code-across-go-cli-and-app.md) | Share TV IP and MAC via QR code across Go CLI and App | Closed |
 | 034 | [034-allow-setting-color-theme-of-app.md](034-allow-setting-color-theme-of-app.md) | Allow setting color theme of app | Open |
 | 035 | [035-compact-qr-payload-and-unicode-sextant-renderer.md](035-compact-qr-payload-and-unicode-sextant-renderer.md) | Compact QR payload and Unicode sextant renderer | Closed |
 | 036 | [036-fix-qr-scanner-autofocus-and-recognition.md](036-fix-qr-scanner-autofocus-and-recognition.md) | Fix QR scanner camera autofocus and recognition stability | Closed |
 | 037 | [037-go-terminal-qr-to-png-to-app-scan-integration-test.md](037-go-terminal-qr-to-png-to-app-scan-integration-test.md) | Go QR -> pty/terminal -> PNG -> App code QR scan integration test | Closed |
-| 038 | [038-make-qr-exchange-payload-ultra-compact.md](038-make-qr-exchange-payload-ultra-compact.md) | Make QR exchange data ultra-compact | Open |
+| 038 | [038-make-qr-exchange-payload-ultra-compact.md](038-make-qr-exchange-payload-ultra-compact.md) | Make QR exchange data ultra-compact | Closed |
 | 039 | [039-allow-system-qr-scanner-and-deep-link-import.md](039-allow-system-qr-scanner-and-deep-link-import.md) | Allow using system QR scanner and open QR link with Smarthome app | Closed |
 | 040 | [040-cleanup-go-qr-flags-and-remove-redundant-aliases.md](040-cleanup-go-qr-flags-and-remove-redundant-aliases.md) | Cleanup Go QR flags and remove redundant aliases | Open |

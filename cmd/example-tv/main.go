@@ -6,23 +6,25 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/ubunatic/smarthome/internal/fritzbox"
+	"github.com/ubunatic/smarthome/internal/termqr"
 	"github.com/ubunatic/smarthome/internal/webos"
 )
 
 const (
 	defaultHost = "tv.local"
 	defaultMAC  = webos.DefaultMAC
-	usageText   = `Usage: example-tv [-host <ip>] [-mac <mac>] <command>
+	usageText   = `Usage: example-tv [options] <command> [args]
 
 Commands:
-  on      Turn on Example TV via Wake-on-LAN
-  off     Turn off Example TV (pairs automatically if needed)
-  pair    Pair with Example TV and save the client-key
-  play    Resume/play media playback
-  pause   Pause media playback
+  on          Turn on Example TV via Wake-on-LAN
+  off         Turn off Example TV (pairs automatically if needed)
+  pair        Pair with Example TV and save the client-key
+  play        Resume/play media playback
+  pause       Pause media playback
   apps        List installed applications / launch points
   tagesschau  Launch Tagesschau app
   ard         Launch ARD Mediathek app
@@ -32,16 +34,36 @@ Commands:
   unblock     Unblock internet access via FRITZ!Box TR-064
   launch      Launch an application by ID (optional: JSON params)
   open        Open a URL / target URI
+  config      View or set TV configuration (~/.config/smarthome/config.json)
+  share       Print TV configuration QR code for app import (alias: qr)
+
+Global Options:
+  -host string   IP or hostname of Example TV (default from config or "tv.local")
+  -mac string    MAC address of Example TV for Wake-on-LAN (default from config)
+  -timeout dur   Timeout for command completion (default 30s)
 `
 )
 
 func main() {
-	hostFlag := flag.String("host", defaultHost, "IP or hostname of Example TV")
-	macFlag := flag.String("mac", defaultMAC, "MAC address of Example TV for Wake-on-LAN")
-	timeoutFlag := flag.Duration("timeout", 30*time.Second, "Timeout for command completion (includes user pairing prompt approval)")
+	configPath, _ := webos.DefaultConfigPath()
+	persistedTvCfg, _ := webos.LoadTvConfig(configPath)
+
+	initialHost := defaultHost
+	initialMAC := defaultMAC
+	if persistedTvCfg != nil {
+		if persistedTvCfg.Host != "" {
+			initialHost = persistedTvCfg.Host
+		}
+		if persistedTvCfg.MAC != "" {
+			initialMAC = persistedTvCfg.MAC
+		}
+	}
+
+	hostFlag := flag.String("host", initialHost, "IP or hostname of Example TV")
+	macFlag := flag.String("mac", initialMAC, "MAC address of Example TV for Wake-on-LAN")
+	timeoutFlag := flag.Duration("timeout", 30*time.Second, "Timeout for command completion")
 	flag.Usage = func() {
 		fmt.Fprint(os.Stderr, usageText)
-		flag.PrintDefaults()
 	}
 	flag.Parse()
 
@@ -66,6 +88,131 @@ func main() {
 	defer cancel()
 
 	switch subcmd {
+	case "config":
+		configCmd := flag.NewFlagSet("config", flag.ExitOnError)
+		cfgSetHost := configCmd.String("host", "", "Set TV IP or hostname")
+		cfgSetMAC := configCmd.String("mac", "", "Set TV MAC address")
+		cfgSetName := configCmd.String("name", "", "Set TV friendly name")
+		configCmd.Parse(args[1:])
+
+		if *cfgSetHost != "" || *cfgSetMAC != "" || *cfgSetName != "" {
+			current := persistedTvCfg
+			if current == nil {
+				current = &webos.TvConfig{}
+			}
+			if *cfgSetHost != "" {
+				current.Host = *cfgSetHost
+			}
+			if *cfgSetMAC != "" {
+				current.MAC = webos.CanonicalMAC(*cfgSetMAC)
+			}
+			if *cfgSetName != "" {
+				current.Name = *cfgSetName
+			}
+			if err := webos.SaveTvConfig(configPath, current); err != nil {
+				fmt.Fprintf(os.Stderr, "Failed to save TV config: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Printf("TV config saved to %s:\n", configPath)
+			fmt.Printf("  Host: %s\n", current.Host)
+			fmt.Printf("  MAC:  %s\n", current.MAC)
+			if current.Name != "" {
+				fmt.Printf("  Name: %s\n", current.Name)
+			}
+		} else {
+			if persistedTvCfg == nil {
+				fmt.Println("No TV configuration found. Set with: example-tv config -host <ip> -mac <mac> [-name <name>]")
+			} else {
+				fmt.Printf("TV Configuration (%s):\n", configPath)
+				fmt.Printf("  Host: %s\n", persistedTvCfg.Host)
+				fmt.Printf("  MAC:  %s\n", persistedTvCfg.MAC)
+				if persistedTvCfg.Name != "" {
+					fmt.Printf("  Name: %s\n", persistedTvCfg.Name)
+				}
+			}
+		}
+
+	case "share", "qr":
+		shareCmd := flag.NewFlagSet("share", flag.ExitOnError)
+		shareBoth := shareCmd.Bool("both", false, "Render both standard and inverted QR variants side-by-side")
+		shareInvert := shareCmd.Bool("invert", false, "Invert QR code (for dark terminal backgrounds)")
+		shareInvertShort := shareCmd.Bool("i", false, "Invert QR code (shorthand)")
+		shareHalf := shareCmd.Bool("half", false, "Use 1x2 Unicode half-blocks (default)")
+		shareQuad := shareCmd.Bool("quad", false, "Use 2x2 Unicode quadrant blocks")
+		shareSextant := shareCmd.Bool("sextant", false, "Use 2x3 Unicode legacy computing sextant blocks")
+		shareURI := shareCmd.Bool("uri", false, "Wrap TV config in smarthome://tv deep link")
+		shareRaw := shareCmd.Bool("raw", false, "Output standard JSON envelope instead of compact format")
+		shareCmd.Parse(args[1:])
+
+		activeHost := *hostFlag
+		activeMAC := *macFlag
+		activeName := ""
+		if persistedTvCfg != nil {
+			if activeHost == defaultHost && persistedTvCfg.Host != "" {
+				activeHost = persistedTvCfg.Host
+			}
+			if activeMAC == defaultMAC && persistedTvCfg.MAC != "" {
+				activeMAC = persistedTvCfg.MAC
+			}
+			activeName = persistedTvCfg.Name
+		}
+
+		tvCfg := &webos.TvConfig{
+			Host: activeHost,
+			MAC:  webos.CanonicalMAC(activeMAC),
+			Name: activeName,
+		}
+
+		var payload string
+		if *shareRaw {
+			var err error
+			payload, err = webos.EncodeTvConfigJSON(tvCfg)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Error encoding JSON payload: %v\n", err)
+				os.Exit(1)
+			}
+		} else if *shareURI {
+			payload = webos.EncodeTvConfigURI(tvCfg)
+		} else {
+			payload = webos.EncodeTvConfig(tvCfg)
+		}
+
+		fmt.Println("TV Configuration Sharing QR Code:")
+		fmt.Printf("  Host: %s\n", tvCfg.Host)
+		fmt.Printf("  MAC:  %s\n", tvCfg.MAC)
+		if tvCfg.Name != "" {
+			fmt.Printf("  Name: %s\n", tvCfg.Name)
+		}
+		fmt.Printf("  Payload: %s\n\n", payload)
+
+		format := termqr.FormatHalfBlocks
+		if *shareSextant {
+			format = termqr.FormatSextants
+		} else if *shareQuad {
+			format = termqr.FormatQuadrants
+		} else if *shareHalf {
+			format = termqr.FormatHalfBlocks
+		}
+
+		opts := []termqr.Option{
+			termqr.WithFormat(format),
+			termqr.WithInvert(*shareInvert || *shareInvertShort),
+		}
+
+		if *shareBoth {
+			if err := termqr.PrintSideBySide(payload, opts...); err != nil {
+				fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
+				os.Exit(1)
+			}
+		} else {
+			if err := termqr.Print(payload, opts...); err != nil {
+				fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
+				os.Exit(1)
+			}
+		}
+
+		fmt.Printf("\nScan this QR code with the Smarthome app to import TV settings.\n")
+
 	case "on":
 		fmt.Printf("Waking up Example TV (MAC: %s)...\n", *macFlag)
 		if err := webos.WakeOnLan(*macFlag, webos.DefaultBroadcast); err != nil {
@@ -260,6 +407,10 @@ func main() {
 		fmt.Println(string(resp))
 
 	default:
+		if strings.HasPrefix(subcmd, "-") {
+			flag.Usage()
+			os.Exit(1)
+		}
 		fmt.Fprintf(os.Stderr, "Unknown command: %s\n\n", subcmd)
 		flag.Usage()
 		os.Exit(1)

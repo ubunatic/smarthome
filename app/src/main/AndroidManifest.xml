@@ -38,6 +38,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="smarthome" android:host="pair" />
                 <data android:scheme="smarthome" android:host="import" />
+                <data android:scheme="smarthome" android:host="tv" />
             </intent-filter>
         </activity>
     </application>

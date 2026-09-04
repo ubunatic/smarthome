@@ -11,13 +11,18 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_share_tv_config"
+        android:title="@string/action_share_tv_config"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_share_fritz_account"
         android:title="@string/action_share_fritz_account"
         app:showAsAction="never" />
 
     <item
         android:id="@+id/action_scan_fritz_account"
-        android:title="@string/action_scan_fritz_account"
+        android:title="@string/action_scan_qr"
         app:showAsAction="never" />
 
     <item

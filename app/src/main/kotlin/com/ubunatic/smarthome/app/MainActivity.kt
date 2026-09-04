@@ -16,19 +16,21 @@ import androidx.lifecycle.lifecycleScope
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.DecodeHintType
 import com.google.zxing.client.android.Intents
+import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
-import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.app.databinding.DialogAboutBinding
 import com.ubunatic.smarthome.app.databinding.DialogFritzQrBinding
 import com.ubunatic.smarthome.app.databinding.DialogLicensesBinding
 import com.ubunatic.smarthome.app.databinding.DialogPairingCodeBinding
 import com.ubunatic.smarthome.app.databinding.DialogSettingsBinding
+import com.ubunatic.smarthome.app.databinding.DialogTvQrBinding
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
 import com.ubunatic.smarthome.core.FritzCredentials
 import com.ubunatic.smarthome.core.FritzCredentialsQrCodec
 import com.ubunatic.smarthome.core.LaunchPoint
+import com.ubunatic.smarthome.core.TvConfigQrCodec
 import com.ubunatic.smarthome.core.TvSettings
 import com.ubunatic.smarthome.core.TvSettingsStore
 import com.ubunatic.smarthome.core.WebOsTvClient
@@ -61,7 +63,7 @@ class MainActivity : AppCompatActivity() {
                 showSettingsDialog(reopen = false)
             }
         } else {
-            showPairingCodeDialog(payload, firstRun)
+            handleScannedPayload(payload, firstRun)
         }
     }
 
@@ -111,19 +113,57 @@ class MainActivity : AppCompatActivity() {
     private fun handleIntent(intent: android.content.Intent?) {
         val uri = intent?.data ?: return
         val scheme = uri.scheme
-        val host = uri.host
 
         if (scheme == "smarthome") {
             val payload = uri.getQueryParameter("p")
                 ?: uri.getQueryParameter("payload")
                 ?: uri.toString()
-            handleScannedPayload(payload)
+            handleScannedPayload(payload, firstRun = false)
         }
     }
 
-    private fun handleScannedPayload(payload: String) {
-        if (payload.isBlank()) return
-        showPairingCodeDialog(payload, firstRun = false)
+    private fun handleScannedPayload(payload: String, firstRun: Boolean) {
+        val clean = payload.trim()
+        if (clean.isBlank()) return
+
+        if (isTvConfigPayload(clean)) {
+            showImportTvConfigDialog(clean)
+        } else {
+            showPairingCodeDialog(clean, firstRun)
+        }
+    }
+
+    private fun isTvConfigPayload(payload: String): Boolean {
+        if (payload.startsWith("tv1:") || payload.startsWith("smarthome://tv")) {
+            return true
+        }
+        if (payload.contains("\"type\":\"smarthome_tv_config\"") || payload.contains("\"smarthome_tv_config\"")) {
+            return true
+        }
+        return false
+    }
+
+    private fun showImportTvConfigDialog(payload: String) {
+        val (tvSettings, name) = try {
+            TvConfigQrCodec.decode(payload)
+        } catch (e: Exception) {
+            Toast.makeText(this, e.message ?: "Invalid TV config QR code", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val displayName = name ?: getString(R.string.tv_name)
+        val message = getString(R.string.tv_import_message, displayName, tvSettings.host, tvSettings.mac)
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.tv_import_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.tv_import_apply) { _, _ ->
+                tvSettingsStore.saveSettings(tvSettings)
+                setupTvClient()
+                Toast.makeText(this, R.string.tv_import_success, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onResume() {
@@ -153,12 +193,16 @@ class MainActivity : AppCompatActivity() {
                 showPinnedAppsDialog()
                 return true
             }
+            R.id.action_share_tv_config -> {
+                showTvConfigQr()
+                return true
+            }
             R.id.action_share_fritz_account -> {
                 confirmShareFritzAccount()
                 return true
             }
             R.id.action_scan_fritz_account -> {
-                startFritzAccountScan(firstRun = false)
+                startQrScan(firstRun = false)
                 return true
             }
             R.id.action_about -> {
@@ -206,6 +250,16 @@ class MainActivity : AppCompatActivity() {
         dialogBinding.tvMacInput.setText(currentTv.mac)
         dialogBinding.fritzHostInput.setText(currentFritz?.host ?: FritzBoxTr064Client.DEFAULT_HOST)
         dialogBinding.fritzUsernameInput.setText(currentFritz?.username.orEmpty())
+
+        dialogBinding.btnShareTv.setOnClickListener {
+            val tvHost = dialogBinding.tvHostInput.text.toString().trim()
+            val tvMac = dialogBinding.tvMacInput.text.toString().trim()
+            if (tvHost.isBlank() && tvMac.isBlank()) {
+                Toast.makeText(this, R.string.tv_share_missing_settings, Toast.LENGTH_SHORT).show()
+            } else {
+                showTvConfigQrFor(TvSettings(host = tvHost, mac = tvMac.ifBlank { TvSettings.DEFAULT_MAC }))
+            }
+        }
 
         dialogBinding.btnDiscoverTv.setOnClickListener {
             dialogBinding.btnDiscoverTv.isEnabled = false
@@ -281,10 +335,38 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             }
             .setNeutralButton(R.string.fritz_credentials_scan) { _, _ ->
-                startFritzAccountScan(firstRun = !reopen)
+                startQrScan(firstRun = !reopen)
             }
             .apply { if (reopen) setNegativeButton(android.R.string.cancel, null) }
             .show()
+    }
+
+    private fun showTvConfigQr() {
+        val currentTv = tvSettingsStore.loadSettings()
+        if (currentTv.host.isBlank() && currentTv.mac.isBlank()) {
+            Toast.makeText(this, R.string.tv_share_missing_settings, Toast.LENGTH_LONG).show()
+            return
+        }
+        showTvConfigQrFor(currentTv)
+    }
+
+    private fun showTvConfigQrFor(settings: TvSettings) {
+        val payload = TvConfigQrCodec.encodeCompact(settings)
+        val qrBitmap = BarcodeEncoder().encodeBitmap(payload, BarcodeFormat.QR_CODE, QR_SIZE_PX, QR_SIZE_PX)
+        val dialogBinding = DialogTvQrBinding.inflate(layoutInflater).apply {
+            tvQrImage.setImageBitmap(qrBitmap)
+            tvQrDetails.text = "Host: ${settings.host}\nMAC: ${settings.mac}"
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.tv_share_title)
+            .setView(dialogBinding.root)
+            .setPositiveButton(android.R.string.ok, null)
+            .create()
+        dialog.setOnDismissListener {
+            dialogBinding.tvQrImage.setImageDrawable(null)
+            if (!qrBitmap.isRecycled) qrBitmap.recycle()
+        }
+        dialog.show()
     }
 
     private fun confirmShareFritzAccount() {
@@ -358,7 +440,7 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun startFritzAccountScan(firstRun: Boolean) {
+    private fun startQrScan(firstRun: Boolean) {
         scanStartedFromFirstRun = firstRun
         barcodeLauncher.launch(
             ScanOptions()
@@ -693,7 +775,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-
 
     private fun render() {
         val (label, color) = when (state) {

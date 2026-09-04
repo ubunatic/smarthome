@@ -147,6 +147,29 @@ class TerminalQrScanIntegrationTest {
             val img = TerminalQrRasterizer.modulesToBufferedImage(rasterized, scale = 6, margin = 2)
             val decoded = TerminalQrRasterizer.scanQrImage(img)
             assertEquals(tvConfigPayload, decoded)
+            val (tvSettings, _) = TvConfigQrCodec.decode(decoded)
+            assertEquals("192.0.2.120", tvSettings.host)
+            assertEquals("02:00:00:00:00:02", tvSettings.mac)
+        }
+    }
+
+    @Test
+    fun `scans ultra-compact TV config format tv1 with all terminal formats`() {
+        val tvSettings = TvSettings(host = "192.0.2.120", mac = "02:00:00:00:00:02")
+        val compactPayload = TvConfigQrCodec.encodeCompact(tvSettings, "Living Room TV")
+        assertEquals("tv1:192.0.2.120/02:00:00:00:00:02/Living Room TV", compactPayload)
+
+        val matrix = encodePayloadToMatrix(compactPayload)
+
+        for (format in listOf(TerminalQrRasterizer.Format.SEXTANTS, TerminalQrRasterizer.Format.QUADRANTS, TerminalQrRasterizer.Format.HALF_BLOCKS)) {
+            val lines = TerminalQrRasterizer.renderMatrix(matrix, format = format, invert = false, quietZone = 2)
+            val rasterized = TerminalQrRasterizer.rasterizeTerminalTextToModules(lines, format = format, inverted = false)
+            val img = TerminalQrRasterizer.modulesToBufferedImage(rasterized, scale = 6, margin = 2)
+            val decoded = TerminalQrRasterizer.scanQrImage(img)
+            assertEquals(compactPayload, decoded)
+            val (decodedSettings, decodedName) = TvConfigQrCodec.decode(decoded)
+            assertEquals(tvSettings, decodedSettings)
+            assertEquals("Living Room TV", decodedName)
         }
     }
 

@@ -39,7 +39,9 @@
     <string name="fritz_credentials_reopen_message">Update your FRITZ!Box username and password. The password field is left blank; entering a new one overwrites the stored password.</string>
     <string name="action_settings">Settings</string>
     <string name="action_share_fritz_account">Share FRITZ!Box account</string>
-    <string name="action_scan_fritz_account">Scan FRITZ!Box account</string>
+    <string name="action_share_tv_config">Share TV settings</string>
+    <string name="action_scan_fritz_account">Scan QR code</string>
+    <string name="action_scan_qr">Scan QR code</string>
     <string name="action_about">About</string>
     <string name="about_title">About Smarthome</string>
     <string name="about_version">Version %1$s (%2$d)</string>
@@ -64,7 +66,7 @@
     <string name="fritz_qr_content_description">Encrypted FRITZ!Box account QR code</string>
     <string name="fritz_pairing_code_label">Pairing code</string>
     <string name="fritz_qr_timeout_message">This code disappears after 3 minutes and expires at the end of today.</string>
-    <string name="fritz_scan_prompt">Scan the encrypted Smarthome account QR code</string>
+    <string name="fritz_scan_prompt">Scan the QR code</string>
     <string name="fritz_pairing_code_title">Enter pairing code</string>
     <string name="fritz_pairing_code_message">Enter the six digits shown below the QR code.</string>
     <string name="fritz_pairing_code_hint">Six-digit code</string>
@@ -92,8 +94,16 @@
     <string name="settings_saved">Settings saved.</string>
     <string name="tv_not_configured">TV IP/hostname is not configured. Please enter it in Settings.</string>
     <string name="btn_discover_tv">Scan / Discover TV</string>
+    <string name="btn_share_tv">Share TV</string>
     <string name="discovering_tv">Scanning network…</string>
     <string name="no_tv_discovered">No TV found. Make sure it is turned on and on the same Wi-Fi.</string>
     <string name="tv_discovered">Discovered %1$s (%2$s)</string>
     <string name="select_tv_title">Select TV</string>
+    <string name="tv_share_title">TV Settings QR Code</string>
+    <string name="tv_qr_content_description">TV settings QR code</string>
+    <string name="tv_import_title">Import TV Settings?</string>
+    <string name="tv_import_message">Import TV configuration for %1$s?\n\nHost: %2$s\nMAC: %3$s</string>
+    <string name="tv_import_apply">Apply Settings</string>
+    <string name="tv_import_success">TV settings imported.</string>
+    <string name="tv_share_missing_settings">Configure TV host or MAC address before sharing.</string>
 </resources>
