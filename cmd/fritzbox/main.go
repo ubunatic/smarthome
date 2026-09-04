@@ -74,6 +74,8 @@ func main() {
 	shareRole := shareCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
 	sharePin := shareCmd.String("pin", "", "6-digit pairing PIN (auto-generated if empty)")
 	shareSecret := shareCmd.String("secret", fritzbox.DefaultAppSecret, "App pairing shared secret")
+	shareBoth := shareCmd.Bool("both", false, "Render both standard and inverted QR variants side-by-side")
+	shareBothLong := shareCmd.Bool("side-by-side", false, "Render both standard and inverted QR variants side-by-side (alias)")
 	shareInvert := shareCmd.Bool("invert", false, "Invert QR code (for dark terminal backgrounds)")
 	shareInvertShort := shareCmd.Bool("i", false, "Invert QR code (shorthand)")
 	shareRaw := shareCmd.Bool("raw", false, "Encode raw JSON credentials instead of encrypted envelope")
@@ -226,9 +228,17 @@ func main() {
 			fmt.Printf("  Pairing PIN: %s (valid for today: %s)\n\n", pin, today.Format("2006-01-02"))
 		}
 
-		if err := termqr.Print(payload, termqr.WithInvert(invert)); err != nil {
-			fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
-			os.Exit(1)
+		both := *shareBoth || *shareBothLong
+		if both {
+			if err := termqr.PrintSideBySide(payload); err != nil {
+				fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
+				os.Exit(1)
+			}
+		} else {
+			if err := termqr.Print(payload, termqr.WithInvert(invert)); err != nil {
+				fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
+				os.Exit(1)
+			}
 		}
 
 		if !*shareRaw {

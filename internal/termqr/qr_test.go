@@ -8,6 +8,29 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 )
 
+func TestHalfBlockChar(t *testing.T) {
+	tests := []struct {
+		name     string
+		top      bool
+		bottom   bool
+		wantRune rune
+	}{
+		{"both light", false, false, ' '},
+		{"top dark, bottom light", true, false, '▀'},
+		{"top light, bottom dark", false, true, '▄'},
+		{"both dark", true, true, '█'},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := HalfBlockChar(tc.top, tc.bottom)
+			if got != tc.wantRune {
+				t.Errorf("HalfBlockChar(%v, %v) = %c (%U), want %c (%U)", tc.top, tc.bottom, got, got, tc.wantRune, tc.wantRune)
+			}
+		})
+	}
+}
+
 func TestBitmaskAndQuadrantChar(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -75,41 +98,69 @@ func TestRenderEmpty(t *testing.T) {
 	if got := Render([][]bool{{}}); got != "" {
 		t.Errorf("Render([[]]) = %q, want empty string", got)
 	}
+	if got := RenderSideBySide(nil); got != "" {
+		t.Errorf("RenderSideBySide(nil) = %q, want empty string", got)
+	}
 }
 
-func TestRender2x2Simple(t *testing.T) {
+func TestRender1x2HalfBlocks(t *testing.T) {
+	// A 2x2 matrix:
+	// row 0: true, false
+	// row 1: false, true
+	matrix := [][]bool{
+		{true, false},
+		{false, true},
+	}
+	// With QuietZone = 0, default 1x2 half-blocks:
+	// x=0: top=true, bottom=false => '▀'
+	// x=1: top=false, bottom=true => '▄'
+	// Result: "▀▄\n"
+	got := Render(matrix, WithQuietZone(0))
+	want := "▀▄\n"
+	if got != want {
+		t.Errorf("Render half-blocks 2x2 = %q, want %q", got, want)
+	}
+}
+
+func TestRender2x2Quadrants(t *testing.T) {
 	// A 2x2 matrix with TL, TR, BL, BR set
 	matrix := [][]bool{
 		{true, false},
 		{false, true},
 	}
-	// With QuietZone = 0, should render 1 character: '▚' (mask 9 = 1001) + '\n'
-	got := Render(matrix, WithQuietZone(0))
+	// With QuietZone = 0 and FormatQuadrants, should render 1 character: '▚' (mask 9 = 1001) + '\n'
+	got := Render(matrix, WithQuietZone(0), WithFormat(FormatQuadrants))
 	want := "▚\n"
 	if got != want {
-		t.Errorf("Render 2x2 with QZ 0 = %q, want %q", got, want)
+		t.Errorf("Render 2x2 quadrants with QZ 0 = %q, want %q", got, want)
 	}
 }
 
-func TestRenderOddDimensions(t *testing.T) {
+func TestRenderHalfBlocksOddDimensions(t *testing.T) {
 	// 3x3 matrix with center dark
+	// row 0: F, F, F
+	// row 1: F, T, F
+	// row 2: F, F, F
 	matrix := [][]bool{
 		{false, false, false},
 		{false, true, false},
 		{false, false, false},
 	}
-	// With QZ = 0:
-	// totalW = 3, totalH = 3 -> rendered as 2x2 character cells (each covering 2x2 modules)
-	// (0,0)-(1,1): TL=F, TR=F, BL=F, BR=T -> '▗' (1)
-	// (2,0)-(3,1): TL=F, TR=F, BL=F, BR=F -> ' ' (0)
-	// (0,2)-(1,3): TL=F, TR=F, BL=F, BR=F -> ' ' (0)
-	// (2,2)-(3,3): TL=F, TR=F, BL=F, BR=F -> ' ' (0)
-	// Row 1: "▗ \n"
-	// Row 2: "  \n"
+	// With QZ = 0: totalW = 3, totalH = 3 -> y steps by 2:
+	// y=0:
+	//   x=0: top(0,0)=F, bot(0,1)=F => ' '
+	//   x=1: top(1,0)=F, bot(1,1)=T => '▄'
+	//   x=2: top(2,0)=F, bot(2,1)=F => ' '
+	// y=2:
+	//   x=0: top(0,2)=F, bot(0,3)=F => ' '
+	//   x=1: top(1,2)=F, bot(1,3)=F => ' '
+	//   x=2: top(2,2)=F, bot(2,3)=F => ' '
+	// Line 1: " ▄ \n"
+	// Line 2: "   \n"
 	got := Render(matrix, WithQuietZone(0))
-	want := "▗ \n  \n"
+	want := " ▄ \n   \n"
 	if got != want {
-		t.Errorf("Render 3x3 with QZ 0 = %q, want %q", got, want)
+		t.Errorf("Render half-blocks 3x3 with QZ 0 = %q, want %q", got, want)
 	}
 }
 
@@ -118,11 +169,10 @@ func TestRenderInvert(t *testing.T) {
 		{true, false},
 		{false, true},
 	}
-	// Inverted 2x2:
-	// TL=false (0), TR=true (1), BL=true (1), BR=false (0)
-	// Mask: 0110 = 6 -> '▞'
+	// Standard: x=0 => top=T, bot=F ('▀'); x=1 => top=F, bot=T ('▄')
+	// Inverted: x=0 => top=F, bot=T ('▄'); x=1 => top=T, bot=F ('▀')
 	got := Render(matrix, WithQuietZone(0), WithInvert(true))
-	want := "▞\n"
+	want := "▄▀\n"
 	if got != want {
 		t.Errorf("Render 2x2 inverted = %q, want %q", got, want)
 	}
@@ -135,15 +185,35 @@ func TestRenderQuietZone(t *testing.T) {
 	// Matrix is 1x1 (true).
 	// With QZ = 1: totalW = 3, totalH = 3.
 	// Module at (1, 1) is true.
-	// 2x2 cells:
-	// Cell (0,0): TL(0,0)=F, TR(1,0)=F, BL(0,1)=F, BR(1,1)=T -> '▗'
-	// Cell (2,0): TL(2,0)=F, TR(3,0)=F, BL(2,1)=F, BR(3,1)=F -> ' '
-	// Cell (0,2): TL(0,2)=F, TR(1,2)=F, BL(0,3)=F, BR(1,3)=F -> ' '
-	// Cell (2,2): TL(2,2)=F, TR(3,2)=F, BL(2,3)=F, BR(3,3)=F -> ' '
+	// y=0: (0..2, 0) is F, (0,1)=F, (1,1)=T, (2,1)=F -> " ▄ "
+	// y=2: (0..2, 2) is F, (0..2, 3) is F -> "   "
 	got := Render(matrix, WithQuietZone(1))
-	want := "▗ \n  \n"
+	want := " ▄ \n   \n"
 	if got != want {
 		t.Errorf("Render 1x1 with QZ 1 = %q, want %q", got, want)
+	}
+}
+
+func TestRenderSideBySide(t *testing.T) {
+	matrix := [][]bool{
+		{true, false},
+		{false, true},
+	}
+	// QZ=0 => width = 2 chars
+	// Normal: "▀▄"
+	// Inverted: "▄▀"
+	// Header: "Standard (light bg)    Inverted (dark bg)\n"
+	// Row:    "▀▄                     ▄▀\n"
+	got := RenderSideBySide(matrix, WithQuietZone(0))
+	lines := strings.Split(strings.TrimRight(got, "\n"), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("RenderSideBySide returned %d lines, want 2", len(lines))
+	}
+	if !strings.Contains(lines[0], "Standard") || !strings.Contains(lines[0], "Inverted") {
+		t.Errorf("Header line %q does not contain expected labels", lines[0])
+	}
+	if !strings.Contains(lines[1], "▀▄") || !strings.Contains(lines[1], "▄▀") {
+		t.Errorf("QR row line %q does not contain expected patterns", lines[1])
 	}
 }
 
@@ -171,5 +241,18 @@ func TestEncodeAndPrint(t *testing.T) {
 	}
 	if buf.String() != out {
 		t.Errorf("Fprint output does not match Encode output")
+	}
+
+	// Verify Side-By-Side Encode and Print
+	sbsOut, err := EncodeSideBySide(content, WithQuietZone(2))
+	if err != nil {
+		t.Fatalf("EncodeSideBySide failed: %v", err)
+	}
+	var sbsBuf bytes.Buffer
+	if err := FprintSideBySide(&sbsBuf, content, WithQuietZone(2)); err != nil {
+		t.Fatalf("FprintSideBySide failed: %v", err)
+	}
+	if sbsBuf.String() != sbsOut {
+		t.Errorf("FprintSideBySide output does not match EncodeSideBySide output")
 	}
 }

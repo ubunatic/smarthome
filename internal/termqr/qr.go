@@ -12,6 +12,18 @@ import (
 // DefaultQuietZone is the default number of quiet zone module padding on all sides.
 const DefaultQuietZone = 2
 
+// Format specifies the terminal rendering character block mode.
+type Format int
+
+const (
+	// FormatHalfBlocks uses 1x2 half-block characters (▀, ▄, █, ' ').
+	// Monospace terminal characters are typically ~1:2 (width:height), so 1 column x 2 rows
+	// yields a near-perfect 1:1 aspect ratio square per QR module.
+	FormatHalfBlocks Format = iota
+	// FormatQuadrants uses 2x2 Unicode quadrant characters (▀, ▄, █, ▌, ▐, ▖, ▗, ▘, ▝, ▚, ▞, ▙, ▛, ▜, ▟, ' ').
+	FormatQuadrants
+)
+
 // quadrantRunes maps the 4-bit module mask (TL:8, TR:4, BL:2, BR:1) to Unicode quadrant characters.
 // Bit 3 (0b1000): Top-Left
 // Bit 2 (0b0100): Top-Right
@@ -36,8 +48,31 @@ var quadrantRunes = [16]rune{
 	'█', // 15 (1111) Full Block
 }
 
+// HalfBlockChar returns the half-block rune for a 1x2 vertical module pair.
+// In standard polarity (top/bottom true = dark):
+// - top=true,  bottom=true  => '█' (Full Block)
+// - top=true,  bottom=false => '▀' (Upper Half Block)
+// - top=false, bottom=true  => '▄' (Lower Half Block)
+// - top=false, bottom=false => ' ' (Space)
+func HalfBlockChar(top, bottom bool) rune {
+	if top && bottom {
+		return '█'
+	}
+	if top {
+		return '▀'
+	}
+	if bottom {
+		return '▄'
+	}
+	return ' '
+}
+
 // Options configures the terminal QR renderer.
 type Options struct {
+	// Format specifies whether to use 1x2 half-blocks or 2x2 quadrants.
+	// Default is FormatHalfBlocks.
+	Format Format
+
 	// Invert inverts foreground and background modules.
 	// When true, light modules and quiet zone are rendered as foreground blocks,
 	// and dark modules as spaces. This is ideal for dark terminal backgrounds.
@@ -54,6 +89,13 @@ type Options struct {
 
 // Option is a functional option for configuring Options.
 type Option func(*Options)
+
+// WithFormat sets the block character rendering mode (FormatHalfBlocks or FormatQuadrants).
+func WithFormat(format Format) Option {
+	return func(o *Options) {
+		o.Format = format
+	}
+}
 
 // WithInvert sets whether output is inverted (for dark vs light terminal backgrounds).
 func WithInvert(invert bool) Option {
@@ -82,6 +124,7 @@ func WithRecoveryLevel(level qrcode.RecoveryLevel) Option {
 // defaultOptions returns the default Options.
 func defaultOptions() Options {
 	return Options{
+		Format:        FormatHalfBlocks,
 		Invert:        false,
 		QuietZone:     DefaultQuietZone,
 		RecoveryLevel: qrcode.Medium,
@@ -120,9 +163,8 @@ func QuadrantChar(tl, tr, bl, br bool) rune {
 	return quadrantRunes[Bitmask(tl, tr, bl, br)]
 }
 
-// Render renders a 2D boolean matrix (where true = dark module, false = light module)
-// into a compact string using 2x2 Unicode quadrant blocks.
-func Render(matrix [][]bool, opts ...Option) string {
+// RenderLines renders a 2D boolean matrix into a slice of lines (without trailing newlines).
+func RenderLines(matrix [][]bool, opts ...Option) []string {
 	cfg := defaultOptions()
 	for _, opt := range opts {
 		opt(&cfg)
@@ -130,11 +172,11 @@ func Render(matrix [][]bool, opts ...Option) string {
 
 	h := len(matrix)
 	if h == 0 {
-		return ""
+		return nil
 	}
 	w := len(matrix[0])
 	if w == 0 {
-		return ""
+		return nil
 	}
 
 	qz := cfg.QuietZone
@@ -156,22 +198,95 @@ func Render(matrix [][]bool, opts ...Option) string {
 		return dark
 	}
 
-	var sb strings.Builder
-	for y := 0; y < totalH; y += 2 {
-		for x := 0; x < totalW; x += 2 {
-			tl := getModule(x, y)
-			tr := getModule(x+1, y)
-			bl := getModule(x, y+1)
-			br := getModule(x+1, y+1)
-			sb.WriteRune(QuadrantChar(tl, tr, bl, br))
+	var lines []string
+
+	switch cfg.Format {
+	case FormatQuadrants:
+		for y := 0; y < totalH; y += 2 {
+			var sb strings.Builder
+			for x := 0; x < totalW; x += 2 {
+				tl := getModule(x, y)
+				tr := getModule(x+1, y)
+				bl := getModule(x, y+1)
+				br := getModule(x+1, y+1)
+				sb.WriteRune(QuadrantChar(tl, tr, bl, br))
+			}
+			lines = append(lines, sb.String())
 		}
+	case FormatHalfBlocks:
+		fallthrough
+	default:
+		for y := 0; y < totalH; y += 2 {
+			var sb strings.Builder
+			for x := 0; x < totalW; x++ {
+				top := getModule(x, y)
+				bottom := getModule(x, y+1)
+				sb.WriteRune(HalfBlockChar(top, bottom))
+			}
+			lines = append(lines, sb.String())
+		}
+	}
+
+	return lines
+}
+
+// Render renders a 2D boolean matrix (where true = dark module, false = light module)
+// into a string using half-blocks (default) or quadrant blocks.
+func Render(matrix [][]bool, opts ...Option) string {
+	lines := RenderLines(matrix, opts...)
+	if len(lines) == 0 {
+		return ""
+	}
+	var sb strings.Builder
+	for _, line := range lines {
+		sb.WriteString(line)
+		sb.WriteRune('\n')
+	}
+	return sb.String()
+}
+
+// RenderSideBySide renders standard (b/w) and inverted (w/b) variants side-by-side
+// with column headers and separation.
+func RenderSideBySide(matrix [][]bool, opts ...Option) string {
+	linesNormal := RenderLines(matrix, append(opts, WithInvert(false))...)
+	linesInverted := RenderLines(matrix, append(opts, WithInvert(true))...)
+
+	if len(linesNormal) == 0 {
+		return ""
+	}
+
+	// Width in runes of the rendered block
+	qrWidth := len([]rune(linesNormal[0]))
+	gap := "    " // 4 spaces separation
+
+	labelNormal := "Standard (light bg)"
+	labelInverted := "Inverted (dark bg)"
+
+	padLabel := func(label string, width int) string {
+		runes := []rune(label)
+		if len(runes) >= width {
+			return string(runes)
+		}
+		return label + strings.Repeat(" ", width-len(runes))
+	}
+
+	header1 := padLabel(labelNormal, qrWidth) + gap + padLabel(labelInverted, qrWidth)
+
+	var sb strings.Builder
+	sb.WriteString(header1)
+	sb.WriteRune('\n')
+
+	for i := 0; i < len(linesNormal); i++ {
+		sb.WriteString(linesNormal[i])
+		sb.WriteString(gap)
+		sb.WriteString(linesInverted[i])
 		sb.WriteRune('\n')
 	}
 
 	return sb.String()
 }
 
-// Encode generates a QR code from the given content string and renders it using Unicode quadrant blocks.
+// Encode generates a QR code from the given content string and renders it.
 func Encode(content string, opts ...Option) (string, error) {
 	cfg := defaultOptions()
 	for _, opt := range opts {
@@ -184,6 +299,21 @@ func Encode(content string, opts ...Option) (string, error) {
 	}
 
 	return Render(qr.Bitmap(), opts...), nil
+}
+
+// EncodeSideBySide generates a QR code and renders both standard and inverted variants side-by-side.
+func EncodeSideBySide(content string, opts ...Option) (string, error) {
+	cfg := defaultOptions()
+	for _, opt := range opts {
+		opt(&cfg)
+	}
+
+	qr, err := qrcode.New(content, cfg.RecoveryLevel)
+	if err != nil {
+		return "", fmt.Errorf("generating qr code: %w", err)
+	}
+
+	return RenderSideBySide(qr.Bitmap(), opts...), nil
 }
 
 // Fprint generates and writes the QR code for content to the given writer.
@@ -199,4 +329,19 @@ func Fprint(w io.Writer, content string, opts ...Option) error {
 // Print generates and prints the QR code for content to os.Stdout.
 func Print(content string, opts ...Option) error {
 	return Fprint(os.Stdout, content, opts...)
+}
+
+// FprintSideBySide generates and writes side-by-side QR codes for content to the given writer.
+func FprintSideBySide(w io.Writer, content string, opts ...Option) error {
+	rendered, err := EncodeSideBySide(content, opts...)
+	if err != nil {
+		return err
+	}
+	_, err = io.WriteString(w, rendered)
+	return err
+}
+
+// PrintSideBySide generates and prints side-by-side QR codes for content to os.Stdout.
+func PrintSideBySide(content string, opts ...Option) error {
+	return FprintSideBySide(os.Stdout, content, opts...)
 }
