@@ -171,25 +171,17 @@ func EncryptSharePayload(cfg *Config, pairingCode, appSecret string, day time.Ti
 
 	ciphertext := gcm.Seal(nil, iv, plaintext, aad)
 
-	envelope := ShareEnvelope{
-		Type:       qrType,
-		Version:    qrVersion,
-		Day:        dayStr,
-		Salt:       base64.RawURLEncoding.EncodeToString(salt),
-		IV:         base64.RawURLEncoding.EncodeToString(iv),
-		Ciphertext: base64.RawURLEncoding.EncodeToString(ciphertext),
-	}
-
-	payloadBytes, err := json.Marshal(envelope)
-	if err != nil {
-		return "", fmt.Errorf("serializing share envelope: %w", err)
-	}
-
-	return string(payloadBytes), nil
+	dayCompact := day.Format("20060102")
+	return fmt.Sprintf("sh1:%s.%s.%s.%s",
+		dayCompact,
+		base64.RawURLEncoding.EncodeToString(salt),
+		base64.RawURLEncoding.EncodeToString(iv),
+		base64.RawURLEncoding.EncodeToString(ciphertext),
+	), nil
 }
 
-// DecryptSharePayload decrypts and parses a FRITZ!Box QR envelope payload.
-func DecryptSharePayload(payloadJSON, pairingCode, appSecret string, today time.Time) (*Config, error) {
+// DecryptSharePayload decrypts and parses a FRITZ!Box QR envelope payload (supporting both sh1: and legacy JSON formats).
+func DecryptSharePayload(payload, pairingCode, appSecret string, today time.Time) (*Config, error) {
 	if !pairingCodePattern.MatchString(pairingCode) {
 		return nil, errors.New("pairing code must contain exactly six digits")
 	}
@@ -197,39 +189,60 @@ func DecryptSharePayload(payloadJSON, pairingCode, appSecret string, today time.
 		return nil, errors.New("app secret must not be empty")
 	}
 
-	var envelope ShareEnvelope
-	if err := json.Unmarshal([]byte(payloadJSON), &envelope); err != nil {
-		return nil, fmt.Errorf("parsing QR envelope: %w", err)
-	}
+	var dayStr, saltB64, ivB64, ciphertextB64 string
 
-	if envelope.Type != qrType {
-		return nil, errors.New("not a Smarthome account QR code")
-	}
-	if envelope.Version != qrVersion {
-		return nil, errors.New("unsupported account QR version")
+	if strings.HasPrefix(payload, "sh1:") {
+		parts := strings.Split(payload[4:], ".")
+		if len(parts) != 4 {
+			return nil, errors.New("invalid sh1 payload format")
+		}
+		t, err := time.Parse("20060102", parts[0])
+		if err != nil {
+			return nil, errors.New("invalid date in sh1 payload")
+		}
+		dayStr = t.Format("2006-01-02")
+		saltB64 = parts[1]
+		ivB64 = parts[2]
+		ciphertextB64 = parts[3]
+	} else {
+		var envelope ShareEnvelope
+		if err := json.Unmarshal([]byte(payload), &envelope); err != nil {
+			return nil, fmt.Errorf("parsing QR envelope: %w", err)
+		}
+
+		if envelope.Type != qrType {
+			return nil, errors.New("not a Smarthome account QR code")
+		}
+		if envelope.Version != qrVersion {
+			return nil, errors.New("unsupported account QR version")
+		}
+		dayStr = envelope.Day
+		saltB64 = envelope.Salt
+		ivB64 = envelope.IV
+		ciphertextB64 = envelope.Ciphertext
 	}
 
 	expectedDay := today.Format("2006-01-02")
-	if envelope.Day != expectedDay {
+	if dayStr != expectedDay {
 		return nil, errors.New("this account QR code has expired")
 	}
 
-	salt, err := base64.RawURLEncoding.DecodeString(envelope.Salt)
+	salt, err := base64.RawURLEncoding.DecodeString(saltB64)
 	if err != nil || len(salt) != saltBytes {
 		return nil, errors.New("invalid salt in QR code")
 	}
 
-	iv, err := base64.RawURLEncoding.DecodeString(envelope.IV)
+	iv, err := base64.RawURLEncoding.DecodeString(ivB64)
 	if err != nil || len(iv) != ivBytes {
 		return nil, errors.New("invalid iv in QR code")
 	}
 
-	ciphertext, err := base64.RawURLEncoding.DecodeString(envelope.Ciphertext)
+	ciphertext, err := base64.RawURLEncoding.DecodeString(ciphertextB64)
 	if err != nil {
 		return nil, errors.New("invalid ciphertext encoding in QR code")
 	}
 
-	keyMaterial := fmt.Sprintf("%s:%s:%s", pairingCode, appSecret, envelope.Day)
+	keyMaterial := fmt.Sprintf("%s:%s:%s", pairingCode, appSecret, dayStr)
 	key := pbkdf2.Key([]byte(keyMaterial), salt, pbkdf2Iterations, keyBytes, sha256.New)
 
 	block, err := aes.NewCipher(key)
@@ -242,7 +255,7 @@ func DecryptSharePayload(payloadJSON, pairingCode, appSecret string, today time.
 		return nil, fmt.Errorf("creating gcm cipher: %w", err)
 	}
 
-	aad := []byte(fmt.Sprintf("%s|%d|%s", qrType, qrVersion, envelope.Day))
+	aad := []byte(fmt.Sprintf("%s|%d|%s", qrType, qrVersion, dayStr))
 
 	plaintext, err := gcm.Open(nil, iv, ciphertext, aad)
 	if err != nil {

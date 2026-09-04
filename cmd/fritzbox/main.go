@@ -78,6 +78,13 @@ func main() {
 	shareBothLong := shareCmd.Bool("side-by-side", false, "Render both standard and inverted QR variants side-by-side (alias)")
 	shareInvert := shareCmd.Bool("invert", false, "Invert QR code (for dark terminal backgrounds)")
 	shareInvertShort := shareCmd.Bool("i", false, "Invert QR code (shorthand)")
+	shareHalf := shareCmd.Bool("half", false, "Use 1x2 Unicode half-blocks (default)")
+	shareQuad := shareCmd.Bool("quad", false, "Use 2x2 Unicode quadrant blocks")
+	shareQuadLong := shareCmd.Bool("quadrants", false, "Use 2x2 Unicode quadrant blocks (alias)")
+	shareSextant := shareCmd.Bool("sextant", false, "Use 2x3 Unicode legacy computing sextant blocks")
+	shareSextantsLong := shareCmd.Bool("sextants", false, "Use 2x3 Unicode legacy computing sextant blocks (alias)")
+	shareFull := shareCmd.Bool("full", false, "Use 1x1 full module blocks (██ or spaces)")
+	shareBlocks := shareCmd.Bool("blocks", false, "Use 1x1 full module blocks (alias)")
 	shareRaw := shareCmd.Bool("raw", false, "Encode raw JSON credentials instead of encrypted envelope")
 
 	switch subcmd {
@@ -228,14 +235,30 @@ func main() {
 			fmt.Printf("  Pairing PIN: %s (valid for today: %s)\n\n", pin, today.Format("2006-01-02"))
 		}
 
+		format := termqr.FormatHalfBlocks
+		if *shareSextant || *shareSextantsLong {
+			format = termqr.FormatSextants
+		} else if *shareQuad || *shareQuadLong {
+			format = termqr.FormatQuadrants
+		} else if *shareFull || *shareBlocks {
+			format = termqr.FormatBlocks
+		} else if *shareHalf {
+			format = termqr.FormatHalfBlocks
+		}
+
+		opts := []termqr.Option{
+			termqr.WithFormat(format),
+			termqr.WithInvert(invert),
+		}
+
 		both := *shareBoth || *shareBothLong
 		if both {
-			if err := termqr.PrintSideBySide(payload); err != nil {
+			if err := termqr.PrintSideBySide(payload, opts...); err != nil {
 				fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
 				os.Exit(1)
 			}
 		} else {
-			if err := termqr.Print(payload, termqr.WithInvert(invert)); err != nil {
+			if err := termqr.Print(payload, opts...); err != nil {
 				fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
 				os.Exit(1)
 			}

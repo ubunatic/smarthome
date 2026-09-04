@@ -88,6 +88,72 @@ func TestRuneForMaskBounds(t *testing.T) {
 	}
 }
 
+func TestSextantBitmaskAndRunes(t *testing.T) {
+	if got := RuneForSextantMask(-1); got != ' ' {
+		t.Errorf("RuneForSextantMask(-1) = %q, want ' '", got)
+	}
+	if got := RuneForSextantMask(64); got != ' ' {
+		t.Errorf("RuneForSextantMask(64) = %q, want ' '", got)
+	}
+	if got := RuneForSextantMask(0); got != ' ' {
+		t.Errorf("RuneForSextantMask(0) = %q, want ' '", got)
+	}
+	if got := RuneForSextantMask(63); got != '█' {
+		t.Errorf("RuneForSextantMask(63) = %q, want '█'", got)
+	}
+
+	// Verify all 62 intermediate sextants map to U+1FB00..U+1FB3B
+	for m := 1; m < 63; m++ {
+		want := rune(0x1FB00 + m - 1)
+		got := RuneForSextantMask(m)
+		if got != want {
+			t.Errorf("RuneForSextantMask(%d) = %U, want %U", m, got, want)
+		}
+	}
+
+	// Test bitmask calculation:
+	// p00 (bit 0=1), p10 (bit 1=2), p01 (bit 2=4), p11 (bit 3=8), p02 (bit 4=16), p12 (bit 5=32)
+	mask := SextantBitmask(true, false, true, false, true, false) // left column set: 1 | 4 | 16 = 21
+	if mask != 21 {
+		t.Errorf("SextantBitmask left column = %d, want 21", mask)
+	}
+	if char := SextantChar(true, false, true, false, true, false); char != rune(0x1FB00 + 21 - 1) {
+		t.Errorf("SextantChar left col = %U, want %U", char, rune(0x1FB00+21-1))
+	}
+}
+
+func TestRenderSextants(t *testing.T) {
+	// A 2x3 matrix:
+	// row 0: true, false
+	// row 1: false, true
+	// row 2: true, true
+	matrix := [][]bool{
+		{true, false},
+		{false, true},
+		{true, true},
+	}
+	// With QuietZone = 0, FormatSextants should produce 1 character with mask:
+	// p00(T=1) + p10(F=0) + p01(F=0) + p11(T=8) + p02(T=16) + p12(T=32) = 57
+	// 0x1FB00 + 57 - 1 = 0x1FB38
+	got := Render(matrix, WithQuietZone(0), WithFormat(FormatSextants))
+	want := string(rune(0x1FB00+57-1)) + "\n"
+	if got != want {
+		t.Errorf("Render sextants 2x3 = %q (%U), want %q (%U)", got, []rune(got)[0], want, []rune(want)[0])
+	}
+}
+
+func TestRenderBlocks(t *testing.T) {
+	matrix := [][]bool{
+		{true, false},
+		{false, true},
+	}
+	got := Render(matrix, WithQuietZone(0), WithFormat(FormatBlocks))
+	want := "██  \n  ██\n"
+	if got != want {
+		t.Errorf("Render blocks 2x2 = %q, want %q", got, want)
+	}
+}
+
 func TestRenderEmpty(t *testing.T) {
 	if got := Render(nil); got != "" {
 		t.Errorf("Render(nil) = %q, want empty string", got)
@@ -284,6 +350,26 @@ func TestDimensionsAndTerminalFit(t *testing.T) {
 		wantRows := (rawH + 2*qz + 1) / 2
 		if cols != wantCols || rows != wantRows {
 			t.Errorf("Dimensions(Quadrants) = (%d, %d), want (%d, %d)", cols, rows, wantCols, wantRows)
+		}
+	})
+
+	t.Run("Sextants dimensions formula", func(t *testing.T) {
+		qz := 2
+		cols, rows := Dimensions(matrix, WithFormat(FormatSextants), WithQuietZone(qz))
+		wantCols := (rawW + 2*qz + 1) / 2
+		wantRows := (rawH + 2*qz + 2) / 3
+		if cols != wantCols || rows != wantRows {
+			t.Errorf("Dimensions(Sextants) = (%d, %d), want (%d, %d)", cols, rows, wantCols, wantRows)
+		}
+	})
+
+	t.Run("Blocks dimensions formula", func(t *testing.T) {
+		qz := 2
+		cols, rows := Dimensions(matrix, WithFormat(FormatBlocks), WithQuietZone(qz))
+		wantCols := (rawW + 2*qz) * 2
+		wantRows := rawH + 2*qz
+		if cols != wantCols || rows != wantRows {
+			t.Errorf("Dimensions(Blocks) = (%d, %d), want (%d, %d)", cols, rows, wantCols, wantRows)
 		}
 	})
 

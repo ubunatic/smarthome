@@ -45,15 +45,9 @@ object FritzCredentialsQrCodec {
             .toString()
             .toByteArray(Charsets.UTF_8)
         val ciphertext = cipher.doFinal(plaintext)
+        val compactDay = day.format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
 
-        return JSONObject()
-            .put("type", TYPE)
-            .put("version", VERSION)
-            .put("day", day.toString())
-            .put("salt", encode(salt))
-            .put("iv", encode(iv))
-            .put("ciphertext", encode(ciphertext))
-            .toString()
+        return "sh1:$compactDay.${encode(salt)}.${encode(iv)}.${encode(ciphertext)}"
     }
 
     fun decrypt(
@@ -66,15 +60,33 @@ object FritzCredentialsQrCodec {
         require(appSecret.isNotEmpty()) { "App secret must not be empty" }
 
         try {
-            val envelope = JSONObject(payload)
-            require(envelope.getString("type") == TYPE) { "Not a Smarthome account QR code" }
-            require(envelope.getInt("version") == VERSION) { "Unsupported account QR version" }
-            val day = LocalDate.parse(envelope.getString("day"))
+            val day: LocalDate
+            val saltStr: String
+            val ivStr: String
+            val ciphertextStr: String
+
+            if (payload.startsWith("sh1:")) {
+                val parts = payload.substring(4).split(".")
+                require(parts.size == 4) { "Invalid sh1 payload format" }
+                day = LocalDate.parse(parts[0], java.time.format.DateTimeFormatter.BASIC_ISO_DATE)
+                saltStr = parts[1]
+                ivStr = parts[2]
+                ciphertextStr = parts[3]
+            } else {
+                val envelope = JSONObject(payload)
+                require(envelope.getString("type") == TYPE) { "Not a Smarthome account QR code" }
+                require(envelope.getInt("version") == VERSION) { "Unsupported account QR version" }
+                day = LocalDate.parse(envelope.getString("day"))
+                saltStr = envelope.getString("salt")
+                ivStr = envelope.getString("iv")
+                ciphertextStr = envelope.getString("ciphertext")
+            }
+
             require(day == today) { "This account QR code has expired" }
 
-            val salt = decode(envelope.getString("salt")).also { require(it.size == SALT_BYTES) }
-            val iv = decode(envelope.getString("iv")).also { require(it.size == IV_BYTES) }
-            val ciphertext = decode(envelope.getString("ciphertext"))
+            val salt = decode(saltStr).also { require(it.size == SALT_BYTES) }
+            val iv = decode(ivStr).also { require(it.size == IV_BYTES) }
+            val ciphertext = decode(ciphertextStr)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, deriveKey(pairingCode, appSecret, day, salt), GCMParameterSpec(GCM_TAG_BITS, iv))
             cipher.updateAAD(aad(day))

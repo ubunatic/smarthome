@@ -1,9 +1,17 @@
 package fritzbox
 
 import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/crypto/pbkdf2"
 )
 
 func TestGeneratePairingCode(t *testing.T) {
@@ -75,6 +83,10 @@ func TestSharePayloadRoundTrip(t *testing.T) {
 		t.Fatal("EncryptSharePayload returned empty string")
 	}
 
+	if !strings.HasPrefix(payload, "sh1:20260903.") {
+		t.Fatalf("EncryptSharePayload returned %q, want prefix sh1:20260903.", payload)
+	}
+
 	// Payload must not leak plaintext credentials
 	if bytesContains(payload, cfg.User) || bytesContains(payload, cfg.Pass) {
 		t.Fatal("Encrypted payload contains plaintext credentials!")
@@ -93,6 +105,62 @@ func TestSharePayloadRoundTrip(t *testing.T) {
 	}
 	if decrypted.Host != cfg.Host {
 		t.Errorf("decrypted host = %q, want %q", decrypted.Host, cfg.Host)
+	}
+}
+
+func TestLegacyJSONCompatibility(t *testing.T) {
+	cfg := &Config{
+		Host: "https://fritz.box:49443",
+		User: "household-user",
+		Pass: "correct horse battery staple",
+	}
+	pin := "042731"
+	appSecret := "test-only-app-secret"
+	day := time.Date(2026, 9, 3, 12, 0, 0, 0, time.UTC)
+	dayStr := day.Format("2006-01-02")
+
+	// Manually construct legacy JSON envelope
+	salt := make([]byte, saltBytes)
+	iv := make([]byte, ivBytes)
+	keyMaterial := fmt.Sprintf("%s:%s:%s", pin, appSecret, dayStr)
+	key := pbkdf2.Key([]byte(keyMaterial), salt, pbkdf2Iterations, keyBytes, sha256.New)
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		t.Fatalf("aes cipher error: %v", err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		t.Fatalf("gcm cipher error: %v", err)
+	}
+	aad := []byte(fmt.Sprintf("%s|%d|%s", qrType, qrVersion, dayStr))
+	creds := ShareCredentials{
+		Host:     "fritz.box",
+		Port:     49443,
+		Username: cfg.User,
+		Password: cfg.Pass,
+	}
+	plaintext, _ := json.Marshal(creds)
+	ciphertext := gcm.Seal(nil, iv, plaintext, aad)
+
+	legacyEnvelope := ShareEnvelope{
+		Type:       qrType,
+		Version:    qrVersion,
+		Day:        dayStr,
+		Salt:       base64.RawURLEncoding.EncodeToString(salt),
+		IV:         base64.RawURLEncoding.EncodeToString(iv),
+		Ciphertext: base64.RawURLEncoding.EncodeToString(ciphertext),
+	}
+	legacyJSON, err := json.Marshal(legacyEnvelope)
+	if err != nil {
+		t.Fatalf("json marshal error: %v", err)
+	}
+
+	decrypted, err := DecryptSharePayload(string(legacyJSON), pin, appSecret, day)
+	if err != nil {
+		t.Fatalf("DecryptSharePayload failed for legacy JSON: %v", err)
+	}
+	if decrypted.User != cfg.User || decrypted.Pass != cfg.Pass || decrypted.Host != cfg.Host {
+		t.Errorf("decrypted credentials mismatch from legacy JSON: %+v", decrypted)
 	}
 }
 
@@ -127,16 +195,16 @@ func TestSharePayloadRejections(t *testing.T) {
 		t.Error("expected error for expired day, got nil")
 	}
 
-	// Tampered ciphertext
-	var env ShareEnvelope
-	if err := json.Unmarshal([]byte(payload), &env); err != nil {
-		t.Fatalf("json.Unmarshal failed: %v", err)
-	}
-	// Tamper ciphertext
-	env.Ciphertext = "AAAA" + env.Ciphertext[4:]
-	tamperedBytes, _ := json.Marshal(env)
-	if _, err := DecryptSharePayload(string(tamperedBytes), pin, appSecret, day); err == nil {
+	// Tampered ciphertext in sh1
+	parts := strings.Split(payload, ".")
+	tamperedCiphertext := parts[0] + "." + parts[1] + "." + parts[2] + ".AAAA" + parts[3][4:]
+	if _, err := DecryptSharePayload(tamperedCiphertext, pin, appSecret, day); err == nil {
 		t.Error("expected error for tampered ciphertext, got nil")
+	}
+
+	// Malformed sh1 payload
+	if _, err := DecryptSharePayload("sh1:badformat", pin, appSecret, day); err == nil {
+		t.Error("expected error for malformed sh1 payload, got nil")
 	}
 }
 

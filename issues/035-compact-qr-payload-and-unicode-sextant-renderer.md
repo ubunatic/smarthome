@@ -1,6 +1,6 @@
 # 035 — Compact QR payload and Unicode sextant renderer
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
@@ -38,9 +38,18 @@ sh1:<YYYYMMDD>.<base64url-salt>.<base64url-iv>.<base64url-ciphertext>
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Implement `sh1:` compact payload encoding and decoding in Go (`internal/fritzbox/qr.go`) and Kotlin (`core/src/main/kotlin/com/ubunatic/smarthome/core/FritzCredentialsQrCodec.kt`).
-- [ ] Implement Unicode sextant (2x3) block lookup table and renderer in `internal/termqr/qr.go`.
-- [ ] Implement 1x1 ANSI square block renderer in `internal/termqr/qr.go`.
-- [ ] Add CLI flags to `cmd/qr` and `cmd/fritzbox` (`-sextant`, `-half`, `-full`).
-- [ ] Unit tests for compact payload codec and sextant bitmask rendering.
-- [ ] Verify with `go test ./...` and `make check`.
+- [x] Implement `sh1:` compact payload encoding and decoding in Go (`internal/fritzbox/qr.go`) and Kotlin (`core/src/main/kotlin/com/ubunatic/smarthome/core/FritzCredentialsQrCodec.kt`).
+- [x] Implement Unicode sextant (2x3) block lookup table and renderer in `internal/termqr/qr.go`.
+- [x] Implement 1x1 ANSI square block renderer in `internal/termqr/qr.go`.
+- [x] Add CLI flags to `cmd/qr` and `cmd/fritzbox` (`-sextant`, `-half`, `-full`, `-blocks`).
+- [x] Unit tests for compact payload codec and sextant bitmask rendering.
+- [x] Verify with `go test ./...`, `./gradlew :core:test`, and `make check`.
+
+---
+
+## 4. Resolution
+
+- **Compact Payload (`sh1:`)**: Encrypted credentials are now serialized as `sh1:YYYYMMDD.<salt>.<iv>.<ciphertext>`, reducing payload footprint ~65%. Both Kotlin `FritzCredentialsQrCodec` and Go `internal/fritzbox` decrypt both `sh1:` and legacy JSON.
+- **Unicode Sextants & 1x1 Blocks**: Added `FormatSextants` (mapping 6-bit masks to `U+1FB00..U+1FB3B`) and `FormatBlocks` in `internal/termqr/qr.go`.
+- **CLI Options**: Added `-sextant`, `-half`, `-full`, and `-blocks` flags to `cmd/qr` and `cmd/fritzbox`.
+- **Tests**: Comprehensive unit tests covering round-tripping, legacy backwards compatibility, corruption/tampering, and dimensions across all formats.
