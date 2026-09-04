@@ -42,3 +42,4 @@
 | 038 | [038-make-qr-exchange-payload-ultra-compact.md](038-make-qr-exchange-payload-ultra-compact.md) | Make QR exchange data ultra-compact | Closed |
 | 039 | [039-allow-system-qr-scanner-and-deep-link-import.md](039-allow-system-qr-scanner-and-deep-link-import.md) | Allow using system QR scanner and open QR link with Smarthome app | Closed |
 | 040 | [040-cleanup-go-qr-flags-and-remove-redundant-aliases.md](040-cleanup-go-qr-flags-and-remove-redundant-aliases.md) | Cleanup Go QR flags and remove redundant aliases | Closed |
+| 041 | [041-unify-go-cli-into-smarthome-companion-app-with-cobra.md](041-unify-go-cli-into-smarthome-companion-app-with-cobra.md) | Unify Go CLI into smarthome companion app with Cobra | Open |
