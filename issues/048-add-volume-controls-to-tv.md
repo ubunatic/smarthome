@@ -1,6 +1,6 @@
 # 048 — Add Volume Up / Down / Mute controls to TV
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
@@ -30,8 +30,8 @@ Users controlling their TV from the dashboard card or CLI need to adjust the vol
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Add SSAP volume URIs and client methods in `core/` (`WebOsTvClient.kt`) and `internal/webos/client.go`.
-- [ ] Add Volume Up and Volume Down buttons to the TV card in `activity_main.xml` and wire in `MainActivity.kt`.
-- [ ] Add `smarthome tv volup` / `voldown` subcommands in `cmd/smarthome/` (`internal/cli/tv.go`).
-- [ ] Add unit tests for volume request shapes in Kotlin and Go.
-- [ ] Verify with `make check` and install to connected device with `make install`.
+- [x] Add SSAP volume URIs and client methods in `core/` (`WebOsTvClient.kt`) and `internal/webos/client.go`.
+- [x] Add Volume Up and Volume Down buttons to the TV card in `activity_main.xml` and wire in `MainActivity.kt`.
+- [x] Add `smarthome tv volup` / `voldown` / `mute` subcommands in `cmd/smarthome/` (`internal/cli/tv.go`).
+- [x] Add unit tests for volume request shapes in Kotlin (`WebOsTvClientTest.kt`) and Go (`client_test.go`, `cli_test.go`).
+- [x] Verify with `make check` and install to connected device `SP81B253A001353` with `make install`.
