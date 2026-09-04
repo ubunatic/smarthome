@@ -1,6 +1,6 @@
 # 001 — Product roadmap: mockups, dev plan, tech research
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Documentation

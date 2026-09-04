@@ -1,10 +1,6 @@
 # 002 — Phase 1: turn off Example TV (LG webOS TV)
 
-**Status**: Open — paused for today. Two real bugs found and fixed on-device (crash, then
-missing wss fallback); a third retest with the fix now hangs indefinitely on "Turning
-off…" with no success/error. Root cause not yet diagnosed — see §2 third retest and the
-"Next session" note. Not a code-complete blocker for calling today's work done: real
-progress was made, the remaining issue is recorded precisely enough to pick up cold.
+**Status**: Closed
 **Priority**: P1 (High)
 **Severity**: Minor
 **Category**: Feature

@@ -1,6 +1,6 @@
 # 005 — Add explicit connection and handshake timeouts to OkHttpTvSocket
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Bug
