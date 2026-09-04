@@ -21,7 +21,7 @@ object SsapProtocol {
     fun wsUri(host: String, port: Int = DEFAULT_PORT): String = "ws://$host:$port/"
     fun wssUri(host: String, port: Int = SECURE_PORT): String = "wss://$host:$port/"
 
-    /** The permission manifest requested at pairing time — includes power, media playback, and app launching. */
+    /** The permission manifest requested at pairing time — includes power, media playback, network info, and app launching. */
     private val PERMISSIONS = JSONArray(
         listOf(
             "CONTROL_POWER",
@@ -31,6 +31,10 @@ object SsapProtocol {
             "TEST_SECURE",
             "CONTROL_INPUT_MEDIA_PLAYBACK",
             "READ_INSTALLED_APPS",
+            "READ_RUNNING_APPS",
+            "READ_NETWORK_STATE",
+            "READ_INPUT_DEVICE_LIST",
+            "READ_TV_CHANNEL",
             "LAUNCH",
             "LAUNCH_WEBAPP",
         )
@@ -88,6 +92,8 @@ object SsapProtocol {
     const val URI_PAUSE = "ssap://media.controls/pause"
     const val URI_LAUNCH = "ssap://system.launcher/launch"
     const val URI_LIST_LAUNCH_POINTS = "ssap://com.webos.applicationManager/listLaunchPoints"
+    const val URI_GET_CONNECTION_INFO = "ssap://com.webos.service.connectionmanager/getinfo"
+    const val URI_GET_SYSTEM_INFO = "ssap://system/getSystemInfo"
 
     const val APP_TAGESSCHAU = "tagesschau"
     const val APP_ARD = "ard.mediathek"

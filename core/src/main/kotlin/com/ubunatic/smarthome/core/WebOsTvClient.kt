@@ -98,6 +98,28 @@ class WebOsTvClient(
             }
         }
 
+    /** Pairs (reusing a stored key when available), then queries connection / network interface info. */
+    fun getConnectionInfo(): CompletableFuture<JSONObject> =
+        sendRequestForPayload("connInfo", SsapProtocol.URI_GET_CONNECTION_INFO)
+
+    /** Pairs (reusing a stored key when available), then queries system info. */
+    fun getSystemInfo(): CompletableFuture<JSONObject> =
+        sendRequestForPayload("sysInfo", SsapProtocol.URI_GET_SYSTEM_INFO)
+
+    /**
+     * Resolves Wi-Fi and wired MAC addresses from the TV via [getConnectionInfo].
+     * Returns `Pair(wifiMac, wiredMac)`.
+     */
+    fun resolveMacAddresses(): CompletableFuture<Pair<String?, String?>> =
+        getConnectionInfo().thenApply { payload ->
+            val wifiMac = payload.optJSONObject("wifiInfo")?.optString("macAddress")?.ifBlank { null }
+                ?: payload.optString("wifiMac").ifBlank { null }
+            val wiredMac = payload.optJSONObject("wiredInfo")?.optString("macAddress")?.ifBlank { null }
+                ?: payload.optString("wiredMac").ifBlank { null }
+            val directMac = payload.optString("macAddress").ifBlank { null }
+            Pair(wifiMac ?: directMac, wiredMac)
+        }
+
     private fun sendRequest(prefix: String, uri: String, payload: JSONObject? = null): CompletableFuture<Unit> =
         sendRequestForPayload(prefix, uri, payload).thenApply { }
 

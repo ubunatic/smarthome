@@ -88,7 +88,12 @@
     <string name="tv_mac_hint">TV MAC Address (e.g. 00:11:22:33:44:55)</string>
     <string name="settings_fritz_section_title">FRITZ!Box Configuration</string>
     <string name="settings_fritz_section_subtitle">Credentials and router host for parental control &amp; bonus time.</string>
-    <string name="fritz_host_hint">Router Host / IP (e.g. fritz.box or fritz.box)</string>
+    <string name="fritz_host_hint">Router Host / IP (e.g. fritz.box or 192.0.2.1)</string>
     <string name="settings_saved">Settings saved.</string>
     <string name="tv_not_configured">TV IP/hostname is not configured. Please enter it in Settings.</string>
+    <string name="btn_discover_tv">Scan / Discover TV</string>
+    <string name="discovering_tv">Scanning network…</string>
+    <string name="no_tv_discovered">No TV found. Make sure it is turned on and on the same Wi-Fi.</string>
+    <string name="tv_discovered">Discovered %1$s (%2$s)</string>
+    <string name="select_tv_title">Select TV</string>
 </resources>

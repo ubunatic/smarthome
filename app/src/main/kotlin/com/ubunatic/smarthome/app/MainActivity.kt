@@ -179,6 +179,54 @@ class MainActivity : AppCompatActivity() {
         dialogBinding.fritzHostInput.setText(currentFritz?.host ?: FritzBoxTr064Client.DEFAULT_HOST)
         dialogBinding.fritzUsernameInput.setText(currentFritz?.username.orEmpty())
 
+        dialogBinding.btnDiscoverTv.setOnClickListener {
+            dialogBinding.btnDiscoverTv.isEnabled = false
+            dialogBinding.tvDiscoverProgress.visibility = android.view.View.VISIBLE
+            dialogBinding.tvDiscoverStatus.text = getString(R.string.discovering_tv)
+
+            val wifiManager = applicationContext.getSystemService(WIFI_SERVICE) as? android.net.wifi.WifiManager
+            val multicastLock = wifiManager?.createMulticastLock("SmarthomeTvDiscovery")?.apply {
+                setReferenceCounted(true)
+                acquire()
+            }
+
+            val discoveryClient = com.ubunatic.smarthome.core.TvDiscoveryClient(keyStore = EncryptedClientKeyStore(this))
+            discoveryClient.discover(timeoutMs = 3000L, resolveMac = true).whenComplete { tvs, error ->
+                runOnUiThread {
+                    multicastLock?.let { if (it.isHeld) it.release() }
+                    dialogBinding.btnDiscoverTv.isEnabled = true
+                    dialogBinding.tvDiscoverProgress.visibility = android.view.View.GONE
+
+                    if (error != null || tvs.isNullOrEmpty()) {
+                        dialogBinding.tvDiscoverStatus.text = getString(R.string.no_tv_discovered)
+                        Toast.makeText(this, R.string.no_tv_discovered, Toast.LENGTH_SHORT).show()
+                    } else if (tvs.size == 1) {
+                        val tv = tvs[0]
+                        dialogBinding.tvHostInput.setText(tv.host)
+                        if (!tv.mac.isNullOrBlank()) {
+                            dialogBinding.tvMacInput.setText(tv.mac)
+                        }
+                        dialogBinding.tvDiscoverStatus.text = getString(R.string.tv_discovered, tv.name, tv.host)
+                        Toast.makeText(this, getString(R.string.tv_discovered, tv.name, tv.host), Toast.LENGTH_SHORT).show()
+                    } else {
+                        val labels = tvs.map { "${it.name} (${it.host})" }.toTypedArray()
+                        AlertDialog.Builder(this)
+                            .setTitle(R.string.select_tv_title)
+                            .setItems(labels) { _, which ->
+                                val selected = tvs[which]
+                                dialogBinding.tvHostInput.setText(selected.host)
+                                if (!selected.mac.isNullOrBlank()) {
+                                    dialogBinding.tvMacInput.setText(selected.mac)
+                                }
+                                dialogBinding.tvDiscoverStatus.text = getString(R.string.tv_discovered, selected.name, selected.host)
+                            }
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show()
+                    }
+                }
+            }
+        }
+
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.settings_title))
             .setView(dialogBinding.root)

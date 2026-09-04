@@ -387,4 +387,60 @@ class WebOsTvClientTest {
             future.get(1, TimeUnit.SECONDS)
         }
     }
+
+    @Test
+    fun `getConnectionInfo and resolveMacAddresses parses wifi and wired MAC`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.resolveMacAddresses()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        val request = JSONObject(socket.sentMessages[1])
+        assertEquals("request", request.getString("type"))
+        assertEquals("ssap://com.webos.service.connectionmanager/getinfo", request.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${request.getString("id")}","payload":{
+                "returnValue":true,
+                "wifiInfo":{"macAddress":"02:00:00:00:00:02"},
+                "wiredInfo":{"macAddress":"02:00:00:00:00:01"}
+            }}"""
+        )
+
+        val macs = future.get(1, TimeUnit.SECONDS)
+        assertEquals("02:00:00:00:00:02", macs.first)
+        assertEquals("02:00:00:00:00:01", macs.second)
+    }
+
+    @Test
+    fun `getSystemInfo parses system model and features`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.getSystemInfo()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        val request = JSONObject(socket.sentMessages[1])
+        assertEquals("request", request.getString("type"))
+        assertEquals("ssap://system/getSystemInfo", request.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${request.getString("id")}","payload":{
+                "returnValue":true,
+                "modelName":"OLED55C16LA"
+            }}"""
+        )
+
+        val payload = future.get(1, TimeUnit.SECONDS)
+        assertEquals("OLED55C16LA", payload.getString("modelName"))
+    }
 }

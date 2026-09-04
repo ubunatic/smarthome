@@ -31,4 +31,4 @@
 | 027 | [027-create-project-website-for-apk-distribution.md](027-create-project-website-for-apk-distribution.md) | Create project website for direct APK distribution | Closed |
 | 028 | [028-privacy-policy-link-404s-on-the-live-website.md](028-privacy-policy-link-404s-on-the-live-website.md) | Privacy Policy link 404s on the live website | Closed — deployed and verified live 2026-09-04 |
 | 029 | [029-close-out-tracker-drift-on-shipped-tickets.md](029-close-out-tracker-drift-on-shipped-tickets.md) | Close out tracker drift on shipped tickets | Closed |
-| 030 | [030-discover-tv-ip-and-mac-directly-via-app.md](030-discover-tv-ip-and-mac-directly-via-app.md) | Discover TV IP and MAC directly via app | Open |
+| 030 | [030-discover-tv-ip-and-mac-directly-via-app.md](030-discover-tv-ip-and-mac-directly-via-app.md) | Discover TV IP and MAC directly via app | Closed |

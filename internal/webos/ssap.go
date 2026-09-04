@@ -36,6 +36,15 @@ const AppIDTagesschau = "tagesschau"
 // AppIDArd is the application ID for the ARD Mediathek app on webOS.
 const AppIDArd = "ard.mediathek"
 
+// URIGetConnectionInfo is the SSAP request URI to query network interface details.
+const URIGetConnectionInfo = "ssap://com.webos.service.connectionmanager/getinfo"
+
+// URIGetSystemInfo is the SSAP request URI to query system info.
+const URIGetSystemInfo = "ssap://system/getSystemInfo"
+
+// URIGetCurrentSWInformation is the SSAP request URI to query software information.
+const URIGetCurrentSWInformation = "ssap://com.webos.service.update/getCurrentSWInformation"
+
 // permissions requested at pairing time — includes power, media playback, and app launching.
 var permissions = []string{
 	"CONTROL_POWER",
@@ -46,6 +55,9 @@ var permissions = []string{
 	"CONTROL_INPUT_MEDIA_PLAYBACK",
 	"READ_INSTALLED_APPS",
 	"READ_RUNNING_APPS",
+	"READ_NETWORK_STATE",
+	"READ_INPUT_DEVICE_LIST",
+	"READ_TV_CHANNEL",
 	"LAUNCH",
 	"LAUNCH_WEBAPP",
 }

@@ -26,6 +26,7 @@ Commands:
   apps        List installed applications / launch points
   tagesschau  Launch Tagesschau app
   ard         Launch ARD Mediathek app
+  discover    Discover webOS TVs on the local network via SSDP
   bonus       Add 45-minute bonus time (+45m) via FRITZ!Box TR-064
   block       Block internet access via FRITZ!Box TR-064
   unblock     Unblock internet access via FRITZ!Box TR-064
@@ -130,6 +131,39 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println("ARD Mediathek launched.")
+
+	case "discover":
+		fmt.Println("Scanning local network for webOS TVs via SSDP...")
+		tvs, err := webos.DiscoverTVs(ctx, 3*time.Second)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Discovery failed: %v\n", err)
+			os.Exit(1)
+		}
+		if len(tvs) == 0 {
+			fmt.Println("No webOS TVs found on the local network.")
+			return
+		}
+		fmt.Printf("Discovered %d TV(s):\n", len(tvs))
+		for i, tv := range tvs {
+			fmt.Printf("\n[%d] %s\n", i+1, tv.Name)
+			fmt.Printf("    Host:         %s\n", tv.Host)
+			if tv.ModelName != "" {
+				fmt.Printf("    Model:        %s (%s)\n", tv.ModelName, tv.ModelNumber)
+			}
+			// Attempt to resolve MAC address via SSAP
+			tvClient := webos.NewClient(tv.Host, keyStore)
+			wifiMAC, wiredMAC, err := tvClient.ResolveMacAddress(ctx)
+			if err == nil {
+				if wifiMAC != "" {
+					fmt.Printf("    Wi-Fi MAC:    %s\n", wifiMAC)
+				}
+				if wiredMAC != "" {
+					fmt.Printf("    Wired MAC:    %s\n", wiredMAC)
+				}
+			} else {
+				fmt.Printf("    MAC:          (query failed: %v)\n", err)
+			}
+		}
 
 	case "bonus":
 		fmt.Printf("Extending bonus time (+45m) for %s via FRITZ!Box TR-064...\n", *hostFlag)

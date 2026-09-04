@@ -113,11 +113,12 @@ func (c *Client) Pair(ctx context.Context) (string, error) {
 }
 
 func (c *Client) sendRequest(ctx context.Context, requestID, uri string) error {
-	_, err := c.sendRequestWithPayload(ctx, requestID, uri, nil)
+	_, err := c.SendRequestWithPayload(ctx, requestID, uri, nil)
 	return err
 }
 
-func (c *Client) sendRequestWithPayload(ctx context.Context, requestID, uri string, payload map[string]any) (json.RawMessage, error) {
+// SendRequestWithPayload sends an arbitrary SSAP request with payload and waits for response.
+func (c *Client) SendRequestWithPayload(ctx context.Context, requestID, uri string, payload map[string]any) (json.RawMessage, error) {
 	conn, err := c.connect(ctx)
 	if err != nil {
 		return nil, err
@@ -182,12 +183,12 @@ func (c *Client) Pause(ctx context.Context) error {
 
 // ListLaunchPoints retrieves the launch points (installed apps visible on the launcher).
 func (c *Client) ListLaunchPoints(ctx context.Context) (json.RawMessage, error) {
-	return c.sendRequestWithPayload(ctx, "launchPoints_0", "ssap://com.webos.applicationManager/listLaunchPoints", nil)
+	return c.SendRequestWithPayload(ctx, "launchPoints_0", "ssap://com.webos.applicationManager/listLaunchPoints", nil)
 }
 
 // ListApps retrieves the full list of installed apps.
 func (c *Client) ListApps(ctx context.Context) (json.RawMessage, error) {
-	return c.sendRequestWithPayload(ctx, "listApps_0", "ssap://com.webos.applicationManager/listApps", nil)
+	return c.SendRequestWithPayload(ctx, "listApps_0", "ssap://com.webos.applicationManager/listApps", nil)
 }
 
 // LaunchApp launches an application by its ID.
@@ -204,7 +205,7 @@ func (c *Client) LaunchAppWithParams(ctx context.Context, appID string, params m
 	if len(params) > 0 {
 		payload["params"] = params
 	}
-	return c.sendRequestWithPayload(ctx, "launch_0", URILaunch, payload)
+	return c.SendRequestWithPayload(ctx, "launch_0", URILaunch, payload)
 }
 
 // LaunchTagesschau pairs (reusing a stored key when available) and launches the Tagesschau app.
@@ -222,7 +223,17 @@ func (c *Client) Open(ctx context.Context, target string) (json.RawMessage, erro
 	payload := map[string]any{
 		"target": target,
 	}
-	return c.sendRequestWithPayload(ctx, "open_0", "ssap://system.launcher/open", payload)
+	return c.SendRequestWithPayload(ctx, "open_0", "ssap://system.launcher/open", payload)
+}
+
+// GetConnectionInfo queries network interface information (wired/wifi MAC, IP, etc.)
+func (c *Client) GetConnectionInfo(ctx context.Context) (json.RawMessage, error) {
+	return c.SendRequestWithPayload(ctx, "connInfo_0", URIGetConnectionInfo, nil)
+}
+
+// GetSystemInfo queries basic system information (model, etc.)
+func (c *Client) GetSystemInfo(ctx context.Context) (json.RawMessage, error) {
+	return c.SendRequestWithPayload(ctx, "sysInfo_0", URIGetSystemInfo, nil)
 }
 
 
