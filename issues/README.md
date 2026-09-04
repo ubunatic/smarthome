@@ -37,3 +37,4 @@
 | 033 | [033-share-tv-ip-and-mac-via-qr-code-across-go-cli-and-app.md](033-share-tv-ip-and-mac-via-qr-code-across-go-cli-and-app.md) | Share TV IP and MAC via QR code across Go CLI and App | Open |
 | 034 | [034-allow-setting-color-theme-of-app.md](034-allow-setting-color-theme-of-app.md) | Allow setting color theme of app | Open |
 | 035 | [035-compact-qr-payload-and-unicode-sextant-renderer.md](035-compact-qr-payload-and-unicode-sextant-renderer.md) | Compact QR payload and Unicode sextant renderer | Closed |
+| 036 | [036-fix-qr-scanner-autofocus-and-recognition.md](036-fix-qr-scanner-autofocus-and-recognition.md) | Fix QR scanner camera autofocus and recognition stability | Open |
