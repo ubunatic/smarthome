@@ -1,6 +1,6 @@
 # 036 — Fix QR scanner camera autofocus and recognition stability
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Bug
@@ -15,15 +15,15 @@ When scanning QR codes (such as FRITZ!Box pairing codes from screens and termina
 ## 2. Technical Specification / Findings
 
 1. `zxing-android-embedded` camera settings:
-   - Verify camera continuous autofocus mode (`CameraSettings.isAutoFocusEnabled`, `CameraSettings.isContinuousFocusEnabled`, `CameraSettings.setAutoFocusMode`).
-   - Configure ZXing `DecoratedBarcodeView` / `CameraSettings` in custom `FritzQrCaptureActivity` or `CaptureManager` to ensure continuous picture/video focus mode is active and camera preview parameters are optimized.
-   - Configure decode hints if applicable (`DecodeHintType.TRY_HARDER`, inverted barcode support).
-2. Layout & Capture Activity:
-   - Enhance `FritzQrCaptureActivity` to customize the `CompoundBarcodeView` / `DecoratedBarcodeView` camera configuration and ensure autofocus is explicitly requested and active.
+   - Configure `FritzQrCaptureActivity` in `onCreate()` to set `CameraSettings` with `isAutoFocusEnabled = true`, `isContinuousFocusEnabled = true`, `focusMode = CameraSettings.FocusMode.CONTINUOUS`, `isExposureEnabled = true`, `isMeteringEnabled = true`, and `isBarcodeSceneModeEnabled = true`.
+   - Configure `DefaultDecoderFactory` with `DecodeHintType.TRY_HARDER` and `Intents.Scan.MIXED_SCAN` (supporting regular and inverted QR codes).
+   - In `MainActivity.kt`, pass `Intents.Scan.SCAN_TYPE = MIXED_SCAN` and `TRY_HARDER = true` in `ScanOptions`.
+   - In `AndroidManifest.xml`, declare `<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />`.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Inspect and configure `CameraSettings` (continuous autofocus, exposure, decode hints) in `FritzQrCaptureActivity` / `MainActivity`.
-- [ ] Ensure autofocus is enabled and functioning in the scanner camera lifecycle.
-- [ ] Build and verify with `./gradlew assembleDebug` and `make check`.
-- [ ] Deploy with `make install` to connected device `SP81B253A001353` and verify autofocus operation.
+- [x] Inspect and configure `CameraSettings` (continuous autofocus, exposure, decode hints) in `FritzQrCaptureActivity` / `MainActivity`.
+- [x] Ensure autofocus is enabled and functioning in the scanner camera lifecycle.
+- [x] Build and verify with `./gradlew assembleDebug` and `make check`.
+- [x] Deploy with `make install` to connected device `SP81B253A001353` and verify autofocus operation.
+

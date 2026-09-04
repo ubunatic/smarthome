@@ -14,6 +14,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.zxing.BarcodeFormat
+import com.google.zxing.DecodeHintType
+import com.google.zxing.client.android.Intents
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.journeyapps.barcodescanner.BarcodeEncoder
@@ -339,7 +341,9 @@ class MainActivity : AppCompatActivity() {
                 .setPrompt(getString(R.string.fritz_scan_prompt))
                 .setBeepEnabled(false)
                 .setBarcodeImageEnabled(false)
-                .setOrientationLocked(true),
+                .setOrientationLocked(true)
+                .addExtra(Intents.Scan.SCAN_TYPE, Intents.Scan.MIXED_SCAN)
+                .addExtra(DecodeHintType.TRY_HARDER.name, true),
         )
     }
 
