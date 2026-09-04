@@ -44,3 +44,4 @@
 | 040 | [040-cleanup-go-qr-flags-and-remove-redundant-aliases.md](040-cleanup-go-qr-flags-and-remove-redundant-aliases.md) | Cleanup Go QR flags and remove redundant aliases | Closed |
 | 041 | [041-unify-go-cli-into-smarthome-companion-app-with-cobra.md](041-unify-go-cli-into-smarthome-companion-app-with-cobra.md) | Unify Go CLI into smarthome companion app with Cobra | Closed |
 | 042 | [042-fix-tv-qr-mac-overwrite-and-prefer-hostname.md](042-fix-tv-qr-mac-overwrite-and-prefer-hostname.md) | Fix TV QR MAC overwrite and prefer hostname over raw IP | Open |
+| 043 | [043-clear-consumed-deep-link-intent-to-prevent-reprompt-on-activity-restart.md](043-clear-consumed-deep-link-intent-to-prevent-reprompt-on-activity-restart.md) | Clear consumed deep-link intent to prevent re-prompt on activity restart | Open |
