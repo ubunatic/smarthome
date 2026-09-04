@@ -413,6 +413,19 @@ footer {
 .footer-links a { color: var(--muted); }
 .footer-links a:hover { color: var(--ink); }
 
+/* Policy pages (rendered from docs/*.md) */
+.policy-body { max-width: 42rem; color: var(--muted); }
+.policy-body p { margin-bottom: 1rem; }
+.policy-body ul { margin: 0 0 1.2rem 1.4rem; }
+.policy-body li { margin-bottom: 0.4rem; }
+.policy-heading {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 2rem 0 0.8rem;
+}
+.policy-heading:first-child { margin-top: 0; }
+
 @media (max-width: 860px) {
   .hero { grid-template-columns: 1fr; gap: 2rem; padding: 2.5rem 1.5rem; }
   .nav-links { display: none; }

@@ -29,5 +29,5 @@
 | 025 | [025-keep-qr-scanner-orientation-stable-during-account-import.md](025-keep-qr-scanner-orientation-stable-during-account-import.md) | Keep QR scanner orientation stable during account import | Closed |
 | 026 | [026-restrict-cleartext-traffic-with-network-security-config.md](026-restrict-cleartext-traffic-with-network-security-config.md) | Restrict cleartext traffic with network security config | Closed |
 | 027 | [027-create-project-website-for-apk-distribution.md](027-create-project-website-for-apk-distribution.md) | Create project website for direct APK distribution | Closed |
-| 028 | [028-privacy-policy-link-404s-on-the-live-website.md](028-privacy-policy-link-404s-on-the-live-website.md) | Privacy Policy link 404s on the live website | Open |
+| 028 | [028-privacy-policy-link-404s-on-the-live-website.md](028-privacy-policy-link-404s-on-the-live-website.md) | Privacy Policy link 404s on the live website | In Progress — rendered locally, ready to deploy (`uman website sync smarthome` pending) |
 | 029 | [029-close-out-tracker-drift-on-shipped-tickets.md](029-close-out-tracker-drift-on-shipped-tickets.md) | Close out tracker drift on shipped tickets | Closed |

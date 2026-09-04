@@ -62,7 +62,53 @@ then
     pass "Website distribution assets and legal notices verified"
 fi
 
-# 6. Network Security Config — verify cleartext traffic is restricted
+# 6. Website internal link liveness — every internal href in website/**/*.html
+#    must resolve to a real file under website/. Offline/hermetic: no network
+#    calls, only local filesystem checks (see issue 028).
+if test -d "website"
+then
+    website_html_files=$(find website -name '*.html' | sort)
+    for html_file in $website_html_files
+    do
+        html_dir=$(dirname "$html_file")
+        hrefs=$(grep -o 'href="[^"]*"' "$html_file" | sed -E 's/^href="(.*)"$/\1/' || true)
+        for href in $hrefs
+        do
+            case "$href" in
+            '#'*|mailto:*|tel:*|javascript:*)
+                continue
+                ;;
+            https://ubunatic.com/smarthome*)
+                target="website${href#https://ubunatic.com/smarthome}"
+                ;;
+            http://*|https://*)
+                continue
+                ;;
+            *)
+                target="$html_dir/${href%%#*}"
+                target="${target%%\?*}"
+                ;;
+            esac
+            case "$target" in
+            */) target="${target}index.html" ;;
+            esac
+            resolved_dir=$(CDPATH= cd -- "$(dirname "$target")" 2>/dev/null && pwd || true)
+            if test -n "$resolved_dir"
+            then resolved="$resolved_dir/$(basename "$target")"
+            else resolved=""
+            fi
+            if test -n "$resolved" && test -d "$resolved"
+            then resolved="${resolved%/}/index.html"
+            fi
+            if test -z "$resolved" || ! test -f "$resolved"
+            then fail "Dead internal link '$href' in $html_file (expected file under website/)"
+            fi
+        done
+    done
+    pass "All internal website links resolve to existing files"
+fi
+
+# 7. Network Security Config — verify cleartext traffic is restricted
 manifest="app/src/main/AndroidManifest.xml"
 if grep -q 'android:usesCleartextTraffic="true"' "$manifest"
 then fail "Global usesCleartextTraffic='true' found in AndroidManifest.xml — must use network_security_config.xml"

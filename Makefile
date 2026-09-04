@@ -77,6 +77,9 @@ setup-android-sdk: ⚙️  # install the Android SDK in user space when needed
 		echo "sdkmanager not available, skipping package install"; \
 	fi
 
+website-privacy: ⚙️  # render website/privacy/index.html from docs/PrivacyPolicy.md
+	./scripts/render-privacy-policy.sh
+
 license-lint: ⚙️  # verify REUSE license compliance
 	@reuse lint
 

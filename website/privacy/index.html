@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Smarthome</title>
+  <meta name="description" content="Smarthome Privacy Policy: local-network Android app, zero cloud, zero telemetry.">
+
+  <link rel="icon" type="image/svg+xml" href="../logo.svg">
+  <link rel="stylesheet" href="../index.css">
+</head>
+<body>
+  <header class="site-head">
+    <nav class="wrap nav" aria-label="Main navigation">
+      <a class="brand" href="../index.html#top">
+        <img class="brand-icon" src="../logo.svg" alt="Smarthome logo">
+        <span>Smarthome</span>
+      </a>
+      <div class="nav-links">
+        <a href="../index.html#top">Home</a>
+        <a class="btn" href="https://codeberg.org/ubunatic/smarthome" rel="noopener">Codeberg</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="wrap" style="padding: 3.5rem 0;" aria-label="Privacy Policy">
+      <h1 style="font-size: 2.25rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.6rem;">Privacy Policy</h1>
+      <p class="hero-note" style="margin-bottom: 2rem;">3 September 2026</p>
+      <div class="policy-body">
+        <p>Smarthome is a local-network application developed by Ubunatic. It controls compatible devices on the user's own network. The application does not contain advertising, analytics, telemetry, or a developer-operated cloud service.</p>
+        <h2 class="policy-heading">Data handled by the application</h2>
+        <ul>
+          <li>FRITZ!Box host, port, username, and password are entered by the user or imported from another Smarthome installation. They are encrypted at rest using the Android Keystore and encrypted shared preferences.</li>
+          <li>TV connection information and application preferences are stored locally on the device.</li>
+          <li>Camera access is used only while the user scans an encrypted Smarthome account QR code. Images from the camera are processed on-device and are not stored or transmitted by Smarthome.</li>
+          <li>Account-transfer QR codes contain authenticated encrypted data, not plaintext credentials. The receiving user must also enter the six-digit pairing code shown by the sending device.</li>
+        </ul>
+        <h2 class="policy-heading">Network communication</h2>
+        <p>Smarthome communicates directly with the user's FRITZ!Box and television over the local network. It does not transmit credentials, camera images, usage information, or other personal data to the developer. Device vendors may independently process traffic according to the configuration and privacy terms of their products.</p>
+        <h2 class="policy-heading">Sharing and retention</h2>
+        <p>The developer does not receive, collect, sell, or share user data through the application. Local credentials and preferences remain on the Android device until the user clears the application's storage or uninstalls it.</p>
+        <h2 class="policy-heading">User controls</h2>
+        <p>Users can replace their stored FRITZ!Box credentials from the application's Settings action. Android's application settings can clear all locally stored Smarthome data. Uninstalling the application also removes its local data according to Android platform behavior.</p>
+        <h2 class="policy-heading">Contact</h2>
+        <p>Developer: Ubunatic</p>
+        <p>Project website and support information: <a href="https://ubunatic.com/smarthome/" rel="noopener">https://ubunatic.com/smarthome/</a></p>
+        <p>Source repository: <a href="https://codeberg.org/ubunatic/smarthome" rel="noopener">https://codeberg.org/ubunatic/smarthome</a></p>
+        <p>Changes to this policy will be published in the source repository with an updated effective date.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-nav">
+        <div class="brand">
+          <img class="brand-icon" src="../logo.svg" alt="Smarthome logo">
+          <span>Smarthome</span>
+        </div>
+        <div class="footer-links">
+          <a href="../privacy/">Privacy Policy</a>
+          <a href="https://ubunatic.com/impressum/">Impressum</a>
+          <a href="https://codeberg.org/ubunatic/smarthome">Source Code</a>
+          <a href="https://ubunatic.com/">Ubunatic</a>
+        </div>
+      </div>
+      <p style="font-size: 0.82rem; color: var(--muted);">
+        Copyright &copy; 2026 Uwe Jugel &lt;uwe@ubunatic.com&gt;. Licensed under GNU AGPL-3.0-or-later.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

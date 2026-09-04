@@ -1,6 +1,6 @@
 # 028 — Privacy Policy link 404s on the live website
 
-**Status**: Open
+**Status**: In Progress — rendered locally, ready to deploy (`uman website sync smarthome` pending)
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Bug
@@ -48,7 +48,22 @@ policy link is exactly the claim a user or regulator would check first.
 
 ## 3. Exit Criteria
 
-- [ ] `website/privacy/index.html` exists, REUSE-compliant, content matching `docs/PrivacyPolicy.md`.
-- [ ] `scripts/check-legal-compliance` fails when an internal website link has no target file.
-- [ ] `make check` green with the new assertion.
-- [ ] `curl -sI https://ubunatic.com/smarthome/privacy/` returns 200 after sync.
+- [x] `website/privacy/index.html` exists, REUSE-compliant, content matching `docs/PrivacyPolicy.md`.
+      Rendered by `./scripts/render-privacy-policy.sh` (also `make website-privacy`) from
+      `docs/PrivacyPolicy.md`, reusing `website/index.css` and the same header/footer markup
+      as `website/index.html`. `docs/PrivacyPolicy.md` remains the single source of truth;
+      the HTML is a build artifact, not a hand-maintained copy. `reuse lint` reports
+      119/119 files with copyright and license information (covered by the repo-wide
+      aggregate annotation in `REUSE.toml`, matching `website/index.html`'s convention of no
+      per-file SPDX header).
+- [x] `scripts/check-legal-compliance` fails when an internal website link has no target file.
+      Added a new check that walks every `href` in `website/**/*.html`, resolves internal and
+      `https://ubunatic.com/smarthome/...` links against the local `website/` tree, and fails
+      on any that don't resolve to a real file — purely offline (no network calls). Verified
+      it is not a no-op by temporarily removing `website/privacy/index.html` and confirming
+      the script failed with `Dead internal link 'https://ubunatic.com/smarthome/privacy/' in
+      website/index.html`, then restored the file and re-ran green.
+- [x] `make check` green with the new assertion. (`make legal-check` and `make check` both
+      pass locally; `make install` does not apply to this website-only change.)
+- [ ] `curl -sI https://ubunatic.com/smarthome/privacy/` returns 200 after sync. Not yet run —
+      deployment (`uman website sync smarthome`) is intentionally left to the user.
