@@ -39,3 +39,4 @@
 | 035 | [035-compact-qr-payload-and-unicode-sextant-renderer.md](035-compact-qr-payload-and-unicode-sextant-renderer.md) | Compact QR payload and Unicode sextant renderer | Closed |
 | 036 | [036-fix-qr-scanner-autofocus-and-recognition.md](036-fix-qr-scanner-autofocus-and-recognition.md) | Fix QR scanner camera autofocus and recognition stability | Open |
 | 037 | [037-go-terminal-qr-to-png-to-app-scan-integration-test.md](037-go-terminal-qr-to-png-to-app-scan-integration-test.md) | Go QR -> pty/terminal -> PNG -> App code QR scan integration test | Open |
+| 038 | [038-make-qr-exchange-payload-ultra-compact.md](038-make-qr-exchange-payload-ultra-compact.md) | Make QR exchange data ultra-compact | Open |
