@@ -1,6 +1,6 @@
 # 045 — Discover FRITZ!Box profile dynamically for target IP/MAC instead of hardcoding
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Moderate
 **Category**: Feature
@@ -27,8 +27,8 @@ Instead of assuming a static profile or hardcoding device references, the client
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Implement host entry and profile discovery by IP/MAC in Go TR-064 client (`internal/fritzbox/tr064.go`).
-- [ ] Implement host entry and profile discovery in Kotlin `FritzBoxTr064Client.kt`.
-- [ ] Display discovered profile name / ID in dashboard budget card and CLI status.
-- [ ] Add unit tests for response parsing and dynamic profile handling.
-- [ ] Run `make check` and verify on device.
+- [x] Implement host entry and profile discovery by IP/MAC in Go TR-064 client (`internal/fritzbox/tr064.go`).
+- [x] Implement host entry and profile discovery in Kotlin `FritzBoxTr064Client.kt`.
+- [x] Display discovered profile name / ID in dashboard budget card and CLI status.
+- [x] Add unit tests for response parsing and dynamic profile handling.
+- [x] Run `make check` and verify on device.

@@ -1,6 +1,6 @@
 # 043 — Clear consumed deep-link intent to prevent re-prompt on activity restart
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Bug
@@ -22,6 +22,6 @@ When the user opens a deep link URI (`smarthome://pair?...` or `smarthome://tv?.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Clear `intent.data = null` / update `intent` in `MainActivity.kt` after processing incoming deep link.
-- [ ] Verify that importing via deep link followed by rotating screen or activity reload does not re-open the dialog.
-- [ ] Run `make check` and verify on device.
+- [x] Clear `intent.data = null` / update `intent` in `MainActivity.kt` after processing incoming deep link.
+- [x] Verify that importing via deep link followed by rotating screen or activity reload does not re-open the dialog.
+- [x] Run `make check` and verify on device.

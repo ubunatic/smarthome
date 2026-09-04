@@ -1,6 +1,6 @@
 # 044 — Add clear buttons to app settings
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P3 (Low)
 **Severity**: Minor
 **Category**: Feature
@@ -26,7 +26,7 @@ Users configuring or resetting TV settings (host, MAC address) or FRITZ!Box cred
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Add `app:endIconMode="clear_text"` to setting text inputs in `dialog_settings.xml`.
-- [ ] Add clear action handling or buttons in `MainActivity.kt` settings dialog.
-- [ ] Verify UI visually and build with `./gradlew assembleDebug`.
-- [ ] Run `make check` and verify on device.
+- [x] Add `app:endIconMode="clear_text"` to setting text inputs in `dialog_settings.xml`.
+- [x] Add clear action handling or buttons in `MainActivity.kt` settings dialog.
+- [x] Verify UI visually and build with `./gradlew assembleDebug`.
+- [x] Run `make check` and verify on device.
