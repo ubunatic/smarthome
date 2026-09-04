@@ -1,6 +1,6 @@
 # 023 — Share FRITZ!Box account details via QR code to another app instance
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P3 (Low)
 **Severity**: Trivial
 **Category**: Feature / UX

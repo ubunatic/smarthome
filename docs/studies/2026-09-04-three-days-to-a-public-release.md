@@ -148,16 +148,18 @@ in the repo and is referenced by ticket 027's Related header, but no `website/pr
 was ever created, so `uman website sync` had nothing to publish. This is a broken promise on a
 public page for an app that markets itself on privacy, and it is legally awkward for a
 German-published Android app. **How it was caught**: fetching every link on the live page during
-this retrospective — not by any test, review, or the `legal-check` target. **Fix**: not yet
-applied; needs a ticket (render `docs/PrivacyPolicy.md` to `website/privacy/index.html`, add a
-link-liveness assertion to `scripts/check-legal-compliance`, re-sync).
+this retrospective — not by any test, review, or the `legal-check` target. **Fix**: filed as
+ticket [028](../../issues/028-privacy-policy-link-404s-on-the-live-website.md) (render
+`docs/PrivacyPolicy.md` to `website/privacy/index.html`, add a link-liveness assertion to
+`scripts/check-legal-compliance`, re-sync); still open as of this writing.
 
 Note the near-miss inside the near-miss: `make legal-check` *does* check for Impressum and AGPL
 source links, and it passed. It checks that the strings exist, not that the URLs resolve.
 
 ### 4.2 Tracker drift — four tickets lie about their status
 
-`harnez find -d smarthome issues status:open` returns 7 tickets. At least four are stale:
+`harnez find -d smarthome issues status:open` returned 7 tickets when this study was written.
+Four were stale:
 
 | # | Says | Reality |
 |---|---|---|
@@ -169,8 +171,9 @@ source links, and it passed. It checks that the strings exist, not that the URLs
 This directly violates the repo's own AGENTS.md rule ("commit issue changes immediately") in its
 closing direction: opening and progress-noting was disciplined, *closing* was not. The failure
 mode is structural — a session ends on a green build and a commit, and nobody is holding the
-"flip the header to Closed" step. Every one of these is one line of frontmatter plus
-`harnez index`.
+"flip the header to Closed" step. Every one of these was one line of frontmatter plus
+`harnez index`. Corrected and recorded as ticket
+[029](../../issues/029-close-out-tracker-drift-on-shipped-tickets.md).
 
 ### 4.3 The security cleanup was retroactive, not preventive
 

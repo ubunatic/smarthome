@@ -1,6 +1,6 @@
 # 025 — Keep QR scanner orientation stable during account import
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Moderate
 **Category**: Bug
