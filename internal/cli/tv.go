@@ -1,0 +1,788 @@
+package cli
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/spf13/cobra"
+	"github.com/ubunatic/smarthome/internal/fritzbox"
+	"github.com/ubunatic/smarthome/internal/termqr"
+	"github.com/ubunatic/smarthome/internal/webos"
+)
+
+const (
+	defaultTVHost = "tv.local"
+	defaultTVMAC  = webos.DefaultMAC
+)
+
+// TVOptions holds persistent options for TV subcommands.
+type TVOptions struct {
+	Host       string
+	MAC        string
+	ConfigPath string
+	Timeout    time.Duration
+}
+
+// TVShareOptions holds flags for the TV share/QR command.
+type TVShareOptions struct {
+	Format  string
+	Half    bool
+	Sextant bool
+	Quad    bool
+	Full    bool
+	Both    bool
+	Invert  bool
+	URI     bool
+	Raw     bool
+}
+
+// NewTVCmd returns the tv / example-tv command group.
+func NewTVCmd() *cobra.Command {
+	opts := &TVOptions{}
+
+	cmd := &cobra.Command{
+		Use:     "tv",
+		Aliases: []string{"example-tv"},
+		Short:   "LG webOS TV (Example TV) control and configuration",
+		Long:    "Control LG webOS TVs, power management (Wake-on-LAN / Turn Off), playback, app launching, SSDP discovery, and QR sharing.",
+	}
+
+	pflags := cmd.PersistentFlags()
+	pflags.StringVar(&opts.Host, "host", "", "IP or hostname of TV (default from config or 'tv.local')")
+	pflags.StringVar(&opts.MAC, "mac", "", "MAC address of TV for Wake-on-LAN (default from config)")
+	pflags.StringVar(&opts.ConfigPath, "config", "", "Path to config file (~/.config/smarthome/config.json)")
+	pflags.DurationVar(&opts.Timeout, "timeout", 30*time.Second, "Timeout for TV commands")
+
+	cmd.AddCommand(
+		newTVOnCmd(opts),
+		newTVOffCmd(opts),
+		newTVPairCmd(opts),
+		newTVPlayCmd(opts),
+		newTVPauseCmd(opts),
+		newTVAppsCmd(opts),
+		newTVTagesschauCmd(opts),
+		newTVArdCmd(opts),
+		newTVLaunchCmd(opts),
+		newTVOpenCmd(opts),
+		newTVDiscoverCmd(opts),
+		newTVConfigCmd(opts),
+		newTVShareCmd(opts),
+		newTVBonusCmd(opts),
+		newTVBlockCmd(opts),
+		newTVUnblockCmd(opts),
+	)
+
+	return cmd
+}
+
+func resolveTVParams(opts *TVOptions) (host string, mac string, name string, err error) {
+	cfgPath := opts.ConfigPath
+	if cfgPath == "" {
+		cfgPath, _ = webos.DefaultConfigPath()
+	}
+	persisted, _ := webos.LoadTvConfig(cfgPath)
+
+	host = opts.Host
+	if host == "" {
+		if persisted != nil && persisted.Host != "" {
+			host = persisted.Host
+		} else {
+			host = defaultTVHost
+		}
+	}
+
+	mac = opts.MAC
+	if mac == "" {
+		if persisted != nil && persisted.MAC != "" {
+			mac = persisted.MAC
+		} else {
+			mac = defaultTVMAC
+		}
+	}
+
+	if persisted != nil {
+		name = persisted.Name
+	}
+
+	return host, mac, name, nil
+}
+
+func getWebOSClient(opts *TVOptions) (*webos.Client, error) {
+	host, _, _, err := resolveTVParams(opts)
+	if err != nil {
+		return nil, err
+	}
+	keyStorePath, err := webos.DefaultKeyStorePath()
+	if err != nil {
+		return nil, fmt.Errorf("resolving key store path: %w", err)
+	}
+	keyStore := webos.FileKeyStore{Path: keyStorePath}
+	return webos.NewClient(host, keyStore), nil
+}
+
+func newTVOnCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "on",
+		Short:        "Turn on TV via Wake-on-LAN",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			_, mac, _, err := resolveTVParams(opts)
+			if err != nil {
+				return err
+			}
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Waking up TV (MAC: %s)...\n", mac)
+			if err := webos.WakeOnLan(mac, webos.DefaultBroadcast); err != nil {
+				return fmt.Errorf("send Wake-on-LAN packet: %w", err)
+			}
+			fmt.Fprintln(out, "Wake-on-LAN magic packet sent.")
+			return nil
+		},
+	}
+}
+
+func newTVOffCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "off",
+		Short:        "Turn off TV",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Turning off %s...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := client.TurnOff(ctx); err != nil {
+				return fmt.Errorf("turning off TV: %w", err)
+			}
+			fmt.Fprintln(out, "TV is turning off.")
+			return nil
+		},
+	}
+}
+
+func newTVPairCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "pair",
+		Short:        "Pair with TV and save client key",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			keyStorePath, _ := webos.DefaultKeyStorePath()
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Connecting to %s to pair (check TV screen if prompted)...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			key, err := client.Pair(ctx)
+			if err != nil {
+				return fmt.Errorf("pairing failed: %w", err)
+			}
+			fmt.Fprintf(out, "Pairing successful! Client key saved to %s (key: %s)\n", keyStorePath, key)
+			return nil
+		},
+	}
+}
+
+func newTVPlayCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "play",
+		Short:        "Resume media playback",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Sending play to %s...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := client.Play(ctx); err != nil {
+				return fmt.Errorf("send play: %w", err)
+			}
+			fmt.Fprintln(out, "Play sent.")
+			return nil
+		},
+	}
+}
+
+func newTVPauseCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "pause",
+		Short:        "Pause media playback",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Sending pause to %s...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := client.Pause(ctx); err != nil {
+				return fmt.Errorf("send pause: %w", err)
+			}
+			fmt.Fprintln(out, "Pause sent.")
+			return nil
+		},
+	}
+}
+
+func newTVAppsCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "apps",
+		Short:        "List installed applications / launch points",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Querying launch points from %s...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			payload, err := client.ListLaunchPoints(ctx)
+			if err != nil {
+				return fmt.Errorf("list launch points: %w", err)
+			}
+			fmt.Fprintln(out, string(payload))
+			return nil
+		},
+	}
+}
+
+func newTVTagesschauCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "tagesschau",
+		Short:        "Launch Tagesschau app",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Launching Tagesschau on %s...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := client.LaunchTagesschau(ctx); err != nil {
+				return fmt.Errorf("launch Tagesschau: %w", err)
+			}
+			fmt.Fprintln(out, "Tagesschau launched.")
+			return nil
+		},
+	}
+}
+
+func newTVArdCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "ard",
+		Short:        "Launch ARD Mediathek app",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Launching ARD Mediathek on %s...\n", host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := client.LaunchArd(ctx); err != nil {
+				return fmt.Errorf("launch ARD Mediathek: %w", err)
+			}
+			fmt.Fprintln(out, "ARD Mediathek launched.")
+			return nil
+		},
+	}
+}
+
+func newTVLaunchCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "launch <appId> [params-json]",
+		Short:        "Launch an application by ID or alias (tagesschau, ard)",
+		Args:         cobra.MinimumNArgs(1),
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			appID := args[0]
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			switch appID {
+			case "tagesschau":
+				fmt.Fprintf(out, "Launching Tagesschau on %s...\n", host)
+				if err := client.LaunchTagesschau(ctx); err != nil {
+					return fmt.Errorf("launch Tagesschau: %w", err)
+				}
+				fmt.Fprintln(out, "Tagesschau launched.")
+				return nil
+			case "ard":
+				fmt.Fprintf(out, "Launching ARD Mediathek on %s...\n", host)
+				if err := client.LaunchArd(ctx); err != nil {
+					return fmt.Errorf("launch ARD Mediathek: %w", err)
+				}
+				fmt.Fprintln(out, "ARD Mediathek launched.")
+				return nil
+			}
+
+			var params map[string]any
+			if len(args) >= 2 {
+				if err := json.Unmarshal([]byte(args[1]), &params); err != nil {
+					return fmt.Errorf("invalid params JSON: %w", err)
+				}
+			}
+
+			fmt.Fprintf(out, "Launching %s on %s...\n", appID, host)
+			resp, err := client.LaunchAppWithParams(ctx, appID, params)
+			if err != nil {
+				return fmt.Errorf("launch app %s: %w", appID, err)
+			}
+			fmt.Fprintln(out, string(resp))
+			return nil
+		},
+	}
+}
+
+func newTVOpenCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "open <target-uri>",
+		Short:        "Open a URL or target URI on the TV",
+		Args:         cobra.ExactArgs(1),
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			target := args[0]
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Opening target %s on %s...\n", target, host)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			resp, err := client.Open(ctx, target)
+			if err != nil {
+				return fmt.Errorf("open target: %w", err)
+			}
+			fmt.Fprintln(out, string(resp))
+			return nil
+		},
+	}
+}
+
+func newTVDiscoverCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "discover",
+		Short:        "Discover webOS TVs on the local network via SSDP",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			out := cmd.OutOrStdout()
+			fmt.Fprintln(out, "Scanning local network for webOS TVs via SSDP...")
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			tvs, err := webos.DiscoverTVs(ctx, 3*time.Second)
+			if err != nil {
+				return fmt.Errorf("discovery failed: %w", err)
+			}
+			if len(tvs) == 0 {
+				fmt.Fprintln(out, "No webOS TVs found on the local network.")
+				return nil
+			}
+
+			keyStorePath, _ := webos.DefaultKeyStorePath()
+			keyStore := webos.FileKeyStore{Path: keyStorePath}
+
+			fmt.Fprintf(out, "Discovered %d TV(s):\n", len(tvs))
+			for i, tv := range tvs {
+				fmt.Fprintf(out, "\n[%d] %s\n", i+1, tv.Name)
+				fmt.Fprintf(out, "    Host:         %s\n", tv.Host)
+				if tv.ModelName != "" {
+					fmt.Fprintf(out, "    Model:        %s (%s)\n", tv.ModelName, tv.ModelNumber)
+				}
+				tvClient := webos.NewClient(tv.Host, keyStore)
+				wifiMAC, wiredMAC, err := tvClient.ResolveMacAddress(ctx)
+				if err == nil {
+					if wifiMAC != "" {
+						fmt.Fprintf(out, "    Wi-Fi MAC:    %s\n", wifiMAC)
+					}
+					if wiredMAC != "" {
+						fmt.Fprintf(out, "    Wired MAC:    %s\n", wiredMAC)
+					}
+				} else {
+					fmt.Fprintf(out, "    MAC:          (query failed: %v)\n", err)
+				}
+			}
+			return nil
+		},
+	}
+}
+
+func newTVConfigCmd(opts *TVOptions) *cobra.Command {
+	var cfgSetHost string
+	var cfgSetMAC string
+	var cfgSetName string
+
+	cmd := &cobra.Command{
+		Use:          "config",
+		Short:        "View or set TV configuration (~/.config/smarthome/config.json)",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfgPath := opts.ConfigPath
+			if cfgPath == "" {
+				var err error
+				cfgPath, err = webos.DefaultConfigPath()
+				if err != nil {
+					return fmt.Errorf("resolving default config path: %w", err)
+				}
+			}
+
+			persistedTvCfg, _ := webos.LoadTvConfig(cfgPath)
+			out := cmd.OutOrStdout()
+
+			if cfgSetHost != "" || cfgSetMAC != "" || cfgSetName != "" {
+				current := persistedTvCfg
+				if current == nil {
+					current = &webos.TvConfig{}
+				}
+				if cfgSetHost != "" {
+					current.Host = cfgSetHost
+				}
+				if cfgSetMAC != "" {
+					current.MAC = webos.CanonicalMAC(cfgSetMAC)
+				}
+				if cfgSetName != "" {
+					current.Name = cfgSetName
+				}
+				if err := webos.SaveTvConfig(cfgPath, current); err != nil {
+					return fmt.Errorf("save TV config to %s: %w", cfgPath, err)
+				}
+				fmt.Fprintf(out, "TV config saved to %s:\n", cfgPath)
+				fmt.Fprintf(out, "  Host: %s\n", current.Host)
+				fmt.Fprintf(out, "  MAC:  %s\n", current.MAC)
+				if current.Name != "" {
+					fmt.Fprintf(out, "  Name: %s\n", current.Name)
+				}
+				return nil
+			}
+
+			if persistedTvCfg == nil {
+				fmt.Fprintln(out, "No TV configuration found. Set with: smarthome tv config --host <ip> --mac <mac> [--name <name>]")
+			} else {
+				fmt.Fprintf(out, "TV Configuration (%s):\n", cfgPath)
+				fmt.Fprintf(out, "  Host: %s\n", persistedTvCfg.Host)
+				fmt.Fprintf(out, "  MAC:  %s\n", persistedTvCfg.MAC)
+				if persistedTvCfg.Name != "" {
+					fmt.Fprintf(out, "  Name: %s\n", persistedTvCfg.Name)
+				}
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVar(&cfgSetHost, "host", "", "Set TV IP or hostname")
+	cmd.Flags().StringVar(&cfgSetMAC, "mac", "", "Set TV MAC address")
+	cmd.Flags().StringVar(&cfgSetName, "name", "", "Set TV friendly name")
+
+	// Add 'get' and 'set' subcommands
+	cmd.AddCommand(&cobra.Command{
+		Use:          "get",
+		Short:        "Print current TV configuration",
+		SilenceUsage: true,
+		RunE: func(c *cobra.Command, args []string) error {
+			cfgPath := opts.ConfigPath
+			if cfgPath == "" {
+				cfgPath, _ = webos.DefaultConfigPath()
+			}
+			persisted, err := webos.LoadTvConfig(cfgPath)
+			if err != nil {
+				return fmt.Errorf("loading TV config: %w", err)
+			}
+			out := c.OutOrStdout()
+			if persisted == nil {
+				fmt.Fprintln(out, "No TV configuration found.")
+				return nil
+			}
+			fmt.Fprintf(out, "TV Configuration (%s):\n", cfgPath)
+			fmt.Fprintf(out, "  Host: %s\n", persisted.Host)
+			fmt.Fprintf(out, "  MAC:  %s\n", persisted.MAC)
+			if persisted.Name != "" {
+				fmt.Fprintf(out, "  Name: %s\n", persisted.Name)
+			}
+			return nil
+		},
+	})
+
+	setCmd := &cobra.Command{
+		Use:          "set",
+		Short:        "Set TV configuration parameters",
+		SilenceUsage: true,
+		RunE: func(c *cobra.Command, args []string) error {
+			cfgPath := opts.ConfigPath
+			if cfgPath == "" {
+				cfgPath, _ = webos.DefaultConfigPath()
+			}
+			current, _ := webos.LoadTvConfig(cfgPath)
+			if current == nil {
+				current = &webos.TvConfig{}
+			}
+			if cfgSetHost != "" {
+				current.Host = cfgSetHost
+			}
+			if cfgSetMAC != "" {
+				current.MAC = webos.CanonicalMAC(cfgSetMAC)
+			}
+			if cfgSetName != "" {
+				current.Name = cfgSetName
+			}
+			if err := webos.SaveTvConfig(cfgPath, current); err != nil {
+				return fmt.Errorf("save TV config: %w", err)
+			}
+			out := c.OutOrStdout()
+			fmt.Fprintf(out, "TV config saved to %s:\n", cfgPath)
+			fmt.Fprintf(out, "  Host: %s\n", current.Host)
+			fmt.Fprintf(out, "  MAC:  %s\n", current.MAC)
+			if current.Name != "" {
+				fmt.Fprintf(out, "  Name: %s\n", current.Name)
+			}
+			return nil
+		},
+	}
+	setCmd.Flags().StringVar(&cfgSetHost, "host", "", "Set TV IP or hostname")
+	setCmd.Flags().StringVar(&cfgSetMAC, "mac", "", "Set TV MAC address")
+	setCmd.Flags().StringVar(&cfgSetName, "name", "", "Set TV friendly name")
+	cmd.AddCommand(setCmd)
+
+	return cmd
+}
+
+func newTVShareCmd(opts *TVOptions) *cobra.Command {
+	shareOpts := &TVShareOptions{}
+
+	cmd := &cobra.Command{
+		Use:          "share",
+		Aliases:      []string{"qr"},
+		Short:        "Print TV configuration QR code for app import",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			host, mac, name, err := resolveTVParams(opts)
+			if err != nil {
+				return err
+			}
+
+			tvCfg := &webos.TvConfig{
+				Host: host,
+				MAC:  webos.CanonicalMAC(mac),
+				Name: name,
+			}
+
+			var payload string
+			if shareOpts.Raw {
+				payload, err = webos.EncodeTvConfigJSON(tvCfg)
+				if err != nil {
+					return fmt.Errorf("encoding JSON payload: %w", err)
+				}
+			} else if shareOpts.URI {
+				payload = webos.EncodeTvConfigURI(tvCfg)
+			} else {
+				payload = webos.EncodeTvConfig(tvCfg)
+			}
+
+			out := cmd.OutOrStdout()
+			fmt.Fprintln(out, "TV Configuration Sharing QR Code:")
+			fmt.Fprintf(out, "  Host: %s\n", tvCfg.Host)
+			fmt.Fprintf(out, "  MAC:  %s\n", tvCfg.MAC)
+			if tvCfg.Name != "" {
+				fmt.Fprintf(out, "  Name: %s\n", tvCfg.Name)
+			}
+			fmt.Fprintf(out, "  Payload: %s\n\n", payload)
+
+			format, err := termqr.ParseFormat(shareOpts.Format)
+			if err != nil {
+				return fmt.Errorf("parse format: %w", err)
+			}
+			if shareOpts.Sextant {
+				format = termqr.FormatSextants
+			} else if shareOpts.Quad {
+				format = termqr.FormatQuadrants
+			} else if shareOpts.Full {
+				format = termqr.FormatBlocks
+			} else if shareOpts.Half {
+				format = termqr.FormatHalfBlocks
+			}
+
+			termOpts := []termqr.Option{
+				termqr.WithFormat(format),
+				termqr.WithInvert(shareOpts.Invert),
+			}
+
+			if shareOpts.Both {
+				if err := termqr.FprintSideBySide(out, payload, termOpts...); err != nil {
+					return fmt.Errorf("rendering QR code: %w", err)
+				}
+			} else {
+				if err := termqr.Fprint(out, payload, termOpts...); err != nil {
+					return fmt.Errorf("rendering QR code: %w", err)
+				}
+			}
+
+			fmt.Fprintln(out, "\nScan this QR code with the Smarthome app to import TV settings.")
+			return nil
+		},
+	}
+
+	flags := cmd.Flags()
+	flags.StringVar(&shareOpts.Format, "format", "half", "Render format: half (default), sextant, quad, full")
+	flags.BoolVar(&shareOpts.Half, "half", false, "Use 1x2 Unicode half-blocks (default)")
+	flags.BoolVar(&shareOpts.Sextant, "sextant", false, "Use 2x3 Unicode legacy computing sextant blocks")
+	flags.BoolVar(&shareOpts.Quad, "quad", false, "Use 2x2 Unicode quadrant blocks")
+	flags.BoolVar(&shareOpts.Full, "full", false, "Use 1x1 full module blocks (██ or spaces)")
+	flags.BoolVar(&shareOpts.Both, "both", false, "Render both standard and inverted QR variants side-by-side")
+	flags.BoolVarP(&shareOpts.Invert, "invert", "i", false, "Invert QR code (for dark terminal backgrounds)")
+	flags.BoolVar(&shareOpts.URI, "uri", false, "Wrap TV config in smarthome://tv deep link")
+	flags.BoolVar(&shareOpts.Raw, "raw", false, "Output standard JSON envelope instead of compact format")
+
+	return cmd
+}
+
+func newTVBonusCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "bonus",
+		Short:        "Add 45-minute bonus time (+45m) via FRITZ!Box TR-064 for the configured TV",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Extending bonus time (+45m) for %s via FRITZ!Box TR-064...\n", host)
+
+			cfg, err := fritzbox.LoadConfig("", fritzbox.DefaultRole)
+			if err != nil {
+				return fmt.Errorf("load FRITZ!Box credentials: %w", err)
+			}
+			fbHost := fritzbox.DefaultBaseURL
+			if cfg.Host != "" {
+				fbHost = cfg.Host
+			}
+			fbClient := fritzbox.NewTR064Client(fbHost, cfg.User, cfg.Pass)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			res, err := fbClient.AddTicketTimeToHostEntryByIP(ctx, host)
+			if err != nil {
+				return fmt.Errorf("add bonus time: %w", err)
+			}
+			fmt.Fprintf(out, "Bonus time added (+45m) for %s!\n", host)
+			fmt.Fprintf(out, "  Time Used:          %d min\n", res.TimeUsed)
+			fmt.Fprintf(out, "  Time Max:           %d min\n", res.TimeMax)
+			fmt.Fprintf(out, "  Ticket Valid:       %d min\n", res.TicketValid)
+			fmt.Fprintf(out, "  Tickets In Advance: %d\n", res.TicketsInAdvance)
+			return nil
+		},
+	}
+}
+
+func newTVBlockCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "block",
+		Short:        "Block internet access via FRITZ!Box TR-064 for the configured TV",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Blocking internet access for %s via FRITZ!Box TR-064...\n", host)
+
+			cfg, err := fritzbox.LoadConfig("", fritzbox.DefaultRole)
+			if err != nil {
+				return fmt.Errorf("load FRITZ!Box credentials: %w", err)
+			}
+			fbHost := fritzbox.DefaultBaseURL
+			if cfg.Host != "" {
+				fbHost = cfg.Host
+			}
+			fbClient := fritzbox.NewTR064Client(fbHost, cfg.User, cfg.Pass)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := fbClient.DisallowWANAccessByIP(ctx, host, true); err != nil {
+				return fmt.Errorf("block internet: %w", err)
+			}
+			fmt.Fprintf(out, "Internet access blocked for %s.\n", host)
+			return nil
+		},
+	}
+}
+
+func newTVUnblockCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "unblock",
+		Short:        "Unblock internet access via FRITZ!Box TR-064 for the configured TV",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Unblocking internet access for %s via FRITZ!Box TR-064...\n", host)
+
+			cfg, err := fritzbox.LoadConfig("", fritzbox.DefaultRole)
+			if err != nil {
+				return fmt.Errorf("load FRITZ!Box credentials: %w", err)
+			}
+			fbHost := fritzbox.DefaultBaseURL
+			if cfg.Host != "" {
+				fbHost = cfg.Host
+			}
+			fbClient := fritzbox.NewTR064Client(fbHost, cfg.User, cfg.Pass)
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if err := fbClient.DisallowWANAccessByIP(ctx, host, false); err != nil {
+				return fmt.Errorf("unblock internet: %w", err)
+			}
+			fmt.Fprintf(out, "Internet access unblocked for %s.\n", host)
+			return nil
+		},
+	}
+}

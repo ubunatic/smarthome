@@ -1,6 +1,6 @@
 # 041 — Unify Go CLI into smarthome companion app with Cobra
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Moderate
 **Category**: Feature
@@ -39,8 +39,17 @@ Currently, the Go tools are split across multiple standalone binaries (`cmd/frit
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Add `github.com/spf13/cobra` dependency in `go.mod`.
-- [ ] Implement `cmd/smarthome` with unified command hierarchy (tv, fritzbox, qr).
-- [ ] Ensure all existing capabilities (FRITZ!Box control/share, TV control/discover/share, QR rendering) are wired and working.
-- [ ] Update `Makefile` to build `smarthome` binary.
-- [ ] Verify with unit tests and `make check`.
+- [x] Add `github.com/spf13/cobra` dependency in `go.mod`.
+- [x] Implement `cmd/smarthome` with unified command hierarchy (`tv`, `fritzbox`, `qr`, `version`) under `internal/cli`.
+- [x] Ensure all existing capabilities (FRITZ!Box control/share, TV control/discover/share, QR rendering) are wired and working.
+- [x] Update `Makefile` to target `cmd/smarthome`.
+- [x] Retain `cmd/example-tv`, `cmd/fritzbox`, `cmd/qr` as thin wrappers calling `internal/cli`.
+- [x] Verify with unit tests in `internal/cli` and `make check`.
+
+## 4. Verification Results
+
+- Added `github.com/spf13/cobra v1.10.2` to `go.mod`.
+- Implemented `internal/cli` command package (`root.go`, `tv.go`, `fritzbox.go`, `qr.go`, `version.go`) following `@docs/Go.md` conventions (`RunE`, `SilenceUsage: true`, global `--config`/`-c`, table-driven tests).
+- Created `cmd/smarthome` entry point and migrated `cmd/example-tv`, `cmd/fritzbox`, `cmd/qr` to thin backward-compatible delegates.
+- Updated `Makefile` recipes to invoke `go run ./cmd/smarthome ...`.
+- `go test ./...` and `make check` passed 100% cleanly.

@@ -99,37 +99,37 @@ test-go: ⚙️  # vet and test Go packages
 	go test -v ./...
 
 example-tv-on: ⚙️  # turn on the configured TV
-	go run ./cmd/example-tv on
+	go run ./cmd/smarthome tv on
 
 example-tv-off: ⚙️  # turn off the configured TV
-	go run ./cmd/example-tv off
+	go run ./cmd/smarthome tv off
 
 example-tv-tagesschau: ⚙️  # launch Tagesschau on the configured TV
-	go run ./cmd/example-tv tagesschau
+	go run ./cmd/smarthome tv launch tagesschau
 
 example-tv-ard: ⚙️  # launch ARD on the configured TV
-	go run ./cmd/example-tv ard
+	go run ./cmd/smarthome tv launch ard
 
 example-tv-bonus: ⚙️  # add bonus online time for the configured TV
-	go run ./cmd/example-tv bonus
+	go run ./cmd/smarthome tv bonus
 
 example-tv-block: ⚙️  # block internet access for the configured TV
-	go run ./cmd/example-tv block
+	go run ./cmd/smarthome tv block
 
 example-tv-unblock: ⚙️  # unblock internet access for the configured TV
-	go run ./cmd/example-tv unblock
+	go run ./cmd/smarthome tv unblock
 
 fritzbox-status: ⚙️  # show FRITZ!Box status for the configured TV
-	go run ./cmd/fritzbox status
+	go run ./cmd/smarthome fritzbox status
 
 fritzbox-extend: ⚙️  # add FRITZ!Box ticket time for the configured TV
-	go run ./cmd/fritzbox extend
+	go run ./cmd/smarthome fritzbox extend
 
 fritzbox-block: ⚙️  # block the configured TV through FRITZ!Box
-	go run ./cmd/fritzbox block
+	go run ./cmd/smarthome fritzbox block
 
 fritzbox-unblock: ⚙️  # unblock the configured TV through FRITZ!Box
-	go run ./cmd/fritzbox unblock
+	go run ./cmd/smarthome fritzbox unblock
 
 # Build the debug APK (signed with the release key when present) and push it to a connected device.
 install: ⚙️  # build and install the APK on a connected device

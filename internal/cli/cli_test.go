@@ -1,0 +1,251 @@
+package cli
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	qrcode "github.com/skip2/go-qrcode"
+	"github.com/ubunatic/smarthome/internal/webos"
+)
+
+func TestParseRecoveryLevel(t *testing.T) {
+	tests := []struct {
+		input string
+		want  qrcode.RecoveryLevel
+	}{
+		{"l", qrcode.Low},
+		{"LOW", qrcode.Low},
+		{"m", qrcode.Medium},
+		{"MEDIUM", qrcode.Medium},
+		{"h", qrcode.High},
+		{"HIGH", qrcode.High},
+		{"q", qrcode.Highest},
+		{"HIGHEST", qrcode.Highest},
+		{"unknown", qrcode.Medium},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			got := ParseRecoveryLevel(tt.input)
+			if got != tt.want {
+				t.Errorf("ParseRecoveryLevel(%q) = %v, want %v", tt.input, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestRootCommand(t *testing.T) {
+	cmd := NewRootCmd()
+	buf := new(bytes.Buffer)
+	cmd.SetOut(buf)
+	cmd.SetErr(buf)
+	cmd.SetArgs([]string{"--help"})
+
+	err := cmd.Execute()
+	if err != nil {
+		t.Fatalf("expected no error for --help, got: %v", err)
+	}
+
+	out := buf.String()
+	if !strings.Contains(out, "Smarthome companion CLI") {
+		t.Errorf("expected root help to contain description, got: %s", out)
+	}
+	if !strings.Contains(out, "tv") || !strings.Contains(out, "fritzbox") || !strings.Contains(out, "qr") {
+		t.Errorf("expected root help to list subcommands, got: %s", out)
+	}
+}
+
+func TestVersionCommand(t *testing.T) {
+	cmd := NewRootCmd()
+	buf := new(bytes.Buffer)
+	cmd.SetOut(buf)
+	cmd.SetErr(buf)
+	cmd.SetArgs([]string{"version"})
+
+	err := cmd.Execute()
+	if err != nil {
+		t.Fatalf("expected no error for version, got: %v", err)
+	}
+
+	out := buf.String()
+	if !strings.Contains(out, "smarthome version "+Version) {
+		t.Errorf("expected version output %q, got: %q", "smarthome version "+Version, out)
+	}
+}
+
+func TestQRCommand(t *testing.T) {
+	t.Run("with argument", func(t *testing.T) {
+		cmd := NewRootCmd()
+		buf := new(bytes.Buffer)
+		cmd.SetOut(buf)
+		cmd.SetErr(buf)
+		cmd.SetArgs([]string{"qr", "Hello Smarthome"})
+
+		err := cmd.Execute()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if buf.Len() == 0 {
+			t.Errorf("expected rendered QR output, got empty buffer")
+		}
+	})
+
+	t.Run("with stdin", func(t *testing.T) {
+		cmd := NewRootCmd()
+		inBuf := bytes.NewBufferString("Piped payload")
+		outBuf := new(bytes.Buffer)
+		cmd.SetIn(inBuf)
+		cmd.SetOut(outBuf)
+		cmd.SetErr(outBuf)
+		cmd.SetArgs([]string{"qr"})
+
+		err := cmd.Execute()
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if outBuf.Len() == 0 {
+			t.Errorf("expected rendered QR output from stdin, got empty buffer")
+		}
+	})
+
+	t.Run("formats and options", func(t *testing.T) {
+		formats := []string{"half", "sextant", "quad", "full"}
+		for _, f := range formats {
+			t.Run(f, func(t *testing.T) {
+				cmd := NewRootCmd()
+				buf := new(bytes.Buffer)
+				cmd.SetOut(buf)
+				cmd.SetArgs([]string{"qr", "--format", f, "-i", "-q", "1", "-l", "H", "test"})
+				if err := cmd.Execute(); err != nil {
+					t.Fatalf("failed for format %s: %v", f, err)
+				}
+				if buf.Len() == 0 {
+					t.Errorf("expected output for format %s", f)
+				}
+			})
+		}
+	})
+
+	t.Run("both flag", func(t *testing.T) {
+		cmd := NewRootCmd()
+		buf := new(bytes.Buffer)
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"qr", "--both", "test-both"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("failed for --both: %v", err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, "Standard (light bg)") || !strings.Contains(out, "Inverted (dark bg)") {
+			t.Errorf("expected side-by-side header labels, got: %s", out)
+		}
+	})
+}
+
+func TestTVCommand(t *testing.T) {
+	tmpDir := t.TempDir()
+	cfgPath := filepath.Join(tmpDir, "config.json")
+
+	t.Run("config set and get", func(t *testing.T) {
+		cmd := NewRootCmd()
+		buf := new(bytes.Buffer)
+		cmd.SetOut(buf)
+		cmd.SetErr(buf)
+		cmd.SetArgs([]string{"tv", "--config", cfgPath, "config", "--host", "192.0.2.50", "--mac", "AA:BB:CC:DD:EE:FF", "--name", "Living Room TV"})
+
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("failed to set tv config: %v", err)
+		}
+
+		cfg, err := webos.LoadTvConfig(cfgPath)
+		if err != nil || cfg == nil {
+			t.Fatalf("expected saved config, got err=%v, cfg=%v", err, cfg)
+		}
+		if cfg.Host != "192.0.2.50" || cfg.MAC != "AA:BB:CC:DD:EE:FF" || cfg.Name != "Living Room TV" {
+			t.Errorf("saved config mismatch: %+v", cfg)
+		}
+
+		// Test get subcommand
+		buf.Reset()
+		cmd = NewRootCmd()
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"tv", "--config", cfgPath, "config", "get"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("failed to get config: %v", err)
+		}
+		if !strings.Contains(buf.String(), "192.0.2.50") || !strings.Contains(buf.String(), "AA:BB:CC:DD:EE:FF") {
+			t.Errorf("unexpected config get output: %s", buf.String())
+		}
+	})
+
+	t.Run("share subcommand", func(t *testing.T) {
+		cmd := NewRootCmd()
+		buf := new(bytes.Buffer)
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"tv", "--config", cfgPath, "share", "--uri"})
+
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("failed to run tv share: %v", err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, "smarthome://tv?") {
+			t.Errorf("expected URI deep link in share output, got: %s", out)
+		}
+	})
+
+	t.Run("example-tv alias", func(t *testing.T) {
+		cmd := NewRootCmd()
+		buf := new(bytes.Buffer)
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"example-tv", "--config", cfgPath, "share", "--raw"})
+
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("failed to run example-tv alias share: %v", err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, `"type":"smarthome_tv_config"`) {
+			t.Errorf("expected raw JSON in example-tv share output, got: %s", out)
+		}
+	})
+}
+
+func TestFritzboxCommand(t *testing.T) {
+	tmpDir := t.TempDir()
+	cfgPath := filepath.Join(tmpDir, "fritzbox.json")
+	creds := `{"user":"testuser","pass":"testpass","host":"https://192.0.2.1:49443"}`
+	if err := os.WriteFile(cfgPath, []byte(creds), 0o600); err != nil {
+		t.Fatalf("failed to write test creds: %v", err)
+	}
+
+	t.Run("share encrypted payload", func(t *testing.T) {
+		cmd := NewRootCmd()
+		buf := new(bytes.Buffer)
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"fritzbox", "--config", cfgPath, "share", "--pin", "123456", "--uri"})
+
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("failed fritzbox share: %v", err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, "123456") || !strings.Contains(out, "Pairing PIN") {
+			t.Errorf("expected pairing PIN in output, got: %s", out)
+		}
+	})
+
+	t.Run("share raw JSON", func(t *testing.T) {
+		cmd := NewRootCmd()
+		buf := new(bytes.Buffer)
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"fritz", "--config", cfgPath, "share", "--raw"})
+
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("failed fritz share raw: %v", err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, "Raw JSON") {
+			t.Errorf("expected raw JSON header in output, got: %s", out)
+		}
+	})
+}
