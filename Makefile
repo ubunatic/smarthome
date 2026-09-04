@@ -10,7 +10,7 @@ MINISIGN_KEY_FILE ?= $(HOME)/.minisign/smarthome.key
 
 help: 🤖  # show this help
 	@grep -E '^[a-zA-Z_-]+:.*[⚙🤖].*#+' $(MAKEFILE_LIST) | \
-	awk 'BEGIN {FS = ":.*#+ "}; {printf "    $(_prim)%-26s$(_rst) %s\n", $$1, $$2}'
+	awk 'BEGIN {FS = ":.*#+ "}; {printf "    $(_prim)%-15s$(_rst) %s\n", $$1, $$2}'
 
 # One-time system package install. Requires sudo — this target only prints the
 # command; it does not shell out to sudo itself.
