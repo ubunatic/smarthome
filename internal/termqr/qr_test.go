@@ -102,23 +102,25 @@ func TestSextantBitmaskAndRunes(t *testing.T) {
 		t.Errorf("RuneForSextantMask(63) = %q, want '█'", got)
 	}
 
-	// Verify all 62 intermediate sextants map to U+1FB00..U+1FB3B
-	for m := 1; m < 63; m++ {
-		want := rune(0x1FB00 + m - 1)
+	// Verify all 64 sextant mappings match valid Unicode characters without out-of-range diagonals
+	for m := 0; m < 64; m++ {
 		got := RuneForSextantMask(m)
-		if got != want {
-			t.Errorf("RuneForSextantMask(%d) = %U, want %U", m, got, want)
+		if got == ' ' && m != 0 {
+			t.Errorf("RuneForSextantMask(%d) unexpectedly returned space", m)
+		}
+		if got > 0x1FB3B && got != 0x2588 && got != 0x258C && got != 0x2590 {
+			t.Errorf("RuneForSextantMask(%d) = %U exceeds valid sextant range (diagonal artifact!)", m, got)
 		}
 	}
 
 	// Test bitmask calculation:
 	// p00 (bit 0=1), p10 (bit 1=2), p01 (bit 2=4), p11 (bit 3=8), p02 (bit 4=16), p12 (bit 5=32)
-	mask := SextantBitmask(true, false, true, false, true, false) // left column set: 1 | 4 | 16 = 21
+	mask := SextantBitmask(true, false, true, false, true, false) // left column set (135): 1 | 4 | 16 = 21
 	if mask != 21 {
 		t.Errorf("SextantBitmask left column = %d, want 21", mask)
 	}
-	if char := SextantChar(true, false, true, false, true, false); char != rune(0x1FB00 + 21 - 1) {
-		t.Errorf("SextantChar left col = %U, want %U", char, rune(0x1FB00+21-1))
+	if char := SextantChar(true, false, true, false, true, false); char != 0x258C {
+		t.Errorf("SextantChar left col (135) = %U, want 0x258C (▌)", char)
 	}
 }
 
@@ -133,10 +135,10 @@ func TestRenderSextants(t *testing.T) {
 		{true, true},
 	}
 	// With QuietZone = 0, FormatSextants should produce 1 character with mask:
-	// p00(T=1) + p10(F=0) + p01(F=0) + p11(T=8) + p02(T=16) + p12(T=32) = 57
-	// 0x1FB00 + 57 - 1 = 0x1FB38
+	// p00(T=1) + p10(F=0) + p01(F=0) + p11(T=8) + p02(T=16) + p12(T=32) = 57 (positions 1456)
+	// Unicode 13.0 chart: 1FB36 = Block Sextant-1456
 	got := Render(matrix, WithQuietZone(0), WithFormat(FormatSextants))
-	want := string(rune(0x1FB00+57-1)) + "\n"
+	want := string(rune(0x1FB36)) + "\n"
 	if got != want {
 		t.Errorf("Render sextants 2x3 = %q (%U), want %q (%U)", got, []rune(got)[0], want, []rune(want)[0])
 	}

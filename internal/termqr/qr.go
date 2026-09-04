@@ -54,22 +54,74 @@ var quadrantRunes = [16]rune{
 }
 
 // sextantRunes maps 6-bit mask to Unicode 13.0 Symbols for Legacy Computing sextant block characters.
-// Bit order:
-// bit 0 = (0,0) top-left
-// bit 1 = (1,0) top-right
-// bit 2 = (0,1) mid-left
-// bit 3 = (1,1) mid-right
-// bit 4 = (0,2) bot-left
-// bit 5 = (1,2) bot-right
-// Mask 0 is ' ', Mask 63 (0x3F) is '█'. Masks 1..62 map to U+1FB00..U+1FB3B (0x1FB00 + mask - 1).
-var sextantRunes [64]rune
-
-func init() {
-	sextantRunes[0] = ' '
-	sextantRunes[63] = '█'
-	for mask := 1; mask < 63; mask++ {
-		sextantRunes[mask] = rune(0x1FB00 + mask - 1)
-	}
+// Positions: 1=TL (bit 0, w=1), 2=TR (bit 1, w=2), 3=ML (bit 2, w=4), 4=MR (bit 3, w=8), 5=BL (bit 4, w=16), 6=BR (bit 5, w=32).
+// Unicode 13.0 defines 59 sextants (U+1FB00..U+1FB3B), with 135 (U+258C ▌), 246 (U+2590 ▐), empty (U+0020 ' '),
+// and full (U+2588 █) completing the 64 combinations.
+var sextantRunes = [64]rune{
+	0x0020, // 0  ()          Space
+	0x1FB00, // 1  (1)         Block Sextant-1
+	0x1FB01, // 2  (2)         Block Sextant-2
+	0x1FB02, // 3  (12)        Block Sextant-12
+	0x1FB03, // 4  (3)         Block Sextant-3
+	0x1FB04, // 5  (13)        Block Sextant-13
+	0x1FB05, // 6  (23)        Block Sextant-23
+	0x1FB06, // 7  (123)       Block Sextant-123
+	0x1FB07, // 8  (4)         Block Sextant-4
+	0x1FB08, // 9  (14)        Block Sextant-14
+	0x1FB09, // 10 (24)        Block Sextant-24
+	0x1FB0A, // 11 (124)       Block Sextant-124
+	0x1FB0B, // 12 (34)        Block Sextant-34
+	0x1FB0C, // 13 (134)       Block Sextant-134
+	0x1FB0D, // 14 (234)       Block Sextant-234
+	0x1FB0E, // 15 (1234)      Block Sextant-1234
+	0x1FB0F, // 16 (5)         Block Sextant-5
+	0x1FB10, // 17 (15)        Block Sextant-15
+	0x1FB11, // 18 (25)        Block Sextant-25
+	0x1FB12, // 19 (125)       Block Sextant-125
+	0x1FB13, // 20 (35)        Block Sextant-35
+	0x258C,  // 21 (135)       Left Half Block (▌)
+	0x1FB14, // 22 (235)       Block Sextant-235
+	0x1FB15, // 23 (1235)      Block Sextant-1235
+	0x1FB16, // 24 (45)        Block Sextant-45
+	0x1FB17, // 25 (145)       Block Sextant-145
+	0x1FB18, // 26 (245)       Block Sextant-245
+	0x1FB19, // 27 (1245)      Block Sextant-1245
+	0x1FB1A, // 28 (345)       Block Sextant-345
+	0x1FB1B, // 29 (1345)      Block Sextant-1345
+	0x1FB1C, // 30 (2345)      Block Sextant-2345
+	0x1FB1D, // 31 (12345)     Block Sextant-12345
+	0x1FB1E, // 32 (6)         Block Sextant-6
+	0x1FB1F, // 33 (16)        Block Sextant-16
+	0x1FB20, // 34 (26)        Block Sextant-26
+	0x1FB21, // 35 (126)       Block Sextant-126
+	0x1FB22, // 36 (36)        Block Sextant-36
+	0x1FB23, // 37 (136)       Block Sextant-136
+	0x1FB24, // 38 (236)       Block Sextant-236
+	0x1FB25, // 39 (1236)      Block Sextant-1236
+	0x1FB26, // 40 (46)        Block Sextant-46
+	0x1FB27, // 41 (146)       Block Sextant-146
+	0x2590,  // 42 (246)       Right Half Block (▐)
+	0x1FB28, // 43 (1246)      Block Sextant-1246
+	0x1FB29, // 44 (346)       Block Sextant-346
+	0x1FB2A, // 45 (1346)      Block Sextant-1346
+	0x1FB2B, // 46 (2346)      Block Sextant-2346
+	0x1FB2C, // 47 (12346)     Block Sextant-12346
+	0x1FB2D, // 48 (56)        Block Sextant-56
+	0x1FB2E, // 49 (156)       Block Sextant-156
+	0x1FB2F, // 50 (256)       Block Sextant-256
+	0x1FB30, // 51 (1256)      Block Sextant-1256
+	0x1FB31, // 52 (356)       Block Sextant-356
+	0x1FB32, // 53 (1356)      Block Sextant-1356
+	0x1FB33, // 54 (2356)      Block Sextant-2356
+	0x1FB34, // 55 (12356)     Block Sextant-12356
+	0x1FB35, // 56 (456)       Block Sextant-456
+	0x1FB36, // 57 (1456)      Block Sextant-1456
+	0x1FB37, // 58 (2456)      Block Sextant-2456
+	0x1FB38, // 59 (12456)     Block Sextant-12456
+	0x1FB39, // 60 (3456)      Block Sextant-3456
+	0x1FB3A, // 61 (13456)     Block Sextant-13456
+	0x1FB3B, // 62 (23456)     Block Sextant-23456
+	0x2588,  // 63 (123456)    Full Block (█)
 }
 
 // HalfBlockChar returns the half-block rune for a 1x2 vertical module pair.
