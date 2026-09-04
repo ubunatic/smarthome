@@ -40,5 +40,5 @@
 | 036 | [036-fix-qr-scanner-autofocus-and-recognition.md](036-fix-qr-scanner-autofocus-and-recognition.md) | Fix QR scanner camera autofocus and recognition stability | Closed |
 | 037 | [037-go-terminal-qr-to-png-to-app-scan-integration-test.md](037-go-terminal-qr-to-png-to-app-scan-integration-test.md) | Go QR -> pty/terminal -> PNG -> App code QR scan integration test | Closed |
 | 038 | [038-make-qr-exchange-payload-ultra-compact.md](038-make-qr-exchange-payload-ultra-compact.md) | Make QR exchange data ultra-compact | Open |
-| 039 | [039-allow-system-qr-scanner-and-deep-link-import.md](039-allow-system-qr-scanner-and-deep-link-import.md) | Allow using system QR scanner and open QR link with Smarthome app | Open |
+| 039 | [039-allow-system-qr-scanner-and-deep-link-import.md](039-allow-system-qr-scanner-and-deep-link-import.md) | Allow using system QR scanner and open QR link with Smarthome app | Closed |
 | 040 | [040-cleanup-go-qr-flags-and-remove-redundant-aliases.md](040-cleanup-go-qr-flags-and-remove-redundant-aliases.md) | Cleanup Go QR flags and remove redundant aliases | Open |
