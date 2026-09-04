@@ -341,6 +341,61 @@ func FprintSideBySide(w io.Writer, content string, opts ...Option) error {
 	return err
 }
 
+// Dimensions returns the width (in character columns/runes) and height (in lines)
+// of the rendered QR code matrix for the given options.
+func Dimensions(matrix [][]bool, opts ...Option) (cols, rows int) {
+	lines := RenderLines(matrix, opts...)
+	if len(lines) == 0 {
+		return 0, 0
+	}
+	maxCols := 0
+	for _, l := range lines {
+		w := len([]rune(l))
+		if w > maxCols {
+			maxCols = w
+		}
+	}
+	return maxCols, len(lines)
+}
+
+// DimensionsSideBySide returns the width (in columns) and height (in lines)
+// of the side-by-side rendered QR output including header and column gap.
+func DimensionsSideBySide(matrix [][]bool, opts ...Option) (cols, rows int) {
+	out := RenderSideBySide(matrix, opts...)
+	if out == "" {
+		return 0, 0
+	}
+	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
+	maxCols := 0
+	for _, l := range lines {
+		w := len([]rune(l))
+		if w > maxCols {
+			maxCols = w
+		}
+	}
+	return maxCols, len(lines)
+}
+
+// FitsTerminal returns true if the rendered QR matrix fits within the specified
+// terminal width (columns) and height (rows) without line-wrapping or clipping.
+func FitsTerminal(termCols, termRows int, matrix [][]bool, opts ...Option) bool {
+	cols, rows := Dimensions(matrix, opts...)
+	if cols == 0 || rows == 0 {
+		return true
+	}
+	return (termCols <= 0 || cols <= termCols) && (termRows <= 0 || rows <= termRows)
+}
+
+// FitsTerminalSideBySide returns true if the side-by-side rendered QR matrix fits within
+// the specified terminal width and height without line-wrapping.
+func FitsTerminalSideBySide(termCols, termRows int, matrix [][]bool, opts ...Option) bool {
+	cols, rows := DimensionsSideBySide(matrix, opts...)
+	if cols == 0 || rows == 0 {
+		return true
+	}
+	return (termCols <= 0 || cols <= termCols) && (termRows <= 0 || rows <= termRows)
+}
+
 // PrintSideBySide generates and prints side-by-side QR codes for content to os.Stdout.
 func PrintSideBySide(content string, opts ...Option) error {
 	return FprintSideBySide(os.Stdout, content, opts...)

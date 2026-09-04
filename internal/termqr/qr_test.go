@@ -256,3 +256,135 @@ func TestEncodeAndPrint(t *testing.T) {
 		t.Errorf("FprintSideBySide output does not match EncodeSideBySide output")
 	}
 }
+
+func TestDimensionsAndTerminalFit(t *testing.T) {
+	// Generate a standard test QR matrix (25x25)
+	qr, err := qrcode.New("https://ubunatic.org/smarthome", qrcode.Medium)
+	if err != nil {
+		t.Fatalf("Failed to generate QR: %v", err)
+	}
+	matrix := qr.Bitmap()
+	rawW := len(matrix[0])
+	rawH := len(matrix)
+
+	t.Run("HalfBlocks dimensions formula", func(t *testing.T) {
+		qz := 2
+		cols, rows := Dimensions(matrix, WithFormat(FormatHalfBlocks), WithQuietZone(qz))
+		wantCols := rawW + 2*qz
+		wantRows := (rawH + 2*qz + 1) / 2
+		if cols != wantCols || rows != wantRows {
+			t.Errorf("Dimensions(HalfBlocks) = (%d, %d), want (%d, %d)", cols, rows, wantCols, wantRows)
+		}
+	})
+
+	t.Run("Quadrants dimensions formula", func(t *testing.T) {
+		qz := 2
+		cols, rows := Dimensions(matrix, WithFormat(FormatQuadrants), WithQuietZone(qz))
+		wantCols := (rawW + 2*qz + 1) / 2
+		wantRows := (rawH + 2*qz + 1) / 2
+		if cols != wantCols || rows != wantRows {
+			t.Errorf("Dimensions(Quadrants) = (%d, %d), want (%d, %d)", cols, rows, wantCols, wantRows)
+		}
+	})
+
+	t.Run("FitsTerminal across different reported terminal sizes", func(t *testing.T) {
+		terminalSizes := []struct {
+			name        string
+			termCols    int
+			termRows    int
+			wantSingle  bool
+			wantSideBySide bool
+		}{
+			{"Tiny phone/watch (30x10)", 30, 10, false, false},
+			{"Compact terminal short (50x20)", 50, 20, false, false}, // 21 rows > 20
+			{"Compact terminal standard (60x25)", 60, 25, true, false},
+			{"Standard classic VT100 (80x24)", 80, 24, true, false},
+			{"Standard modern terminal (100x30)", 100, 30, true, true},
+			{"Wide terminal (120x40)", 120, 40, true, true},
+			{"Full HD terminal (200x60)", 200, 60, true, true},
+		}
+
+		for _, ts := range terminalSizes {
+			t.Run(ts.name, func(t *testing.T) {
+				fitsSingle := FitsTerminal(ts.termCols, ts.termRows, matrix, WithQuietZone(2))
+				if fitsSingle != ts.wantSingle {
+					cols, rows := Dimensions(matrix, WithQuietZone(2))
+					t.Errorf("FitsTerminal(%d, %d) [QR size %dx%d] = %v, want %v",
+						ts.termCols, ts.termRows, cols, rows, fitsSingle, ts.wantSingle)
+				}
+
+				fitsSideBySide := FitsTerminalSideBySide(ts.termCols, ts.termRows, matrix, WithQuietZone(2))
+				if fitsSideBySide != ts.wantSideBySide {
+					cols, rows := DimensionsSideBySide(matrix, WithQuietZone(2))
+					t.Errorf("FitsTerminalSideBySide(%d, %d) [SBS size %dx%d] = %v, want %v",
+						ts.termCols, ts.termRows, cols, rows, fitsSideBySide, ts.wantSideBySide)
+				}
+			})
+		}
+	})
+}
+
+func TestQRSizeAcrossDifferentPayloads(t *testing.T) {
+	// Verify that different typical payloads (short URLs up to large encrypted JSON envelopes)
+	// strictly respect line length bounds and do not exceed standard terminal width/height.
+	payloads := []struct {
+		name       string
+		content    string
+		maxCols    int
+		maxRows    int
+	}{
+		{
+			name:    "Short TV IP URL",
+			content: "http://192.0.2.120:3000",
+			maxCols: 45, // with QZ=2
+			maxRows: 22,
+		},
+		{
+			name:    "TV Config JSON",
+			content: `{"type":"smarthome_tv_config","version":1,"host":"192.0.2.120","mac":"02:00:00:00:00:02"}`,
+			maxCols: 55,
+			maxRows: 28,
+		},
+		{
+			name:    "FRITZ!Box Encrypted Share Envelope",
+			content: `{"type":"com.ubunatic.smarthome.fritz-credentials","version":1,"day":"2026-09-04","salt":"abc123salt==","iv":"123456iv==","ciphertext":"encryptedPayload1234567890abcdef=="}`,
+			maxCols: 75,
+			maxRows: 38,
+		},
+	}
+
+	for _, tc := range payloads {
+		t.Run(tc.name, func(t *testing.T) {
+			qr, err := qrcode.New(tc.content, qrcode.Medium)
+			if err != nil {
+				t.Fatalf("qrcode.New failed for %s: %v", tc.name, err)
+			}
+			matrix := qr.Bitmap()
+
+			cols, rows := Dimensions(matrix, WithQuietZone(2))
+			if cols > tc.maxCols {
+				t.Errorf("%s QR width %d exceeds max expected %d cols", tc.name, cols, tc.maxCols)
+			}
+			if rows > tc.maxRows {
+				t.Errorf("%s QR height %d exceeds max expected %d rows", tc.name, rows, tc.maxRows)
+			}
+
+			// Single QR code MUST always fit in a standard 80-column terminal (e.g. 80 cols)
+			if cols > 80 {
+				t.Errorf("%s QR single code width %d exceeds 80 terminal columns (will wrap!)", tc.name, cols)
+			}
+
+			// Verify rendered string line lengths match Dimensions exactly
+			lines := RenderLines(matrix, WithQuietZone(2))
+			if len(lines) != rows {
+				t.Errorf("RenderLines returned %d lines, want %d", len(lines), rows)
+			}
+			for i, line := range lines {
+				lineLen := len([]rune(line))
+				if lineLen != cols {
+					t.Errorf("Line %d rune count %d != calculated width %d", i, lineLen, cols)
+				}
+			}
+		})
+	}
+}
