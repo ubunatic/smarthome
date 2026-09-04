@@ -271,37 +271,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         when (currentTheme.accentTheme) {
-            AccentTheme.DEFAULT -> dialogBinding.radioAccentTeal.isChecked = true
-            AccentTheme.OCEAN -> dialogBinding.radioAccentOcean.isChecked = true
-            AccentTheme.EMERALD -> dialogBinding.radioAccentEmerald.isChecked = true
-            AccentTheme.AMBER -> dialogBinding.radioAccentAmber.isChecked = true
-            AccentTheme.PURPLE -> dialogBinding.radioAccentPurple.isChecked = true
+            AccentTheme.DEFAULT -> dialogBinding.chipAccentTeal.isChecked = true
+            AccentTheme.OCEAN -> dialogBinding.chipAccentOcean.isChecked = true
+            AccentTheme.EMERALD -> dialogBinding.chipAccentEmerald.isChecked = true
+            AccentTheme.AMBER -> dialogBinding.chipAccentAmber.isChecked = true
+            AccentTheme.PURPLE -> dialogBinding.chipAccentPurple.isChecked = true
         }
-
-        val onAccentChecked = { checkedId: Int ->
-            val isRow1 = checkedId in listOf(
-                R.id.radioAccentTeal,
-                R.id.radioAccentOcean,
-                R.id.radioAccentEmerald,
-            )
-            val isRow2 = checkedId in listOf(
-                R.id.radioAccentAmber,
-                R.id.radioAccentPurple,
-            )
-            if (isRow1) {
-                dialogBinding.radioAccentAmber.isChecked = false
-                dialogBinding.radioAccentPurple.isChecked = false
-            } else if (isRow2) {
-                dialogBinding.radioAccentTeal.isChecked = false
-                dialogBinding.radioAccentOcean.isChecked = false
-                dialogBinding.radioAccentEmerald.isChecked = false
-            }
-        }
-        dialogBinding.radioAccentTeal.setOnClickListener { onAccentChecked(R.id.radioAccentTeal) }
-        dialogBinding.radioAccentOcean.setOnClickListener { onAccentChecked(R.id.radioAccentOcean) }
-        dialogBinding.radioAccentEmerald.setOnClickListener { onAccentChecked(R.id.radioAccentEmerald) }
-        dialogBinding.radioAccentAmber.setOnClickListener { onAccentChecked(R.id.radioAccentAmber) }
-        dialogBinding.radioAccentPurple.setOnClickListener { onAccentChecked(R.id.radioAccentPurple) }
 
         dialogBinding.btnShareTv.setOnClickListener {
             val tvHost = dialogBinding.tvHostInput.text.toString().trim()
@@ -392,10 +367,10 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val selectedAccent = when {
-                    dialogBinding.radioAccentOcean.isChecked -> AccentTheme.OCEAN
-                    dialogBinding.radioAccentEmerald.isChecked -> AccentTheme.EMERALD
-                    dialogBinding.radioAccentAmber.isChecked -> AccentTheme.AMBER
-                    dialogBinding.radioAccentPurple.isChecked -> AccentTheme.PURPLE
+                    dialogBinding.chipAccentOcean.isChecked -> AccentTheme.OCEAN
+                    dialogBinding.chipAccentEmerald.isChecked -> AccentTheme.EMERALD
+                    dialogBinding.chipAccentAmber.isChecked -> AccentTheme.AMBER
+                    dialogBinding.chipAccentPurple.isChecked -> AccentTheme.PURPLE
                     else -> AccentTheme.DEFAULT
                 }
 

@@ -1,6 +1,6 @@
 # 046 — Fix accent theme RadioGroup mutual exclusion in settings dialog
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Bug
@@ -20,7 +20,7 @@ In `dialog_settings.xml`, the accent theme radio buttons are wrapped in nested h
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Update `dialog_settings.xml` to use single-selection Material `ChipGroup` (or properly unified single-selection radio group) for accent themes.
-- [ ] Wire up chip/radio selection in `MainActivity.kt` ensuring exactly one accent theme is selected at all times.
-- [ ] Verify on device `SP81B253A001353` that tapping any accent option unchecks all other options.
-- [ ] Run `make check` and update issue index.
+- [x] Update `dialog_settings.xml` to use single-selection Material `ChipGroup` (or properly unified single-selection radio group) for accent themes.
+- [x] Wire up chip/radio selection in `MainActivity.kt` ensuring exactly one accent theme is selected at all times.
+- [x] Verify on device `SP81B253A001353` that tapping any accent option unchecks all other options.
+- [x] Run `make check` and update issue index.

@@ -206,65 +206,49 @@
                 android:text="@string/theme_mode_light" />
         </RadioGroup>
 
-        <RadioGroup
-            android:id="@+id/radioGroupAccent"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupAccent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:orientation="vertical">
+            app:selectionRequired="true"
+            app:singleSelection="true">
 
-            <LinearLayout
-                android:layout_width="match_parent"
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAccentTeal"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:text="@string/theme_accent_teal" />
 
-                <RadioButton
-                    android:id="@+id/radioAccentTeal"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/theme_accent_teal" />
-
-                <RadioButton
-                    android:id="@+id/radioAccentOcean"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/theme_accent_blue" />
-
-                <RadioButton
-                    android:id="@+id/radioAccentEmerald"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/theme_accent_green" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAccentOcean"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:text="@string/theme_accent_blue" />
 
-                <RadioButton
-                    android:id="@+id/radioAccentAmber"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/theme_accent_amber" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAccentEmerald"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_accent_green" />
 
-                <RadioButton
-                    android:id="@+id/radioAccentPurple"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/theme_accent_purple" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAccentAmber"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_accent_amber" />
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
-        </RadioGroup>
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipAccentPurple"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_accent_purple" />
+        </com.google.android.material.chip.ChipGroup>
 
     </LinearLayout>
 </ScrollView>
