@@ -14,6 +14,8 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.google.zxing:core:3.5.3")
+    testImplementation("com.google.zxing:javase:3.5.3")
 }
 
 // No jvmToolchain(): core/ is pure JVM with no Android-driven language-level constraint,
