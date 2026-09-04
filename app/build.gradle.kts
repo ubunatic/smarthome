@@ -1,9 +1,14 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val defaultStoreFile = file("${System.getProperty("user.home")}/.android/smarthome-release.jks")
 val releaseStoreFile = providers.environmentVariable("SMARTHOME_RELEASE_STORE_FILE").orNull
+    ?: if (defaultStoreFile.exists()) defaultStoreFile.absolutePath else null
 val releaseStorePassword = providers.environmentVariable("SMARTHOME_RELEASE_STORE_PASSWORD").orNull
+    ?: if (defaultStoreFile.exists()) "smarthome-release" else null
 val releaseKeyAlias = providers.environmentVariable("SMARTHOME_RELEASE_KEY_ALIAS").orNull
+    ?: if (defaultStoreFile.exists()) "smarthome" else null
 val releaseKeyPassword = providers.environmentVariable("SMARTHOME_RELEASE_KEY_PASSWORD").orNull
+    ?: if (defaultStoreFile.exists()) "smarthome-release" else null
 val hasReleaseSigning = listOf(
     releaseStoreFile,
     releaseStorePassword,
@@ -46,9 +51,10 @@ android {
 
     buildTypes {
         debug {
-            // No build-time credential bake-in. FRITZ!Box credentials are entered by the user
-            // at runtime via the credential-entry dialog in MainActivity and stored encrypted
-            // through EncryptedFritzCredentialsStore. See issue 019.
+            // Sign debug builds with the release key when available so data is preserved across installs
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         release {
             isMinifyEnabled = false

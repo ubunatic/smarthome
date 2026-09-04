@@ -131,10 +131,9 @@ fritzbox-block: ⚙️  # block the configured TV through FRITZ!Box
 fritzbox-unblock: ⚙️  # unblock the configured TV through FRITZ!Box
 	go run ./cmd/fritzbox unblock
 
-# Build the debug APK and push it to a connected device, mirroring the
-# workspace-wide "run make install so the installed binary is current" rule.
-install: ⚙️  # build and install the debug APK on a connected device
-	./gradlew :app:assembleDebug
+# Build the debug APK (signed with the release key when present) and push it to a connected device.
+install: ⚙️  # build and install the APK on a connected device
+	$(RELEASE_ENV) ./gradlew :app:assembleDebug
 	@if adb devices | grep -q "	device$$"; then \
 		adb install -r app/build/outputs/apk/debug/app-debug.apk; \
 	else \
