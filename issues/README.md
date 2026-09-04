@@ -49,3 +49,4 @@
 | 045 | [045-discover-fritz-profile-for-target-device-dynamically.md](045-discover-fritz-profile-for-target-device-dynamically.md) | Discover FRITZ!Box profile dynamically for target IP/MAC instead of hardcoding | Closed |
 | 046 | [046-fix-accent-theme-radio-group-mutual-exclusion.md](046-fix-accent-theme-radio-group-mutual-exclusion.md) | Fix accent theme RadioGroup mutual exclusion in settings dialog | Closed |
 | 047 | [047-quiet-make-install-and-install-go-binary.md](047-quiet-make-install-and-install-go-binary.md) | Quiet `make install` output and install Go binary | Closed |
+| 048 | [048-add-volume-controls-to-tv.md](048-add-volume-controls-to-tv.md) | Add Volume Up / Down / Mute controls to TV | Open |
