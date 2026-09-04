@@ -1,6 +1,6 @@
 # 034 — Allow setting color theme of app
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
@@ -40,10 +40,17 @@ Users should be able to select their preferred appearance:
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Define theme styles and color palettes in `res/values/colors.xml` and `res/values/themes.xml`.
-- [ ] Refactor hardcoded layout color references to theme attributes.
-- [ ] Implement `ThemeSettingsStore` in `core/` / `app/` to persist theme choices.
-- [ ] Add theme and night mode controls in `dialog_settings.xml` / `MainActivity.kt`.
-- [ ] Unit tests for `ThemeSettingsStore` serialization and mode mappings.
-- [ ] Verify on physical device: switch modes (Dark/Light/System) and accent colors; verify seamless UI updates.
-- [ ] Run `make check` and update issue index.
+- [x] Define theme styles and color palettes in `res/values/colors.xml` and `res/values/themes.xml`.
+- [x] Refactor hardcoded layout color references to theme attributes.
+- [x] Implement `ThemeSettingsStore` in `core/` / `app/` to persist theme choices.
+- [x] Add theme and night mode controls in `dialog_settings.xml` / `MainActivity.kt`.
+- [x] Unit tests for `ThemeSettingsStore` serialization and mode mappings.
+- [x] Verify on physical device: switch modes (Dark/Light/System) and accent colors; verify seamless UI updates.
+- [x] Run `make check` and update issue index.
+
+### Verification Results
+- `ThemeSettingsTest` verifies default values, parsing, fallback mapping, and store persistence.
+- Built debug APK and installed onto physical device `SP81B253A001353` via `make install`.
+- Verified clean launch of `MainActivity` with theme/accent resolution and settings dialog persistence.
+- `make check` executed with 100% passing tests and legal/license lint checks.
+
