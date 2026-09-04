@@ -45,3 +45,4 @@
 | 041 | [041-unify-go-cli-into-smarthome-companion-app-with-cobra.md](041-unify-go-cli-into-smarthome-companion-app-with-cobra.md) | Unify Go CLI into smarthome companion app with Cobra | Closed |
 | 042 | [042-fix-tv-qr-mac-overwrite-and-prefer-hostname.md](042-fix-tv-qr-mac-overwrite-and-prefer-hostname.md) | Fix TV QR MAC overwrite and prefer hostname over raw IP | Open |
 | 043 | [043-clear-consumed-deep-link-intent-to-prevent-reprompt-on-activity-restart.md](043-clear-consumed-deep-link-intent-to-prevent-reprompt-on-activity-restart.md) | Clear consumed deep-link intent to prevent re-prompt on activity restart | Open |
+| 044 | [044-add-clear-buttons-to-app-settings.md](044-add-clear-buttons-to-app-settings.md) | Add clear buttons to app settings | Open |
