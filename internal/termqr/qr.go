@@ -29,6 +29,38 @@ const (
 	FormatBlocks
 )
 
+// String returns the canonical name of the format ("half", "quad", "sextant", "full").
+func (f Format) String() string {
+	switch f {
+	case FormatHalfBlocks:
+		return "half"
+	case FormatQuadrants:
+		return "quad"
+	case FormatSextants:
+		return "sextant"
+	case FormatBlocks:
+		return "full"
+	default:
+		return "unknown"
+	}
+}
+
+// ParseFormat parses a format string ("half", "sextant", "quad", "full") into a Format.
+func ParseFormat(s string) (Format, error) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "half", "halfblock", "halfblocks", "1x2", "":
+		return FormatHalfBlocks, nil
+	case "sextant", "sextants", "2x3":
+		return FormatSextants, nil
+	case "quad", "quadrant", "quadrants", "2x2":
+		return FormatQuadrants, nil
+	case "full", "block", "blocks", "1x1":
+		return FormatBlocks, nil
+	default:
+		return FormatHalfBlocks, fmt.Errorf("unknown QR format %q (valid: half, sextant, quad, full)", s)
+	}
+}
+
 // quadrantRunes maps the 4-bit module mask (TL:8, TR:4, BL:2, BR:1) to Unicode quadrant characters.
 // Bit 3 (0b1000): Top-Left
 // Bit 2 (0b0100): Top-Right

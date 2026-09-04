@@ -476,3 +476,60 @@ func TestQRSizeAcrossDifferentPayloads(t *testing.T) {
 		})
 	}
 }
+
+func TestParseFormat(t *testing.T) {
+	tests := []struct {
+		input   string
+		want    Format
+		wantErr bool
+	}{
+		{"half", FormatHalfBlocks, false},
+		{"HALF", FormatHalfBlocks, false},
+		{"halfblocks", FormatHalfBlocks, false},
+		{"1x2", FormatHalfBlocks, false},
+		{"", FormatHalfBlocks, false},
+		{"quad", FormatQuadrants, false},
+		{"quadrant", FormatQuadrants, false},
+		{"quadrants", FormatQuadrants, false},
+		{"2x2", FormatQuadrants, false},
+		{"sextant", FormatSextants, false},
+		{"sextants", FormatSextants, false},
+		{"2x3", FormatSextants, false},
+		{"full", FormatBlocks, false},
+		{"block", FormatBlocks, false},
+		{"blocks", FormatBlocks, false},
+		{"1x1", FormatBlocks, false},
+		{"invalid", FormatHalfBlocks, true},
+	}
+
+	for _, tc := range tests {
+		got, err := ParseFormat(tc.input)
+		if tc.wantErr && err == nil {
+			t.Errorf("ParseFormat(%q) expected error, got nil", tc.input)
+		} else if !tc.wantErr && err != nil {
+			t.Errorf("ParseFormat(%q) unexpected error: %v", tc.input, err)
+		} else if !tc.wantErr && got != tc.want {
+			t.Errorf("ParseFormat(%q) = %v, want %v", tc.input, got, tc.want)
+		}
+	}
+}
+
+func TestFormatString(t *testing.T) {
+	tests := []struct {
+		format Format
+		want   string
+	}{
+		{FormatHalfBlocks, "half"},
+		{FormatQuadrants, "quad"},
+		{FormatSextants, "sextant"},
+		{FormatBlocks, "full"},
+		{Format(999), "unknown"},
+	}
+
+	for _, tc := range tests {
+		if got := tc.format.String(); got != tc.want {
+			t.Errorf("Format(%d).String() = %q, want %q", tc.format, got, tc.want)
+		}
+	}
+}
+

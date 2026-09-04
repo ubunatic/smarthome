@@ -134,14 +134,22 @@ func main() {
 
 	case "share", "qr":
 		shareCmd := flag.NewFlagSet("share", flag.ExitOnError)
+		shareFormat := shareCmd.String("format", "half", "Render format: half (default), sextant, quad, full")
+		shareHalf := shareCmd.Bool("half", false, "Use 1x2 Unicode half-blocks (default)")
+		shareSextant := shareCmd.Bool("sextant", false, "Use 2x3 Unicode legacy computing sextant blocks")
+		shareQuad := shareCmd.Bool("quad", false, "Use 2x2 Unicode quadrant blocks")
+		shareFull := shareCmd.Bool("full", false, "Use 1x1 full module blocks (██ or spaces)")
 		shareBoth := shareCmd.Bool("both", false, "Render both standard and inverted QR variants side-by-side")
 		shareInvert := shareCmd.Bool("invert", false, "Invert QR code (for dark terminal backgrounds)")
 		shareInvertShort := shareCmd.Bool("i", false, "Invert QR code (shorthand)")
-		shareHalf := shareCmd.Bool("half", false, "Use 1x2 Unicode half-blocks (default)")
-		shareQuad := shareCmd.Bool("quad", false, "Use 2x2 Unicode quadrant blocks")
-		shareSextant := shareCmd.Bool("sextant", false, "Use 2x3 Unicode legacy computing sextant blocks")
 		shareURI := shareCmd.Bool("uri", false, "Wrap TV config in smarthome://tv deep link")
 		shareRaw := shareCmd.Bool("raw", false, "Output standard JSON envelope instead of compact format")
+		shareCmd.Usage = func() {
+			fmt.Fprintf(os.Stderr, "Usage: example-tv share [options]\n\n")
+			fmt.Fprintf(os.Stderr, "Display TV configuration QR code for app import.\n\n")
+			fmt.Fprintf(os.Stderr, "Options:\n")
+			shareCmd.PrintDefaults()
+		}
 		shareCmd.Parse(args[1:])
 
 		activeHost := *hostFlag
@@ -185,11 +193,17 @@ func main() {
 		}
 		fmt.Printf("  Payload: %s\n\n", payload)
 
-		format := termqr.FormatHalfBlocks
+		format, err := termqr.ParseFormat(*shareFormat)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
 		if *shareSextant {
 			format = termqr.FormatSextants
 		} else if *shareQuad {
 			format = termqr.FormatQuadrants
+		} else if *shareFull {
+			format = termqr.FormatBlocks
 		} else if *shareHalf {
 			format = termqr.FormatHalfBlocks
 		}

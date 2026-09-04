@@ -1,6 +1,6 @@
 # 040 — Cleanup Go QR flags and remove redundant aliases
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P3 (Low)
 **Severity**: Minor
 **Category**: Refactoring
@@ -10,22 +10,27 @@
 
 ## 1. Problem & Motivation
 
-The Go CLI tools (`cmd/qr` and `cmd/fritzbox share`) have accumulated redundant flag aliases (`-side-by-side` vs `-both`, `-quadrants` vs `-quad`, `-sextants` vs `-sextant`, `-blocks` vs `-full`, `-i` vs `-invert`, etc.). This causes clutter in `--help` usage output and unnecessary noise in argument parsing.
+The Go CLI tools (`cmd/qr`, `cmd/fritzbox share`, and `cmd/example-tv share`) accumulated redundant flag aliases (`-side-by-side` vs `-both`, `-quadrants` vs `-quad`, `-sextants` vs `-sextant`, `-blocks` vs `-full`, etc.). This caused clutter in `--help` usage output and unnecessary noise in argument parsing.
 
 ## 2. Technical Specification / Findings
 
 1. Consolidate to clean, canonical flag names:
-   - `-format` (`half` (default), `sextant`, `quad`, `block`) or keep simple single-choice flags:
-     - `-format <mode>` (or `-sextant`, `-quad`, `-half`, `-full`)
-     - `-invert` / `-i`
-     - `-both`
-     - `-quiet-zone` / `-q`
-     - `-level` / `-l`
-   - Remove duplicate long/plural aliases that clutter `--help` (`-side-by-side`, `-quadrants`, `-sextants`, `-blocks`).
-2. Clean up both `cmd/qr/main.go` and `cmd/fritzbox/main.go` (and update documentation/tests accordingly).
+   - `-format <half|sextant|quad|full>` and canonical shortcut flags:
+     - `-half` (default)
+     - `-sextant`
+     - `-quad`
+     - `-full`
+   - `-both` (side-by-side rendering)
+   - `-invert` / `-i` (invert dark and light modules)
+   - `-quiet-zone` / `-q` (in `cmd/qr`)
+   - `-level` / `-l` (in `cmd/qr`)
+   - Subcommand-specific flags (`-uri`, `-raw`, `-pin`, `-secret`, etc. in `cmd/fritzbox` / `cmd/example-tv`)
+2. Cleaned up usage strings and subcommand help texts.
+3. Added `termqr.ParseFormat` helper and tests in `internal/termqr`.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Clean up flag definitions in `cmd/qr/main.go` and `cmd/fritzbox/main.go`.
-- [ ] Ensure `--help` output is concise and clean.
-- [ ] Run `make check` and all unit tests to ensure no broken CLI calls.
+- [x] Clean up flag definitions in `cmd/qr/main.go`, `cmd/fritzbox/main.go`, and `cmd/example-tv/main.go`.
+- [x] Ensure `--help` output is concise, clean, and well-structured across all CLI binaries.
+- [x] Add unit tests for `ParseFormat` and format conversion in `internal/termqr/qr_test.go`.
+- [x] Run `go test ./...` and `make check` (all tests passed).

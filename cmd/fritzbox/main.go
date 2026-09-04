@@ -50,23 +50,40 @@ func main() {
 	statusConfig := statusCmd.String("config", "", "Path to credentials JSON")
 	statusRole := statusCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
 
+	statusCmd.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: fritzbox status [options]\n\nShow filter and time budget status for a host.\n\nOptions:\n")
+		statusCmd.PrintDefaults()
+	}
+
 	extendCmd := flag.NewFlagSet("extend", flag.ExitOnError)
 	extendIP := extendCmd.String("ip", defaultIP, "Target host IPv4 address")
 	extendHost := extendCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	extendConfig := extendCmd.String("config", "", "Path to credentials JSON")
 	extendRole := extendCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
+	extendCmd.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: fritzbox extend [options]\n\nAdd 45-minute bonus ticket to a host.\n\nOptions:\n")
+		extendCmd.PrintDefaults()
+	}
 
 	blockCmd := flag.NewFlagSet("block", flag.ExitOnError)
 	blockIP := blockCmd.String("ip", defaultIP, "Target host IPv4 address")
 	blockHost := blockCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	blockConfig := blockCmd.String("config", "", "Path to credentials JSON")
 	blockRole := blockCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
+	blockCmd.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: fritzbox block [options]\n\nBlock WAN/internet access for a host.\n\nOptions:\n")
+		blockCmd.PrintDefaults()
+	}
 
 	unblockCmd := flag.NewFlagSet("unblock", flag.ExitOnError)
 	unblockIP := unblockCmd.String("ip", defaultIP, "Target host IPv4 address")
 	unblockHost := unblockCmd.String("host", defaultURL, "FRITZ!Box base URL")
 	unblockConfig := unblockCmd.String("config", "", "Path to credentials JSON")
 	unblockRole := unblockCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
+	unblockCmd.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: fritzbox unblock [options]\n\nUnblock WAN/internet access for a host.\n\nOptions:\n")
+		unblockCmd.PrintDefaults()
+	}
 
 	shareCmd := flag.NewFlagSet("share", flag.ExitOnError)
 	shareHost := shareCmd.String("host", defaultURL, "FRITZ!Box base URL")
@@ -74,19 +91,20 @@ func main() {
 	shareRole := shareCmd.String("role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
 	sharePin := shareCmd.String("pin", "", "6-digit pairing PIN (auto-generated if empty)")
 	shareSecret := shareCmd.String("secret", fritzbox.DefaultAppSecret, "App pairing shared secret")
+	shareFormat := shareCmd.String("format", "half", "Render format: half (default), sextant, quad, full")
+	shareHalf := shareCmd.Bool("half", false, "Use 1x2 Unicode half-blocks (default)")
+	shareSextant := shareCmd.Bool("sextant", false, "Use 2x3 Unicode legacy computing sextant blocks")
+	shareQuad := shareCmd.Bool("quad", false, "Use 2x2 Unicode quadrant blocks")
+	shareFull := shareCmd.Bool("full", false, "Use 1x1 full module blocks (██ or spaces)")
 	shareBoth := shareCmd.Bool("both", false, "Render both standard and inverted QR variants side-by-side")
-	shareBothLong := shareCmd.Bool("side-by-side", false, "Render both standard and inverted QR variants side-by-side (alias)")
 	shareInvert := shareCmd.Bool("invert", false, "Invert QR code (for dark terminal backgrounds)")
 	shareInvertShort := shareCmd.Bool("i", false, "Invert QR code (shorthand)")
-	shareHalf := shareCmd.Bool("half", false, "Use 1x2 Unicode half-blocks (default)")
-	shareQuad := shareCmd.Bool("quad", false, "Use 2x2 Unicode quadrant blocks")
-	shareQuadLong := shareCmd.Bool("quadrants", false, "Use 2x2 Unicode quadrant blocks (alias)")
-	shareSextant := shareCmd.Bool("sextant", false, "Use 2x3 Unicode legacy computing sextant blocks")
-	shareSextantsLong := shareCmd.Bool("sextants", false, "Use 2x3 Unicode legacy computing sextant blocks (alias)")
-	shareFull := shareCmd.Bool("full", false, "Use 1x1 full module blocks (██ or spaces)")
-	shareBlocks := shareCmd.Bool("blocks", false, "Use 1x1 full module blocks (alias)")
 	shareRaw := shareCmd.Bool("raw", false, "Encode raw JSON credentials instead of encrypted envelope")
 	shareURI := shareCmd.Bool("uri", false, "Wrap encrypted payload in smarthome://pair deep link URI for system camera scanners")
+	shareCmd.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: fritzbox share [options]\n\nDisplay FRITZ!Box configuration QR code for app pairing.\n\nOptions:\n")
+		shareCmd.PrintDefaults()
+	}
 
 	switch subcmd {
 	case "status":
@@ -239,12 +257,16 @@ func main() {
 			fmt.Printf("  Pairing PIN: %s (valid for today: %s)\n\n", pin, today.Format("2006-01-02"))
 		}
 
-		format := termqr.FormatHalfBlocks
-		if *shareSextant || *shareSextantsLong {
+		format, err := termqr.ParseFormat(*shareFormat)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		if *shareSextant {
 			format = termqr.FormatSextants
-		} else if *shareQuad || *shareQuadLong {
+		} else if *shareQuad {
 			format = termqr.FormatQuadrants
-		} else if *shareFull || *shareBlocks {
+		} else if *shareFull {
 			format = termqr.FormatBlocks
 		} else if *shareHalf {
 			format = termqr.FormatHalfBlocks
@@ -255,8 +277,7 @@ func main() {
 			termqr.WithInvert(invert),
 		}
 
-		both := *shareBoth || *shareBothLong
-		if both {
+		if *shareBoth {
 			if err := termqr.PrintSideBySide(payload, opts...); err != nil {
 				fmt.Fprintf(os.Stderr, "Error rendering QR code: %v\n", err)
 				os.Exit(1)
