@@ -192,6 +192,7 @@ func main() {
 		}
 
 		var payload string
+		today := time.Now()
 		pin := *sharePin
 		invert := *shareInvert || *shareInvertShort
 
@@ -218,7 +219,6 @@ func main() {
 					os.Exit(1)
 				}
 			}
-			today := time.Now()
 			payload, err = fritzbox.EncryptSharePayload(cfg, pin, *shareSecret, today)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Error encrypting share payload: %v\n", err)
@@ -242,7 +242,8 @@ func main() {
 		}
 
 		if !*shareRaw {
-			fmt.Printf("Scan this QR code with the Smarthome app, then enter the 6-digit pairing PIN.\n")
+			fmt.Printf("\n🔑 Pairing PIN: %s (valid for today: %s)\n", pin, today.Format("2006-01-02"))
+			fmt.Printf("Scan the QR code above with the Smarthome app, then enter the 6-digit PIN.\n")
 		}
 
 	case "-h", "--help", "help":
