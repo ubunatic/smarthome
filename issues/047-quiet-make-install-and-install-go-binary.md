@@ -1,6 +1,6 @@
 # 047 — Quiet `make install` output and install Go binary
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P3 (Low)
 **Severity**: Minor
 **Category**: Developer Experience / Hygiene
@@ -26,6 +26,6 @@
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Update `Makefile` `install`, `install-app`, and `install-go` recipes with `--quiet` flags and clean status output.
-- [ ] Test `make install` and verify concise output.
-- [ ] Run `make check`.
+- [x] Update `Makefile` `install`, `install-app`, and `install-go` recipes with `--quiet` flags and clean status output.
+- [x] Test `make install` and verify concise output.
+- [x] Run `make check`.

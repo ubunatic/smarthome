@@ -131,15 +131,27 @@ fritzbox-block: ⚙️  # block the configured TV through FRITZ!Box
 fritzbox-unblock: ⚙️  # unblock the configured TV through FRITZ!Box
 	go run ./cmd/smarthome fritzbox unblock
 
+# Build and install the Go companion CLI binary.
+install-go: ⚙️  # install the Go binary to GOPATH/bin
+	@go install ./cmd/smarthome
+	@echo "Installed Go binary 'smarthome' to $(shell go env GOPATH)/bin/smarthome"
+
 # Build the debug APK (signed with the release key when present) and push it to a connected device.
-install: ⚙️  # build and install the APK on a connected device
-	$(RELEASE_ENV) ./gradlew :app:assembleDebug
-	@if adb devices | grep -q "	device$$"; then \
-		adb install -r app/build/outputs/apk/debug/app-debug.apk; \
+install-app: ⚙️  # build and install the APK on a connected device
+	@$(RELEASE_ENV) ./gradlew -q --console=plain :app:assembleDebug
+	@DEVICE=$$(adb devices 2>/dev/null | grep -E '\s+device$$' | head -n 1 | awk '{print $$1}'); \
+	if test -n "$$DEVICE"; then \
+		if adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null 2>&1; then \
+			echo "Installed Android APK on device $$DEVICE"; \
+		else \
+			echo "Failed to install Android APK on device $$DEVICE" >&2; \
+			exit 1; \
+		fi; \
 	else \
-		echo "No Android device attached (adb devices shows none) — built the APK but did not install it."; \
-		echo "Connect a phone (same Wi-Fi as Example TV) with USB debugging on, then re-run: make install"; \
+		echo "No Android device attached (built APK, skipped install)"; \
 	fi
+
+install: ⚙️ install-go install-app  # install Go binary and Android APK
 
 release-info: ⚙️  # show release version, paths, and worktree status
 	@echo "Version: $(VERSION_NAME)"
