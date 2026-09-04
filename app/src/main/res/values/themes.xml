@@ -1,3 +1,31 @@
 <resources>
-    <style name="Theme.Smarthome" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+    <style name="Theme.Smarthome" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/teal_700</item>
+        <item name="colorPrimaryVariant">@color/teal_700</item>
+        <item name="colorSecondary">@color/cyan_700</item>
+    </style>
+
+    <style name="Theme.Smarthome.Ocean" parent="Theme.Smarthome">
+        <item name="colorPrimary">@color/ocean_primary</item>
+        <item name="colorPrimaryVariant">@color/ocean_primary_variant</item>
+        <item name="colorSecondary">@color/ocean_secondary</item>
+    </style>
+
+    <style name="Theme.Smarthome.Emerald" parent="Theme.Smarthome">
+        <item name="colorPrimary">@color/emerald_primary</item>
+        <item name="colorPrimaryVariant">@color/emerald_primary_variant</item>
+        <item name="colorSecondary">@color/emerald_secondary</item>
+    </style>
+
+    <style name="Theme.Smarthome.Amber" parent="Theme.Smarthome">
+        <item name="colorPrimary">@color/amber_primary</item>
+        <item name="colorPrimaryVariant">@color/amber_primary_variant</item>
+        <item name="colorSecondary">@color/amber_secondary</item>
+    </style>
+
+    <style name="Theme.Smarthome.Purple" parent="Theme.Smarthome">
+        <item name="colorPrimary">@color/purple_primary</item>
+        <item name="colorPrimaryVariant">@color/purple_primary_variant</item>
+        <item name="colorSecondary">@color/purple_secondary</item>
+    </style>
 </resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Default / Teal-Cyan Palette -->
+    <color name="teal_500">#009688</color>
+    <color name="teal_700">#00796B</color>
+    <color name="teal_200">#80CBC4</color>
+    <color name="cyan_700">#0097A7</color>
+
+    <!-- Ocean Blue Palette -->
+    <color name="ocean_primary">#1976D2</color>
+    <color name="ocean_primary_variant">#0D47A1</color>
+    <color name="ocean_secondary">#0288D1</color>
+
+    <!-- Emerald Green Palette -->
+    <color name="emerald_primary">#2E7D32</color>
+    <color name="emerald_primary_variant">#1B5E20</color>
+    <color name="emerald_secondary">#388E3C</color>
+
+    <!-- Sunset Amber / Orange Palette -->
+    <color name="amber_primary">#E65100</color>
+    <color name="amber_primary_variant">#BF360C</color>
+    <color name="amber_secondary">#F57C00</color>
+
+    <!-- Purple Palette -->
+    <color name="purple_primary">#7B1FA2</color>
+    <color name="purple_primary_variant">#4A148C</color>
+    <color name="purple_secondary">#8E24AA</color>
+</resources>

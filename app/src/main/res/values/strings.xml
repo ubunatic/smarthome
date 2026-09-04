@@ -106,4 +106,14 @@
     <string name="tv_import_apply">Apply Settings</string>
     <string name="tv_import_success">TV settings imported.</string>
     <string name="tv_share_missing_settings">Configure TV host or MAC address before sharing.</string>
+    <string name="settings_appearance_section_title">Appearance &amp; Theme</string>
+    <string name="settings_appearance_section_subtitle">Customize display mode and accent color.</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_accent_teal">Teal</string>
+    <string name="theme_accent_blue">Blue</string>
+    <string name="theme_accent_green">Green</string>
+    <string name="theme_accent_amber">Amber</string>
+    <string name="theme_accent_purple">Purple</string>
 </resources>

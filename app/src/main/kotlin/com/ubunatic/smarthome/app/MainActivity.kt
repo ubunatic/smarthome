@@ -26,10 +26,15 @@ import com.ubunatic.smarthome.app.databinding.DialogLicensesBinding
 import com.ubunatic.smarthome.app.databinding.DialogPairingCodeBinding
 import com.ubunatic.smarthome.app.databinding.DialogSettingsBinding
 import com.ubunatic.smarthome.app.databinding.DialogTvQrBinding
+import androidx.appcompat.app.AppCompatDelegate
+import com.ubunatic.smarthome.core.AccentTheme
 import com.ubunatic.smarthome.core.FritzBoxTr064Client
 import com.ubunatic.smarthome.core.FritzCredentials
 import com.ubunatic.smarthome.core.FritzCredentialsQrCodec
 import com.ubunatic.smarthome.core.LaunchPoint
+import com.ubunatic.smarthome.core.NightModePreference
+import com.ubunatic.smarthome.core.ThemeSettings
+import com.ubunatic.smarthome.core.ThemeSettingsStore
 import com.ubunatic.smarthome.core.TvConfigQrCodec
 import com.ubunatic.smarthome.core.TvSettings
 import com.ubunatic.smarthome.core.TvSettingsStore
@@ -52,6 +57,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var fritzStore: EncryptedFritzCredentialsStore
     private lateinit var pinnedAppsStore: PinnedAppsStore
     private lateinit var tvSettingsStore: TvSettingsStore
+    private lateinit var themeStore: ThemeSettingsStore
     private var scanStartedFromFirstRun = false
 
     private val barcodeLauncher = registerForActivityResult(ScanContract()) { result ->
@@ -79,6 +85,11 @@ class MainActivity : AppCompatActivity() {
     private var state = TvState.UNKNOWN
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        themeStore = ThemeSettingsStoreImpl(this)
+        val currentTheme = themeStore.loadSettings()
+        AppCompatDelegate.setDefaultNightMode(ThemeSettingsStoreImpl.toAppCompatNightMode(currentTheme.nightMode))
+        setTheme(ThemeSettingsStoreImpl.toThemeResId(currentTheme.accentTheme))
+
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -246,11 +257,51 @@ class MainActivity : AppCompatActivity() {
         val dialogBinding = DialogSettingsBinding.inflate(layoutInflater)
         val currentTv = tvSettingsStore.loadSettings()
         val currentFritz = fritzStore.loadCredentials()
+        val currentTheme = themeStore.loadSettings()
 
         dialogBinding.tvHostInput.setText(currentTv.host)
         dialogBinding.tvMacInput.setText(currentTv.mac)
         dialogBinding.fritzHostInput.setText(currentFritz?.host ?: FritzBoxTr064Client.DEFAULT_HOST)
         dialogBinding.fritzUsernameInput.setText(currentFritz?.username.orEmpty())
+
+        when (currentTheme.nightMode) {
+            NightModePreference.SYSTEM -> dialogBinding.radioNightModeSystem.isChecked = true
+            NightModePreference.DARK -> dialogBinding.radioNightModeDark.isChecked = true
+            NightModePreference.LIGHT -> dialogBinding.radioNightModeLight.isChecked = true
+        }
+
+        when (currentTheme.accentTheme) {
+            AccentTheme.DEFAULT -> dialogBinding.radioAccentTeal.isChecked = true
+            AccentTheme.OCEAN -> dialogBinding.radioAccentOcean.isChecked = true
+            AccentTheme.EMERALD -> dialogBinding.radioAccentEmerald.isChecked = true
+            AccentTheme.AMBER -> dialogBinding.radioAccentAmber.isChecked = true
+            AccentTheme.PURPLE -> dialogBinding.radioAccentPurple.isChecked = true
+        }
+
+        val onAccentChecked = { checkedId: Int ->
+            val isRow1 = checkedId in listOf(
+                R.id.radioAccentTeal,
+                R.id.radioAccentOcean,
+                R.id.radioAccentEmerald,
+            )
+            val isRow2 = checkedId in listOf(
+                R.id.radioAccentAmber,
+                R.id.radioAccentPurple,
+            )
+            if (isRow1) {
+                dialogBinding.radioAccentAmber.isChecked = false
+                dialogBinding.radioAccentPurple.isChecked = false
+            } else if (isRow2) {
+                dialogBinding.radioAccentTeal.isChecked = false
+                dialogBinding.radioAccentOcean.isChecked = false
+                dialogBinding.radioAccentEmerald.isChecked = false
+            }
+        }
+        dialogBinding.radioAccentTeal.setOnClickListener { onAccentChecked(R.id.radioAccentTeal) }
+        dialogBinding.radioAccentOcean.setOnClickListener { onAccentChecked(R.id.radioAccentOcean) }
+        dialogBinding.radioAccentEmerald.setOnClickListener { onAccentChecked(R.id.radioAccentEmerald) }
+        dialogBinding.radioAccentAmber.setOnClickListener { onAccentChecked(R.id.radioAccentAmber) }
+        dialogBinding.radioAccentPurple.setOnClickListener { onAccentChecked(R.id.radioAccentPurple) }
 
         dialogBinding.btnShareTv.setOnClickListener {
             val tvHost = dialogBinding.tvHostInput.text.toString().trim()
@@ -333,6 +384,29 @@ class MainActivity : AppCompatActivity() {
                 fritzStore.saveCredentials(creds)
                 applyFritzCredentials(creds)
                 refreshFritzStatus(showFeedback = false)
+
+                val selectedNightMode = when {
+                    dialogBinding.radioNightModeDark.isChecked -> NightModePreference.DARK
+                    dialogBinding.radioNightModeLight.isChecked -> NightModePreference.LIGHT
+                    else -> NightModePreference.SYSTEM
+                }
+
+                val selectedAccent = when {
+                    dialogBinding.radioAccentOcean.isChecked -> AccentTheme.OCEAN
+                    dialogBinding.radioAccentEmerald.isChecked -> AccentTheme.EMERALD
+                    dialogBinding.radioAccentAmber.isChecked -> AccentTheme.AMBER
+                    dialogBinding.radioAccentPurple.isChecked -> AccentTheme.PURPLE
+                    else -> AccentTheme.DEFAULT
+                }
+
+                val themeChanged = selectedNightMode != currentTheme.nightMode || selectedAccent != currentTheme.accentTheme
+                if (themeChanged) {
+                    val updatedTheme = ThemeSettings(nightMode = selectedNightMode, accentTheme = selectedAccent)
+                    themeStore.saveSettings(updatedTheme)
+                    AppCompatDelegate.setDefaultNightMode(ThemeSettingsStoreImpl.toAppCompatNightMode(selectedNightMode))
+                    recreate()
+                }
+
                 Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
             }
             .setNeutralButton(R.string.fritz_credentials_scan) { _, _ ->
