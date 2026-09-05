@@ -1,6 +1,6 @@
 # 054 — Research waking webOS TV from cold off/deep standby state
 
-**Status**: Open
+**Status**: In Progress
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Research
