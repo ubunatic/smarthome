@@ -221,7 +221,11 @@ class WebOsTvClient(
                     }
                     "response" -> if (registered) onResponse(socket, json)
                     "error" -> {
-                        onError(WebOsTvException(json.optString("error", "SSAP error: $text")))
+                        val errorStr = json.optString("error", "SSAP error: $text")
+                        if (errorStr.contains("401") || errorStr.contains("insufficient permissions")) {
+                            keyStore.clearKey(host)
+                        }
+                        onError(WebOsTvException(errorStr))
                         socket.close()
                     }
                     // "response" messages before registration (e.g. pairingType prompt acks)

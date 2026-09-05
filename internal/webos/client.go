@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Client talks to a single LG webOS TV over the local-network SSAP
@@ -90,6 +91,11 @@ func (c *Client) register(ctx context.Context, conn Conn) (string, error) {
 			}
 			return key, nil
 		case "error":
+			if strings.Contains(msg.Error, "401") || strings.Contains(msg.Error, "insufficient permissions") {
+				if c.KeyStore != nil {
+					_ = c.KeyStore.ClearKey(c.Host)
+				}
+			}
 			return "", fmt.Errorf("SSAP register error: %s", msg.Error)
 		default:
 			// e.g. an informational ack before the pairing prompt is approved
@@ -147,6 +153,11 @@ func (c *Client) SendRequestWithPayload(ctx context.Context, requestID, uri stri
 				return msg.Payload, nil
 			}
 		case "error":
+			if strings.Contains(msg.Error, "401") || strings.Contains(msg.Error, "insufficient permissions") {
+				if c.KeyStore != nil {
+					_ = c.KeyStore.ClearKey(c.Host)
+				}
+			}
 			if msg.ID == requestID || msg.ID == "" {
 				return nil, fmt.Errorf("SSAP %s error: %s", uri, msg.Error)
 			}

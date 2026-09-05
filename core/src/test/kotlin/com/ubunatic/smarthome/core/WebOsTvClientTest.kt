@@ -35,6 +35,7 @@ class WebOsTvClientTest {
         val manifestPermissions = payload.getJSONObject("manifest").getJSONArray("permissions")
         val permissions = (0 until manifestPermissions.length()).map { manifestPermissions.getString(it) }
         assertTrue("CONTROL_POWER" in permissions, "manifest must request power-control permission")
+        assertTrue("CONTROL_AUDIO" in permissions, "manifest must request audio-control permission")
         assertTrue("CONTROL_VOLUME" in permissions, "manifest must request volume-control permission")
         assertTrue("READ_VOLUME_STATUS" in permissions, "manifest must request read-volume-status permission")
     }

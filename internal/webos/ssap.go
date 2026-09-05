@@ -54,7 +54,7 @@ const URIGetSystemInfo = "ssap://system/getSystemInfo"
 // URIGetCurrentSWInformation is the SSAP request URI to query software information.
 const URIGetCurrentSWInformation = "ssap://com.webos.service.update/getCurrentSWInformation"
 
-// permissions requested at pairing time — includes power, media playback, and app launching.
+// permissions requested at pairing time — includes power, media playback, audio control, and app launching.
 var permissions = []string{
 	"CONTROL_POWER",
 	"CONTROL_TV_STANBY",
@@ -62,15 +62,23 @@ var permissions = []string{
 	"READ_POWER_STATE",
 	"TEST_SECURE",
 	"CONTROL_INPUT_MEDIA_PLAYBACK",
+	"CONTROL_AUDIO",
 	"CONTROL_VOLUME",
 	"READ_VOLUME_STATUS",
+	"READ_AUDIO_STATUS",
 	"READ_INSTALLED_APPS",
 	"READ_RUNNING_APPS",
 	"READ_NETWORK_STATE",
 	"READ_INPUT_DEVICE_LIST",
 	"READ_TV_CHANNEL",
+	"READ_CURRENT_CHANNEL",
+	"READ_APP_STATUS",
 	"LAUNCH",
 	"LAUNCH_WEBAPP",
+	"APP_TO_APP",
+	"CLOSE",
+	"CONTROL_INPUT_TEXT",
+	"CONTROL_MOUSE_AND_KEYBOARD",
 }
 
 func manifest() map[string]any {

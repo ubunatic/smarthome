@@ -27,6 +27,11 @@ func (m *memoryKeyStore) SaveKey(host, key string) error {
 	return nil
 }
 
+func (m *memoryKeyStore) ClearKey(host string) error {
+	delete(m.keys, host)
+	return nil
+}
+
 type fakeConn struct {
 	written []string
 	toRead  []string
@@ -82,11 +87,15 @@ func TestRegisterRequestShape(t *testing.T) {
 		t.Errorf("expected empty client-key on first pairing, got %q", parsed.Payload.ClientKey)
 	}
 	foundPower := false
+	foundAudio := false
 	foundVolume := false
 	foundVolumeStatus := false
 	for _, p := range parsed.Payload.Manifest.Permissions {
 		if p == "CONTROL_POWER" {
 			foundPower = true
+		}
+		if p == "CONTROL_AUDIO" {
+			foundAudio = true
 		}
 		if p == "CONTROL_VOLUME" {
 			foundVolume = true
@@ -97,6 +106,9 @@ func TestRegisterRequestShape(t *testing.T) {
 	}
 	if !foundPower {
 		t.Errorf("expected CONTROL_POWER permission in manifest")
+	}
+	if !foundAudio {
+		t.Errorf("expected CONTROL_AUDIO permission in manifest")
 	}
 	if !foundVolume {
 		t.Errorf("expected CONTROL_VOLUME permission in manifest")

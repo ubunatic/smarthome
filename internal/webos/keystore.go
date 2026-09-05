@@ -12,6 +12,7 @@ import (
 type KeyStore interface {
 	LoadKey(host string) (string, error) // returns "" (no error) if absent
 	SaveKey(host, key string) error
+	ClearKey(host string) error
 }
 
 // FileKeyStore persists client keys as JSON at a single path, keyed by TV
@@ -68,6 +69,20 @@ func (f FileKeyStore) SaveKey(host, key string) error {
 		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(f.Path), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(f.Path, data, 0o600)
+}
+
+// ClearKey removes the persisted client key for host.
+func (f FileKeyStore) ClearKey(host string) error {
+	keys, err := f.load()
+	if err != nil {
+		return err
+	}
+	delete(keys, host)
+	data, err := json.MarshalIndent(keys, "", "  ")
+	if err != nil {
 		return err
 	}
 	return os.WriteFile(f.Path, data, 0o600)
