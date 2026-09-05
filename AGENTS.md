@@ -41,6 +41,16 @@ When searching for existing issues or allocating next ticket numbers, always use
   see a prior step's still-uncommitted changes) and add reconciliation overhead that isn't needed
   for normal one-after-another dev work.
 
+## Canary-First Development & Go Companion Testing
+
+- **Always verify device/protocol features with Go first**: When adding or modifying features that
+  interact with external hardware, network appliances, or protocols (LG webOS TV, SSAP, FRITZ!Box,
+  TR-064, SSDP discovery, Wake-on-LAN), implement and test the capability using the host-side Go
+  companion CLI (`cmd/smarthome` or a standalone Go canary probe) first.
+- **Fast feedback loop**: Probing device APIs and wire formats directly from Go avoids slow mobile
+  build/install cycles and immediately surfaces permission errors (e.g. SSAP 401), invalid payloads,
+  or firmware quirks before touching the Android mobile app.
+
 <!-- harnez:begin Language Conventions -->
 Adhere to the following conventions.
 
