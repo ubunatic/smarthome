@@ -1,6 +1,6 @@
 # 053 — Document rule that all features must be tested with Go app first
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Documentation
@@ -25,6 +25,6 @@ We need to explicitly document this requirement in `AGENTS.md` and `docs/Canary.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Add the Go canary-first verification requirement to `AGENTS.md`.
-- [ ] Ensure `docs/Canary.md` and related docs clearly highlight this workflow.
-- [ ] Commit documentation changes and update issue tracker index.
+- [x] Add the Go canary-first verification requirement to `AGENTS.md`.
+- [x] Ensure `docs/Canary.md` and related docs clearly highlight this workflow.
+- [x] Commit documentation changes and update issue tracker index.
