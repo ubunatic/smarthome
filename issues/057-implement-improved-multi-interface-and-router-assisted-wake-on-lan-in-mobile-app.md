@@ -1,6 +1,6 @@
 # 057 — Implement improved multi-interface and router-assisted Wake-on-LAN in mobile app
 
-**Status**: Open
+**Status**: In Progress
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Feature
