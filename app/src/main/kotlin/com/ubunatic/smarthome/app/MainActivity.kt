@@ -194,6 +194,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshTvVolume()
+        refreshNowPlaying()
         refreshFritzStatus(showFeedback = false)
         pollHandler.removeCallbacks(pollRunnable)
         pollHandler.postDelayed(pollRunnable, FRITZ_POLL_INTERVAL_MS)
@@ -244,6 +245,7 @@ class MainActivity : AppCompatActivity() {
         val host = settings.host.ifBlank { "tv.local" }
         tvClient = WebOsTvClient(host = host, keyStore = EncryptedClientKeyStore(this))
         refreshTvVolume()
+        refreshNowPlaying()
     }
 
     private fun setupFritzClient() {
@@ -850,6 +852,7 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) {
                     state = TvState.ON
                     binding.statusText.text = ""
+                    refreshNowPlaying()
                 } else {
                     binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
                 }
@@ -868,6 +871,7 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) {
                     state = TvState.ON
                     binding.statusText.text = ""
+                    refreshNowPlaying()
                 } else {
                     binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
                 }
@@ -886,6 +890,7 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) {
                     state = TvState.ON
                     binding.statusText.text = ""
+                    refreshNowPlaying()
                 } else {
                     binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
                 }
@@ -927,10 +932,34 @@ class MainActivity : AppCompatActivity() {
                 if (error == null && status != null) {
                     state = TvState.ON
                     render()
+                    refreshNowPlaying()
                     if (!isUserTrackingVolume) {
                         val vol = status.volume.coerceIn(0, 100)
                         binding.volumeSlider.value = vol.toFloat()
                         binding.volumeValueText.text = if (status.muted) getString(R.string.volume_muted) else getString(R.string.volume_percent, vol)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun refreshNowPlaying() {
+        tvClient.getNowPlaying().whenComplete { nowPlaying, error ->
+            runOnUiThread {
+                if (error == null && nowPlaying != null && nowPlaying.title.isNotBlank()) {
+                    state = TvState.ON
+                    render()
+                    val details = nowPlaying.subtitle
+                    val text = if (!details.isNullOrBlank() && details != nowPlaying.title) {
+                        getString(R.string.now_playing_with_details, nowPlaying.title, details)
+                    } else {
+                        getString(R.string.now_playing_prefix, nowPlaying.title)
+                    }
+                    binding.nowPlayingText.text = text
+                    binding.nowPlayingText.visibility = android.view.View.VISIBLE
+                } else {
+                    if (state != TvState.ON) {
+                        binding.nowPlayingText.visibility = android.view.View.GONE
                     }
                 }
             }
@@ -1001,6 +1030,7 @@ class MainActivity : AppCompatActivity() {
                     state = TvState.ON
                     binding.statusText.text = ""
                     refreshTvVolume()
+                    refreshNowPlaying()
                 } else {
                     binding.statusText.text = getString(R.string.turn_on_failed, getString(R.string.tv_name))
                 }
@@ -1031,7 +1061,10 @@ class MainActivity : AppCompatActivity() {
     private fun render() {
         val (label, color) = when (state) {
             TvState.ON -> R.string.state_on to Color.parseColor("#2E7D32")
-            TvState.OFF -> R.string.state_off to Color.parseColor("#757575")
+            TvState.OFF -> {
+                binding.nowPlayingText.visibility = android.view.View.GONE
+                R.string.state_off to Color.parseColor("#757575")
+            }
             TvState.UNKNOWN -> R.string.state_unknown to Color.parseColor("#9E9E9E")
         }
         binding.statePill.text = getString(label)

@@ -17,6 +17,8 @@
     <string name="volume_label">Volume</string>
     <string name="volume_percent">%1$d%%</string>
     <string name="volume_muted">Muted</string>
+    <string name="now_playing_prefix">Now: %1$s</string>
+    <string name="now_playing_with_details">Now: %1$s • %2$s</string>
     <string name="launch_ard">ARD Mediathek</string>
     <string name="launching_app">Launching %1$s…</string>
     <string name="sending_command">Sending command…</string>

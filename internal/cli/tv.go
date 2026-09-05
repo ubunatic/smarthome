@@ -77,6 +77,7 @@ func NewTVCmd() *cobra.Command {
 		newTVBonusCmd(opts),
 		newTVBlockCmd(opts),
 		newTVUnblockCmd(opts),
+		newTVNowCmd(opts),
 	)
 
 	return cmd
@@ -965,6 +966,51 @@ func newTVUnblockCmd(opts *TVOptions) *cobra.Command {
 				return fmt.Errorf("unblock internet: %w", err)
 			}
 			fmt.Fprintf(out, "Internet access unblocked for %s.\n", host)
+			return nil
+		},
+	}
+}
+
+func newTVNowCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "now",
+		Aliases:      []string{"current", "show", "channel"},
+		Short:        "Display current playing show, channel, or foreground app",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			now, err := client.GetNowPlaying(ctx)
+			if err != nil {
+				return fmt.Errorf("get now playing: %w", err)
+			}
+
+			fmt.Fprintf(out, "Now playing on %s:\n", host)
+			if now.Title != "" {
+				fmt.Fprintf(out, "  Title:    %s\n", now.Title)
+			}
+			if now.Subtitle != "" && now.Subtitle != now.Title {
+				fmt.Fprintf(out, "  Details:  %s\n", now.Subtitle)
+			}
+			if now.AppName != "" {
+				fmt.Fprintf(out, "  App:      %s\n", now.AppName)
+			}
+			if now.Channel != nil {
+				if now.Channel.ChannelName != "" {
+					fmt.Fprintf(out, "  Channel:  %s\n", now.Channel.ChannelName)
+				}
+				if now.Channel.ChannelNumber != "" {
+					fmt.Fprintf(out, "  Number:   %s\n", now.Channel.ChannelNumber)
+				}
+			}
 			return nil
 		},
 	}

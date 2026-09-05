@@ -299,4 +299,162 @@ func (c *Client) GetSystemInfo(ctx context.Context) (json.RawMessage, error) {
 	return c.SendRequestWithPayload(ctx, "sysInfo_0", URIGetSystemInfo, nil)
 }
 
+// ChannelInfo contains channel and current program metadata from webOS TV.
+type ChannelInfo struct {
+	ChannelID     string `json:"channelId"`
+	ChannelNumber string `json:"channelNumber"`
+	ChannelName   string `json:"channelName"`
+	ProgramName   string `json:"programName"`
+}
+
+// ForegroundAppInfo contains information about the currently active foreground app on the TV.
+type ForegroundAppInfo struct {
+	AppID    string `json:"appId"`
+	WindowID string `json:"windowId,omitempty"`
+}
+
+// NowPlayingInfo represents a unified summary of what is currently playing / active on the TV.
+type NowPlayingInfo struct {
+	AppID    string       `json:"appId,omitempty"`
+	AppName  string       `json:"appName,omitempty"`
+	Title    string       `json:"title"`
+	Subtitle string       `json:"subtitle,omitempty"`
+	Channel  *ChannelInfo `json:"channel,omitempty"`
+}
+
+// FriendlyAppName returns a human-readable title for common webOS app IDs.
+func FriendlyAppName(appID string) string {
+	switch strings.ToLower(appID) {
+	case "com.webos.app.livetv":
+		return "Live TV"
+	case "ard.mediathek":
+		return "ARD Mediathek"
+	case "tagesschau":
+		return "Tagesschau"
+	case "zdf.mediathek", "de.zdf.app.zdfmediathek":
+		return "ZDFmediathek"
+	case "youtube.leanback.v4", "youtube":
+		return "YouTube"
+	case "netflix":
+		return "Netflix"
+	case "amazon", "com.amazon.ignition":
+		return "Prime Video"
+	case "com.webos.app.hdmi1":
+		return "HDMI 1"
+	case "com.webos.app.hdmi2":
+		return "HDMI 2"
+	case "com.webos.app.hdmi3":
+		return "HDMI 3"
+	case "com.webos.app.hdmi4":
+		return "HDMI 4"
+	case "com.webos.app.home":
+		return "Home Dashboard"
+	default:
+		if appID == "" {
+			return "Unknown App"
+		}
+		return appID
+	}
+}
+
+// GetCurrentChannel queries the current tuned channel and program name via ssap://tv/getCurrentChannel.
+func (c *Client) GetCurrentChannel(ctx context.Context) (*ChannelInfo, error) {
+	raw, err := c.SendRequestWithPayload(ctx, "getChannel_0", URIGetCurrentChannel, nil)
+	if err != nil {
+		return nil, err
+	}
+	var info ChannelInfo
+	if err := json.Unmarshal(raw, &info); err != nil {
+		return nil, fmt.Errorf("parsing getCurrentChannel response: %w", err)
+	}
+	return &info, nil
+}
+
+// GetChannelCurrentProgramInfo queries detailed current program / EPG info via ssap://tv/getChannelCurrentProgramInfo.
+func (c *Client) GetChannelCurrentProgramInfo(ctx context.Context) (json.RawMessage, error) {
+	return c.SendRequestWithPayload(ctx, "getProgramInfo_0", URIGetChannelCurrentProgramInfo, nil)
+}
+
+// GetForegroundApp queries the currently active foreground app via ssap://com.webos.applicationManager/getForegroundAppInfo.
+func (c *Client) GetForegroundApp(ctx context.Context) (*ForegroundAppInfo, error) {
+	raw, err := c.SendRequestWithPayload(ctx, "getFgApp_0", URIGetForegroundAppInfo, nil)
+	if err != nil {
+		return nil, err
+	}
+	var info ForegroundAppInfo
+	if err := json.Unmarshal(raw, &info); err != nil {
+		return nil, fmt.Errorf("parsing getForegroundAppInfo response: %w", err)
+	}
+	return &info, nil
+}
+
+// GetNowPlaying combines foreground app and channel/program details into a concise summary.
+func (c *Client) GetNowPlaying(ctx context.Context) (*NowPlayingInfo, error) {
+	fgApp, fgErr := c.GetForegroundApp(ctx)
+	appID := ""
+	if fgErr == nil && fgApp != nil {
+		appID = fgApp.AppID
+	}
+
+	appName := FriendlyAppName(appID)
+
+	if appID == "" || appID == "com.webos.app.livetv" {
+		ch, chErr := c.GetCurrentChannel(ctx)
+		if chErr == nil && ch != nil && (ch.ChannelName != "" || ch.ProgramName != "" || ch.ChannelNumber != "") {
+			title := ch.ProgramName
+			if title == "" {
+				title = ch.ChannelName
+			}
+			subtitle := ch.ChannelName
+			if ch.ProgramName != "" && ch.ChannelNumber != "" && ch.ChannelName != "" {
+				subtitle = fmt.Sprintf("%s (Ch %s)", ch.ChannelName, ch.ChannelNumber)
+			} else if ch.ProgramName != "" && ch.ChannelName != "" {
+				subtitle = ch.ChannelName
+			} else if ch.ProgramName != "" && ch.ChannelNumber != "" {
+				subtitle = fmt.Sprintf("Channel %s", ch.ChannelNumber)
+			} else if ch.ProgramName == "" {
+				if ch.ChannelNumber != "" {
+					subtitle = fmt.Sprintf("Channel %s", ch.ChannelNumber)
+				} else {
+					subtitle = "Live TV"
+				}
+			}
+
+			return &NowPlayingInfo{
+				AppID:    appID,
+				AppName:  "Live TV",
+				Title:    title,
+				Subtitle: subtitle,
+				Channel:  ch,
+			}, nil
+		}
+	}
+
+	if fgErr != nil && appID == "" {
+		ch, chErr := c.GetCurrentChannel(ctx)
+		if chErr == nil && ch != nil && (ch.ChannelName != "" || ch.ProgramName != "") {
+			title := ch.ProgramName
+			if title == "" {
+				title = ch.ChannelName
+			}
+			subtitle := ch.ChannelName
+			return &NowPlayingInfo{
+				AppID:    "com.webos.app.livetv",
+				AppName:  "Live TV",
+				Title:    title,
+				Subtitle: subtitle,
+				Channel:  ch,
+			}, nil
+		}
+		return nil, fmt.Errorf("retrieving now playing info: %w", fgErr)
+	}
+
+	return &NowPlayingInfo{
+		AppID:    appID,
+		AppName:  appName,
+		Title:    appName,
+		Subtitle: appID,
+	}, nil
+}
+
 

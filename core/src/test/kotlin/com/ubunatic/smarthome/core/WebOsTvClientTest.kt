@@ -584,4 +584,127 @@ class WebOsTvClientTest {
         val payload = future.get(1, TimeUnit.SECONDS)
         assertEquals("OLED55C16LA", payload.getString("modelName"))
     }
+
+    @Test
+    fun `getCurrentChannel parses channel number, name, and program name`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.getCurrentChannel()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        val request = JSONObject(socket.sentMessages[1])
+        assertEquals("ssap://tv/getCurrentChannel", request.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${request.getString("id")}","payload":{
+                "returnValue":true,
+                "channelId":"ch1",
+                "channelNumber":"1",
+                "channelName":"Das Erste HD",
+                "programName":"Tagesschau"
+            }}"""
+        )
+
+        val info = future.get(1, TimeUnit.SECONDS)
+        assertEquals("1", info.channelNumber)
+        assertEquals("Das Erste HD", info.channelName)
+        assertEquals("Tagesschau", info.programName)
+        assertEquals("ch1", info.channelId)
+    }
+
+    @Test
+    fun `getForegroundApp parses foreground appId and windowId`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.getForegroundApp()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        val request = JSONObject(socket.sentMessages[1])
+        assertEquals("ssap://com.webos.applicationManager/getForegroundAppInfo", request.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${request.getString("id")}","payload":{
+                "returnValue":true,
+                "appId":"ard.mediathek",
+                "windowId":"win_0"
+            }}"""
+        )
+
+        val info = future.get(1, TimeUnit.SECONDS)
+        assertEquals("ard.mediathek", info.appId)
+        assertEquals("win_0", info.windowId)
+    }
+
+    @Test
+    fun `getNowPlaying formats active streaming app info`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.getNowPlaying()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        val fgRequest = JSONObject(socket.sentMessages[1])
+        socket.fireMessage(
+            """{"type":"response","id":"${fgRequest.getString("id")}","payload":{
+                "appId":"youtube.leanback.v4"
+            }}"""
+        )
+
+        val now = future.get(1, TimeUnit.SECONDS)
+        assertEquals("YouTube", now.title)
+        assertEquals("youtube.leanback.v4", now.subtitle)
+        assertEquals("YouTube", now.appName)
+    }
+
+    @Test
+    fun `getNowPlaying formats live TV channel and show info`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.getNowPlaying()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        val fgRequest = JSONObject(socket.sentMessages[1])
+        socket.fireMessage(
+            """{"type":"response","id":"${fgRequest.getString("id")}","payload":{
+                "appId":"com.webos.app.livetv"
+            }}"""
+        )
+
+        // Then getCurrentChannel should be called on the second socket
+        val chSocket = factory.created[1]
+        chSocket.fireOpen()
+        chSocket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+        val chRequest = JSONObject(chSocket.sentMessages[1])
+        chSocket.fireMessage(
+            """{"type":"response","id":"${chRequest.getString("id")}","payload":{
+                "channelNumber":"1",
+                "channelName":"Das Erste HD",
+                "programName":"Tagesschau"
+            }}"""
+        )
+
+        val now = future.get(1, TimeUnit.SECONDS)
+        assertEquals("Tagesschau", now.title)
+        assertEquals("Das Erste HD (Ch 1)", now.subtitle)
+        assertEquals("Live TV", now.appName)
+    }
 }

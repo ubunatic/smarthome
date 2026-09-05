@@ -60,6 +60,15 @@ const URIGetSystemInfo = "ssap://system/getSystemInfo"
 // URIGetCurrentSWInformation is the SSAP request URI to query software information.
 const URIGetCurrentSWInformation = "ssap://com.webos.service.update/getCurrentSWInformation"
 
+// URIGetCurrentChannel is the SSAP request URI to query the current TV channel and program.
+const URIGetCurrentChannel = "ssap://tv/getCurrentChannel"
+
+// URIGetChannelCurrentProgramInfo is the SSAP request URI to query detailed current program / EPG info.
+const URIGetChannelCurrentProgramInfo = "ssap://tv/getChannelCurrentProgramInfo"
+
+// URIGetForegroundAppInfo is the SSAP request URI to query the foreground application info.
+const URIGetForegroundAppInfo = "ssap://com.webos.applicationManager/getForegroundAppInfo"
+
 // permissions requested at pairing time — includes power, media playback, audio control, and app launching.
 var permissions = []string{
 	"CONTROL_POWER",

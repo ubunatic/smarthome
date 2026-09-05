@@ -20,6 +20,35 @@ data class LaunchPoint(val id: String, val title: String, val iconUrl: String? =
 data class VolumeStatus(val volume: Int, val muted: Boolean)
 
 /**
+ * Channel information returned by [WebOsTvClient.getCurrentChannel].
+ */
+data class ChannelInfo(
+    val channelNumber: String,
+    val channelName: String,
+    val programName: String? = null,
+    val channelId: String? = null,
+)
+
+/**
+ * Foreground application info returned by [WebOsTvClient.getForegroundApp].
+ */
+data class ForegroundAppInfo(
+    val appId: String,
+    val windowId: String? = null,
+)
+
+/**
+ * Unified now-playing status summary.
+ */
+data class NowPlayingInfo(
+    val title: String,
+    val subtitle: String? = null,
+    val appId: String? = null,
+    val appName: String? = null,
+    val channel: ChannelInfo? = null,
+)
+
+/**
  * Talks to a single LG webOS TV over the local-network SSAP WebSocket protocol.
  *
  * Usage: `WebOsTvClient("198.51.100.50", keyStore).turnOff()`. On first use (no stored
@@ -148,6 +177,106 @@ class WebOsTvClient(
             val directMac = payload.optString("macAddress").ifBlank { null }
             Pair(wifiMac ?: directMac, wiredMac)
         }
+
+    /** Pairs (reusing a stored key when available), then queries the current channel and program. */
+    fun getCurrentChannel(): CompletableFuture<ChannelInfo> =
+        sendRequestForPayload("getChannel", SsapProtocol.URI_GET_CURRENT_CHANNEL).thenApply { payload ->
+            ChannelInfo(
+                channelNumber = payload.optString("channelNumber", ""),
+                channelName = payload.optString("channelName", ""),
+                programName = payload.optString("programName").ifBlank { null },
+                channelId = payload.optString("channelId").ifBlank { null },
+            )
+        }
+
+    /** Pairs (reusing a stored key when available), then queries current foreground application info. */
+    fun getForegroundApp(): CompletableFuture<ForegroundAppInfo> =
+        sendRequestForPayload("getFgApp", SsapProtocol.URI_GET_FOREGROUND_APP_INFO).thenApply { payload ->
+            ForegroundAppInfo(
+                appId = payload.optString("appId", ""),
+                windowId = payload.optString("windowId").ifBlank { null },
+            )
+        }
+
+    /**
+     * Resolves a human-readable title for common webOS app IDs.
+     */
+    fun friendlyAppName(appId: String): String = when (appId.lowercase()) {
+        "com.webos.app.livetv" -> "Live TV"
+        "ard.mediathek" -> "ARD Mediathek"
+        "tagesschau" -> "Tagesschau"
+        "zdf.mediathek", "de.zdf.app.zdfmediathek" -> "ZDFmediathek"
+        "youtube.leanback.v4", "youtube" -> "YouTube"
+        "netflix" -> "Netflix"
+        "amazon", "com.amazon.ignition" -> "Prime Video"
+        "com.webos.app.hdmi1" -> "HDMI 1"
+        "com.webos.app.hdmi2" -> "HDMI 2"
+        "com.webos.app.hdmi3" -> "HDMI 3"
+        "com.webos.app.hdmi4" -> "HDMI 4"
+        "com.webos.app.home" -> "Home Dashboard"
+        else -> if (appId.isBlank()) "Unknown App" else appId
+    }
+
+    /**
+     * Pairs (reusing a stored key when available), and returns a consolidated [NowPlayingInfo]
+     * describing the currently active app, live TV channel, or media title.
+     */
+    fun getNowPlaying(): CompletableFuture<NowPlayingInfo> {
+        val result = CompletableFuture<NowPlayingInfo>()
+        getForegroundApp().whenComplete { fgApp, fgError ->
+            val appId = if (fgError == null && fgApp != null) fgApp.appId else ""
+            val appName = friendlyAppName(appId)
+
+            if (appId.isBlank() || appId.equals("com.webos.app.livetv", ignoreCase = true)) {
+                getCurrentChannel().whenComplete { ch, chError ->
+                    if (chError == null && ch != null && (ch.channelName.isNotBlank() || !ch.programName.isNullOrBlank() || ch.channelNumber.isNotBlank())) {
+                        val title = ch.programName?.ifBlank { null } ?: ch.channelName.ifBlank { "Live TV" }
+                        val subtitle = when {
+                            !ch.programName.isNullOrBlank() && ch.channelName.isNotBlank() && ch.channelNumber.isNotBlank() ->
+                                "${ch.channelName} (Ch ${ch.channelNumber})"
+                            !ch.programName.isNullOrBlank() && ch.channelName.isNotBlank() ->
+                                ch.channelName
+                            !ch.programName.isNullOrBlank() && ch.channelNumber.isNotBlank() ->
+                                "Channel ${ch.channelNumber}"
+                            ch.programName.isNullOrBlank() && ch.channelNumber.isNotBlank() ->
+                                "Channel ${ch.channelNumber}"
+                            else -> "Live TV"
+                        }
+                        result.complete(
+                            NowPlayingInfo(
+                                title = title,
+                                subtitle = subtitle,
+                                appId = appId.ifBlank { "com.webos.app.livetv" },
+                                appName = "Live TV",
+                                channel = ch,
+                            )
+                        )
+                    } else if (fgError != null && appId.isBlank()) {
+                        result.completeExceptionally(WebOsTvException("Failed to query now playing info: ${fgError.message}"))
+                    } else {
+                        result.complete(
+                            NowPlayingInfo(
+                                title = appName,
+                                subtitle = appId.ifBlank { null },
+                                appId = appId,
+                                appName = appName,
+                            )
+                        )
+                    }
+                }
+            } else {
+                result.complete(
+                    NowPlayingInfo(
+                        title = appName,
+                        subtitle = appId,
+                        appId = appId,
+                        appName = appName,
+                    )
+                )
+            }
+        }
+        return result
+    }
 
     private fun sendRequest(prefix: String, uri: String, payload: JSONObject? = null): CompletableFuture<Unit> =
         sendRequestForPayload(prefix, uri, payload).thenApply { }

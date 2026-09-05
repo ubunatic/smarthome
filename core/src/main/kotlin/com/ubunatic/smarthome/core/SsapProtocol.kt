@@ -109,6 +109,9 @@ object SsapProtocol {
     const val URI_LIST_LAUNCH_POINTS = "ssap://com.webos.applicationManager/listLaunchPoints"
     const val URI_GET_CONNECTION_INFO = "ssap://com.webos.service.connectionmanager/getinfo"
     const val URI_GET_SYSTEM_INFO = "ssap://system/getSystemInfo"
+    const val URI_GET_CURRENT_CHANNEL = "ssap://tv/getCurrentChannel"
+    const val URI_GET_CHANNEL_CURRENT_PROGRAM_INFO = "ssap://tv/getChannelCurrentProgramInfo"
+    const val URI_GET_FOREGROUND_APP_INFO = "ssap://com.webos.applicationManager/getForegroundAppInfo"
 
     const val APP_TAGESSCHAU = "tagesschau"
     const val APP_ARD = "ard.mediathek"

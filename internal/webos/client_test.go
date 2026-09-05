@@ -666,3 +666,102 @@ func TestBuildMagicPacketInvalidMac(t *testing.T) {
 	}
 }
 
+func TestGetCurrentChannelSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"getChannel_0","payload":{"channelId":"ch1","channelNumber":"1","channelName":"Das Erste HD","programName":"Tagesschau"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	ch, err := client.GetCurrentChannel(context.Background())
+	if err != nil {
+		t.Fatalf("GetCurrentChannel failed: %v", err)
+	}
+	if ch.ChannelNumber != "1" || ch.ChannelName != "Das Erste HD" || ch.ProgramName != "Tagesschau" {
+		t.Errorf("unexpected channel info: %+v", ch)
+	}
+}
+
+func TestGetForegroundAppSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"getFgApp_0","payload":{"appId":"ard.mediathek","windowId":"win1"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	app, err := client.GetForegroundApp(context.Background())
+	if err != nil {
+		t.Fatalf("GetForegroundApp failed: %v", err)
+	}
+	if app.AppID != "ard.mediathek" || app.WindowID != "win1" {
+		t.Errorf("unexpected foreground app info: %+v", app)
+	}
+}
+
+func TestGetNowPlayingApp(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"getFgApp_0","payload":{"appId":"youtube.leanback.v4"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	now, err := client.GetNowPlaying(context.Background())
+	if err != nil {
+		t.Fatalf("GetNowPlaying failed: %v", err)
+	}
+	if now.AppName != "YouTube" || now.Title != "YouTube" {
+		t.Errorf("unexpected now playing: %+v", now)
+	}
+}
+
+func TestGetNowPlayingLiveTV(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"getFgApp_0","payload":{"appId":"com.webos.app.livetv"}}`,
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"getChannel_0","payload":{"channelNumber":"1","channelName":"Das Erste HD","programName":"Tagesschau"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	now, err := client.GetNowPlaying(context.Background())
+	if err != nil {
+		t.Fatalf("GetNowPlaying failed: %v", err)
+	}
+	if now.Title != "Tagesschau" || now.Subtitle != "Das Erste HD (Ch 1)" {
+		t.Errorf("unexpected now playing: %+v", now)
+	}
+}
+
+
