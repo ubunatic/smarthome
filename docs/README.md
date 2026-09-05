@@ -17,6 +17,7 @@ The convention docs in this directory are managed by `harnez`.
 | [ConciseMode.md](ConciseMode.md) | Terseness levels for agent output |
 | [Release.md](Release.md) | Staged local release, signing, and distribution flow |
 | [PrivacyPolicy.md](PrivacyPolicy.md) | App privacy policy source text |
+| [WebOsProtocol.md](WebOsProtocol.md) | LG webOS TV SSAP protocol, permissions, volume, EPG, and Wake-on-LAN |
 
 ---
 
