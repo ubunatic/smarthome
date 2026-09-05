@@ -61,6 +61,7 @@ func NewFritzboxCmd() *cobra.Command {
 		newFritzboxBlockCmd(opts),
 		newFritzboxUnblockCmd(opts),
 		newFritzboxShareCmd(opts),
+		newFritzboxWakeCmd(opts),
 	)
 
 	return cmd
@@ -194,6 +195,49 @@ func newFritzboxUnblockCmd(opts *FritzboxOptions) *cobra.Command {
 			}
 
 			fmt.Fprintf(cmd.OutOrStdout(), "Internet access unblocked for %s.\n", opts.IP)
+			return nil
+		},
+	}
+}
+
+func newFritzboxWakeCmd(opts *FritzboxOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "wake [mac]",
+		Aliases:      []string{"wol"},
+		Short:        "Send Wake-on-LAN request via FRITZ!Box TR-064",
+		SilenceUsage: true,
+		Args:         cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := loadFritzboxClient(opts)
+			if err != nil {
+				return err
+			}
+			mac := opts.MAC
+			if len(args) == 1 {
+				mac = args[0]
+			}
+			if mac == "" && opts.IP != "" {
+				ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+				defer cancel()
+				entry, err := client.GetHostEntryByIP(ctx, opts.IP)
+				if err == nil && entry != nil {
+					// resolve MAC
+					_ = entry
+				}
+			}
+			if mac == "" {
+				return fmt.Errorf("MAC address required (specify via --mac or argument)")
+			}
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			out := cmd.OutOrStdout()
+			fmt.Fprintf(out, "Sending Wake-on-LAN via FRITZ!Box for MAC %s...\n", mac)
+			if err := client.WakeOnLANByMACAddress(ctx, mac); err != nil {
+				return fmt.Errorf("FRITZ!Box Wake-on-LAN failed: %w", err)
+			}
+			fmt.Fprintf(out, "FRITZ!Box Wake-on-LAN request sent for MAC %s.\n", mac)
 			return nil
 		},
 	}

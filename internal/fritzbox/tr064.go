@@ -168,6 +168,11 @@ type getSpecificHostEntryByMACResponse struct {
 	NewActive             int    `xml:"NewActive"`
 }
 
+type wakeOnLANByMACAddressRequest struct {
+	XMLName       xml.Name `xml:"urn:dslforum-org:service:Hosts:1 X_AVM-DE_WakeOnLANByMACAddress"`
+	NewMACAddress string   `xml:"NewMACAddress"`
+}
+
 // DisallowWANAccessByIP blocks (disallow=true) or unblocks (disallow=false) internet access for an IP.
 func (c *TR064Client) DisallowWANAccessByIP(ctx context.Context, ip string, disallow bool) error {
 	disallowVal := 0
@@ -250,6 +255,16 @@ func (c *TR064Client) GetSpecificHostEntryByMAC(ctx context.Context, mac string)
 		Active:             r.NewActive != 0,
 		LeaseTimeRemaining: r.NewLeaseTimeRemaining,
 	}, nil
+}
+
+// WakeOnLANByMACAddress sends a Wake-on-LAN request via FRITZ!Box TR-064 Hosts:1 service.
+func (c *TR064Client) WakeOnLANByMACAddress(ctx context.Context, mac string) error {
+	reqBody := wakeOnLANByMACAddressRequest{NewMACAddress: mac}
+	_, err := c.doSOAP(ctx, hostsPath, hostsURN, "X_AVM-DE_WakeOnLANByMACAddress", reqBody)
+	if err != nil {
+		return fmt.Errorf("X_AVM-DE_WakeOnLANByMACAddress: %w", err)
+	}
+	return nil
 }
 
 // GetHostEntryByMAC resolves the IP address for the given MAC address via Hosts:1 and then queries its filter profile.

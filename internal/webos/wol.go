@@ -8,6 +8,12 @@ import (
 // DefaultMAC is the example hardware MAC address for Wake-on-LAN.
 const DefaultMAC = "00:11:22:33:44:55"
 
+// DefaultOledWiredMAC is the wired Ethernet interface MAC address for Example TV OLED TV.
+const DefaultOledWiredMAC = "02:00:00:00:00:01"
+
+// DefaultOledWifiMAC is the Wi-Fi interface MAC address for Example TV OLED TV.
+const DefaultOledWifiMAC = "02:00:00:00:00:02"
+
 // DefaultBroadcast is the UDP broadcast address used for Wake-on-LAN.
 const DefaultBroadcast = "255.255.255.255:9"
 

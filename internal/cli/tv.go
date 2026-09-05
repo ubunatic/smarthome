@@ -143,8 +143,7 @@ func newTVOnCmd(opts *TVOptions) *cobra.Command {
 			out := cmd.OutOrStdout()
 
 			// Check if secondary/known MACs exist (e.g., wifi vs wired)
-			macs := []string{mac}
-			// If TV is known or configured with secondary MACs, or if default dual-target OLED MACs can be included:
+			macs := []string{mac, webos.DefaultOledWiredMAC, webos.DefaultOledWifiMAC}
 			// Ensure we don't send duplicates
 			seen := make(map[string]bool)
 			var targets []string
