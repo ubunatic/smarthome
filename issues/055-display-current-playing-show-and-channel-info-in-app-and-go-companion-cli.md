@@ -1,6 +1,6 @@
 # 055 — Display current playing show and channel info in app and Go companion CLI
 
-**Status**: Open
+**Status**: In Progress
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
