@@ -117,9 +117,13 @@ class WebOsTvClient(
     /** Pairs (reusing a stored key when available), then queries current volume level and mute status. */
     fun getVolume(): CompletableFuture<VolumeStatus> =
         sendRequestForPayload("getVolume", SsapProtocol.URI_GET_VOLUME).thenApply { payload ->
+            val vs = payload.optJSONObject("volumeStatus")
+            val vol = vs?.optInt("volume", -1)?.takeIf { it >= 0 } ?: payload.optInt("volume", 0)
+            val isMuted = vs?.let { it.optBoolean("mute", it.optBoolean("muted", false)) }
+                ?: payload.optBoolean("muted", payload.optBoolean("mute", false))
             VolumeStatus(
-                volume = payload.optInt("volume", 0),
-                muted = payload.optBoolean("muted", false),
+                volume = vol,
+                muted = isMuted,
             )
         }
 

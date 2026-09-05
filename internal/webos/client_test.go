@@ -389,7 +389,7 @@ func TestGetVolumeSuccess(t *testing.T) {
 	fake := &fakeConn{
 		toRead: []string{
 			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
-			`{"type":"response","id":"getVolume_0","payload":{"returnValue":true,"volume":25,"muted":false,"scenario":"mastervolume_tv_speaker"}}`,
+			`{"type":"response","id":"getVolume_0","payload":{"returnValue":true,"scenario":"mastervolume_tv_speaker","volumeStatus":{"activeStatus":true,"adjustVolume":true,"maxVolume":100,"mute":false,"soundOutput":"tv_speaker","volume":25}}}`,
 		},
 	}
 	ks := newMemoryKeyStore()
@@ -425,6 +425,33 @@ func TestGetVolumeSuccess(t *testing.T) {
 	}
 	if msg.URI != webos.URIGetVolume {
 		t.Errorf("expected URI %q, got %q", webos.URIGetVolume, msg.URI)
+	}
+}
+
+func TestGetVolumeFallbackTopLevel(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"getVolume_0","payload":{"returnValue":true,"volume":15,"muted":true}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	status, err := client.GetVolume(context.Background())
+	if err != nil {
+		t.Fatalf("GetVolume failed: %v", err)
+	}
+	if status.Volume != 15 {
+		t.Errorf("expected volume 15, got %d", status.Volume)
+	}
+	if status.Muted != true {
+		t.Errorf("expected muted true, got %v", status.Muted)
 	}
 }
 

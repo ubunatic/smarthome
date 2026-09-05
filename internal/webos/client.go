@@ -213,15 +213,33 @@ func (c *Client) VolumeDown(ctx context.Context) error {
 // GetVolume pairs (reusing a stored key when available) and queries
 // current volume and mute status via ssap://audio/getVolume.
 func (c *Client) GetVolume(ctx context.Context) (*VolumeStatus, error) {
-	raw, err := c.SendRequestWithPayload(ctx, "getVolume_0", URIGetVolume, nil)
+	rawBytes, err := c.SendRequestWithPayload(ctx, "getVolume_0", URIGetVolume, nil)
 	if err != nil {
 		return nil, err
 	}
-	var status VolumeStatus
-	if err := json.Unmarshal(raw, &status); err != nil {
+	var raw struct {
+		Volume       int  `json:"volume"`
+		Muted        bool `json:"muted"`
+		Mute         bool `json:"mute"`
+		VolumeStatus *struct {
+			Volume int  `json:"volume"`
+			Muted  bool `json:"muted"`
+			Mute   bool `json:"mute"`
+		} `json:"volumeStatus"`
+	}
+	if err := json.Unmarshal(rawBytes, &raw); err != nil {
 		return nil, fmt.Errorf("parsing getVolume response: %w", err)
 	}
-	return &status, nil
+	vol := raw.Volume
+	muted := raw.Mute || raw.Muted
+	if raw.VolumeStatus != nil {
+		vol = raw.VolumeStatus.Volume
+		muted = raw.VolumeStatus.Mute || raw.VolumeStatus.Muted || muted
+	}
+	return &VolumeStatus{
+		Volume: vol,
+		Muted:  muted,
+	}, nil
 }
 
 // SetVolume pairs (reusing a stored key when available) and sets

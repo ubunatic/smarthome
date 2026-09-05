@@ -201,7 +201,7 @@ class WebOsTvClientTest {
     }
 
     @Test
-    fun `getVolume sends the ssap audio getVolume request and parses volume and mute state`() {
+    fun `getVolume sends the ssap audio getVolume request and parses volume and mute state from nested volumeStatus`() {
         val keyStore = InMemoryClientKeyStore()
         keyStore.saveKey(host, "stored-key")
         val factory = FakeTvSocketFactory()
@@ -218,13 +218,39 @@ class WebOsTvClientTest {
         assertEquals("ssap://audio/getVolume", request.getString("uri"))
 
         socket.fireMessage(
-            """{"type":"response","id":"${request.getString("id")}","payload":{"returnValue":true,"volume":35,"muted":false}}"""
+            """{"type":"response","id":"${request.getString("id")}","payload":{"returnValue":true,"scenario":"mastervolume_tv_speaker","volumeStatus":{"activeStatus":true,"adjustVolume":true,"maxVolume":100,"mute":false,"soundOutput":"tv_speaker","volume":35}}}"""
         )
 
         val status = future.get(1, TimeUnit.SECONDS)
         assertTrue(future.isDone)
         assertEquals(35, status.volume)
         assertFalse(status.muted)
+        assertTrue(socket.closed)
+    }
+
+    @Test
+    fun `getVolume falls back to top-level volume and muted fields`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.getVolume()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val request = JSONObject(socket.sentMessages[1])
+
+        socket.fireMessage(
+            """{"type":"response","id":"${request.getString("id")}","payload":{"returnValue":true,"volume":18,"muted":true}}"""
+        )
+
+        val status = future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertEquals(18, status.volume)
+        assertTrue(status.muted)
         assertTrue(socket.closed)
     }
 
