@@ -1,6 +1,6 @@
 # 056 — Fix volume parsing for nested volumeStatus in webOS getVolume response
 
-**Status**: Open
+**Status**: In Progress
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Bug
