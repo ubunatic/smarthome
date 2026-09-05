@@ -54,3 +54,4 @@
 | 050 | [050-fix-discovered-tvs-dialog-layout-inflation-crash.md](050-fix-discovered-tvs-dialog-layout-inflation-crash.md) | 050: Fix Discovered TVs Dialog Layout Inflation Crash | Unknown |
 | 051 | [051-fix-tv-volume-control-permissions-and-verify-across-go-cli-and-mobile-app.md](051-fix-tv-volume-control-permissions-and-verify-across-go-cli-and-mobile-app.md) | Fix TV volume control permissions and verify across Go CLI and mobile app | Closed |
 | 052 | [052-add-volume-slider-and-volume-status-sync-to-tv-controls.md](052-add-volume-slider-and-volume-status-sync-to-tv-controls.md) | Add volume slider and volume status sync to TV controls | Open |
+| 053 | [053-document-rule-that-all-features-must-be-tested-with-go-app-first.md](053-document-rule-that-all-features-must-be-tested-with-go-app-first.md) | Document rule that all features must be tested with Go app first | Open |
