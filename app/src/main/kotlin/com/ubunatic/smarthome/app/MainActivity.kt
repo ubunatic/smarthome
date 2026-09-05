@@ -44,6 +44,7 @@ import com.ubunatic.smarthome.core.ThemeSettingsStore
 import com.ubunatic.smarthome.core.TvConfigQrCodec
 import com.ubunatic.smarthome.core.TvSettings
 import com.ubunatic.smarthome.core.TvSettingsStore
+import com.ubunatic.smarthome.core.WakeOnLan
 import com.ubunatic.smarthome.core.WebOsTvClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -295,13 +296,23 @@ class MainActivity : AppCompatActivity() {
             AccentTheme.PURPLE -> dialogBinding.chipAccentPurple.isChecked = true
         }
 
+        var selectedWifiMac: String? = currentTv.wifiMac
+        var selectedWiredMac: String? = currentTv.wiredMac
+
         dialogBinding.btnShareTv.setOnClickListener {
             val tvHost = dialogBinding.tvHostInput.text.toString().trim()
             val tvMac = dialogBinding.tvMacInput.text.toString().trim()
             if (tvHost.isBlank() && tvMac.isBlank()) {
                 Toast.makeText(this, R.string.tv_share_missing_settings, Toast.LENGTH_SHORT).show()
             } else {
-                showTvConfigQrFor(TvSettings(host = tvHost, mac = tvMac.ifBlank { TvSettings.DEFAULT_MAC }))
+                showTvConfigQrFor(
+                    TvSettings(
+                        host = tvHost,
+                        mac = tvMac.ifBlank { TvSettings.DEFAULT_MAC },
+                        wifiMac = selectedWifiMac,
+                        wiredMac = selectedWiredMac,
+                    ),
+                )
             }
         }
 
@@ -309,7 +320,10 @@ class MainActivity : AppCompatActivity() {
 
         dialogBinding.tvDiscoverStatusLayout.setOnClickListener {
             if (lastDiscoveredTvs.isNotEmpty()) {
-                showDiscoveredTvsDialog(lastDiscoveredTvs, dialogBinding)
+                showDiscoveredTvsDialog(lastDiscoveredTvs, dialogBinding) { tv ->
+                    selectedWifiMac = tv.wifiMac
+                    selectedWiredMac = tv.wiredMac
+                }
             }
         }
 
@@ -339,6 +353,8 @@ class MainActivity : AppCompatActivity() {
                         lastDiscoveredTvs = tvs
                         if (tvs.size == 1) {
                             val tv = tvs[0]
+                            selectedWifiMac = tv.wifiMac
+                            selectedWiredMac = tv.wiredMac
                             dialogBinding.tvHostInput.setText(tv.host)
                             if (!tv.mac.isNullOrBlank()) {
                                 dialogBinding.tvMacInput.setText(tv.mac)
@@ -348,7 +364,10 @@ class MainActivity : AppCompatActivity() {
                         } else {
                             dialogBinding.tvDiscoverStatus.text = getString(R.string.tvs_discovered, tvs.size)
                         }
-                        showDiscoveredTvsDialog(tvs, dialogBinding)
+                        showDiscoveredTvsDialog(tvs, dialogBinding) { tv ->
+                            selectedWifiMac = tv.wifiMac
+                            selectedWiredMac = tv.wiredMac
+                        }
                     }
                 }
             }
@@ -361,7 +380,14 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton(getString(R.string.fritz_credentials_save)) { _, _ ->
                 val newTvHost = dialogBinding.tvHostInput.text.toString().trim()
                 val newTvMac = dialogBinding.tvMacInput.text.toString().trim()
-                tvSettingsStore.saveSettings(TvSettings(host = newTvHost, mac = newTvMac.ifBlank { TvSettings.DEFAULT_MAC }))
+                tvSettingsStore.saveSettings(
+                    TvSettings(
+                        host = newTvHost,
+                        mac = newTvMac.ifBlank { TvSettings.DEFAULT_MAC },
+                        wifiMac = selectedWifiMac,
+                        wiredMac = selectedWiredMac,
+                    ),
+                )
                 setupTvClient()
 
                 val fritzHost = dialogBinding.fritzHostInput.text.toString().trim().ifBlank { FritzBoxTr064Client.DEFAULT_HOST }
@@ -440,6 +466,7 @@ class MainActivity : AppCompatActivity() {
     private fun showDiscoveredTvsDialog(
         tvs: List<DiscoveredTv>,
         dialogBinding: DialogSettingsBinding,
+        onSelect: ((DiscoveredTv) -> Unit)? = null,
     ) {
         val listBinding = DialogDiscoveredTvsBinding.inflate(layoutInflater)
         var dialog: AlertDialog? = null
@@ -491,6 +518,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 dialogBinding.tvDiscoverStatus.text = getString(R.string.tv_discovered, tv.name, tv.host)
                 Toast.makeText(this, getString(R.string.tv_device_applied, tv.name, tv.host), Toast.LENGTH_SHORT).show()
+                onSelect?.invoke(tv)
                 dialog?.dismiss()
             }
 
@@ -1022,9 +1050,16 @@ class MainActivity : AppCompatActivity() {
         setControlsEnabled(false)
         binding.statusText.text = getString(R.string.turning_on)
 
-        val mac = getTargetTvMac()
-        val macs = listOf(mac).filter { it.isNotBlank() }.distinct()
-        tvClient.turnOn(macs = macs).whenComplete { _, error ->
+        val settings = tvSettingsStore.loadSettings()
+        val candidateMacs = listOfNotNull(
+            getTargetTvMac(),
+            settings.wifiMac,
+            settings.wiredMac,
+            WakeOnLan.DEFAULT_OLED_WIRED_MAC,
+            WakeOnLan.DEFAULT_OLED_WIFI_MAC,
+        ).filter { it.isNotBlank() }.distinct()
+
+        tvClient.turnOn(macs = candidateMacs).whenComplete { _, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null) {
@@ -1036,6 +1071,18 @@ class MainActivity : AppCompatActivity() {
                     binding.statusText.text = getString(R.string.turn_on_failed, getString(R.string.tv_name))
                 }
                 render()
+            }
+        }
+
+        if (::fritzClient.isInitialized && fritzStore.hasCredentials()) {
+            for (mac in candidateMacs) {
+                fritzClient.wakeOnLANByMACAddress(mac).whenComplete { _, fritzError ->
+                    if (fritzError != null) {
+                        android.util.Log.w("SmarthomeFritz", "Router WoL assist failed for MAC $mac: ${fritzError.message}")
+                    } else {
+                        android.util.Log.d("SmarthomeFritz", "Router WoL assist sent for MAC $mac")
+                    }
+                }
             }
         }
     }

@@ -67,7 +67,14 @@ class WakeOnLanTest {
     }
 
     @Test
-    fun `send with multiple MACs completes normally`() {
+    fun `verifies companion OLED MAC address constants`() {
+        assertEquals("02:00:00:00:00:01", WakeOnLan.DEFAULT_OLED_WIRED_MAC)
+        assertEquals("02:00:00:00:00:02", WakeOnLan.DEFAULT_OLED_WIFI_MAC)
+        assertEquals(listOf(9, 7), WakeOnLan.DEFAULT_PORTS)
+    }
+
+    @Test
+    fun `send with multiple MACs and default ports completes normally`() {
         val future = WakeOnLan.send(listOf("00:11:22:33:44:55", "02:00:00:00:00:02", "02:00:00:00:00:01"))
         future.get()
     }

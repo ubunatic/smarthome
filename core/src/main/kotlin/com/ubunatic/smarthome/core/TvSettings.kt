@@ -3,6 +3,8 @@ package com.ubunatic.smarthome.core
 data class TvSettings(
     val host: String = DEFAULT_HOST,
     val mac: String = DEFAULT_MAC,
+    val wifiMac: String? = null,
+    val wiredMac: String? = null,
 ) {
     companion object {
         const val DEFAULT_HOST = ""

@@ -11,8 +11,11 @@ import java.util.concurrent.CompletableFuture
 object WakeOnLan {
 
     const val DEFAULT_MAC = "00:11:22:33:44:55"
+    const val DEFAULT_OLED_WIRED_MAC = "02:00:00:00:00:01"
+    const val DEFAULT_OLED_WIFI_MAC = "02:00:00:00:00:02"
     const val DEFAULT_BROADCAST_ADDRESS = "255.255.255.255"
     const val DEFAULT_PORT = 9
+    val DEFAULT_PORTS = listOf(9, 7)
 
     /**
      * Parses a MAC address string (e.g. "00:11:22:33:44:55" or "00-11-22-33-44-55")
@@ -55,28 +58,61 @@ object WakeOnLan {
     ): CompletableFuture<Unit> = send(listOf(mac), broadcastAddress, port)
 
     /**
-     * Sends Wake-on-LAN magic packets for multiple MAC addresses asynchronously via UDP broadcast.
+     * Sends Wake-on-LAN magic packets for multiple MAC addresses asynchronously via UDP broadcast across ports 9 and 7.
      */
     fun send(
         macs: List<String>,
         broadcastAddress: String = DEFAULT_BROADCAST_ADDRESS,
         port: Int = DEFAULT_PORT,
+        ports: List<Int> = if (port == DEFAULT_PORT) DEFAULT_PORTS else listOf(port),
     ): CompletableFuture<Unit> {
         val future = CompletableFuture<Unit>()
         Thread({
             try {
-                val address = InetAddress.getByName(broadcastAddress)
                 val validMacs = macs.filter { it.isNotBlank() }.distinct()
                 if (validMacs.isEmpty()) {
                     future.complete(Unit)
                     return@Thread
                 }
+
+                val packets = validMacs.map { buildMagicPacket(it) }
+
+                // Gather target broadcast addresses: specified broadcast address + all active interface broadcast addresses
+                val targetAddresses = mutableSetOf<InetAddress>()
+                try {
+                    targetAddresses.add(InetAddress.getByName(broadcastAddress))
+                } catch (_: Exception) {}
+
+                try {
+                    val interfaces = java.net.NetworkInterface.getNetworkInterfaces()
+                    if (interfaces != null) {
+                        for (ni in interfaces.asSequence()) {
+                            if (!ni.isUp || ni.isLoopback) continue
+                            for (ifAddr in ni.interfaceAddresses) {
+                                val broadcast = ifAddr.broadcast
+                                if (broadcast != null) {
+                                    targetAddresses.add(broadcast)
+                                }
+                            }
+                        }
+                    }
+                } catch (_: Exception) {}
+
+                if (targetAddresses.isEmpty()) {
+                    targetAddresses.add(InetAddress.getByName(DEFAULT_BROADCAST_ADDRESS))
+                }
+
                 DatagramSocket().use { socket ->
                     socket.broadcast = true
-                    for (mac in validMacs) {
-                        val bytes = buildMagicPacket(mac)
-                        val packet = DatagramPacket(bytes, bytes.size, address, port)
-                        socket.send(packet)
+                    for (addr in targetAddresses) {
+                        for (targetPort in ports) {
+                            for (bytes in packets) {
+                                try {
+                                    val packet = DatagramPacket(bytes, bytes.size, addr, targetPort)
+                                    socket.send(packet)
+                                } catch (_: Exception) {}
+                            }
+                        }
                     }
                 }
                 future.complete(Unit)

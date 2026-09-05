@@ -77,6 +77,18 @@ class FritzBoxTr064Client(
     }
 
     /**
+     * Sends a router-level Wake-on-LAN request for [mac] using Hosts:1 (X_AVM-DE_WakeOnLANByMACAddress).
+     */
+    fun wakeOnLANByMACAddress(mac: String): CompletableFuture<Unit> {
+        val action = "X_AVM-DE_WakeOnLANByMACAddress"
+        val payloadXml = "<u:$action xmlns:u=\"$HOSTS_SERVICE_URN\"><NewMACAddress>$mac</NewMACAddress></u:$action>"
+        return CompletableFuture.supplyAsync {
+            executeSoapAction(action, payloadXml, HOSTS_SERVICE_URN, HOSTS_ACTION_PATH)
+            Unit
+        }
+    }
+
+    /**
      * Resolves host IP by MAC address and then queries its filter profile.
      */
     fun getHostEntryByMAC(mac: String): CompletableFuture<Pair<FritzHostEntry, FritzDeviceHostEntry>> {

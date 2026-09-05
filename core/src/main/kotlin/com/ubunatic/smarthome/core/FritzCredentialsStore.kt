@@ -9,6 +9,7 @@ data class FritzCredentials(
 
 interface FritzCredentialsStore {
     fun loadCredentials(): FritzCredentials?
+    fun hasCredentials(): Boolean = loadCredentials() != null
     fun saveCredentials(credentials: FritzCredentials)
     fun clearCredentials()
 }

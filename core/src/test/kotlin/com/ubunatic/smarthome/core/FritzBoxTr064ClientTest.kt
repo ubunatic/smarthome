@@ -411,6 +411,57 @@ class FritzBoxTr064ClientTest {
         assertEquals("granted", filterEntry.wanAccess)
         assertEquals(30, filterEntry.ticketValid)
     }
+
+    @Test
+    fun `wakeOnLANByMACAddress sends X_AVM-DE_WakeOnLANByMACAddress action with NewMACAddress`() {
+        var recordedBody = ""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="NONCE_WOL",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                assertEquals(
+                    "\"urn:dslforum-org:service:Hosts:1#X_AVM-DE_WakeOnLANByMACAddress\"",
+                    request.getHeader("SoapAction")
+                )
+                assertEquals("/upnp/control/hosts", request.path)
+                recordedBody = request.body.readUtf8()
+
+                val respXml = """
+                    <?xml version="1.0"?>
+                    <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                    <s:Body>
+                    <u:X_AVM-DE_WakeOnLANByMACAddressResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+                    </u:X_AVM-DE_WakeOnLANByMACAddressResponse>
+                    </s:Body>
+                    </s:Envelope>
+                """.trimIndent()
+
+                return MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "text/xml; charset=utf-8")
+                    .setBody(respXml)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "admin",
+            password = "secret",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        client.wakeOnLANByMACAddress("02:00:00:00:00:01").get(5, TimeUnit.SECONDS)
+        assertTrue(recordedBody.contains("<NewMACAddress>02:00:00:00:00:01</NewMACAddress>"))
+    }
 }
 
 

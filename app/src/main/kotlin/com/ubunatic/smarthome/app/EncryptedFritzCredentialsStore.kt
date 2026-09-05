@@ -41,6 +41,8 @@ class EncryptedFritzCredentialsStore(context: Context) : FritzCredentialsStore {
         )
     }
 
+    override fun hasCredentials(): Boolean = loadCredentials() != null
+
     override fun saveCredentials(credentials: FritzCredentials) {
         prefs.edit()
             .putString(KEY_HOST, credentials.host)
