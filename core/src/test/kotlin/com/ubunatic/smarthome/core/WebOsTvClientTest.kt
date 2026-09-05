@@ -201,6 +201,62 @@ class WebOsTvClientTest {
     }
 
     @Test
+    fun `getVolume sends the ssap audio getVolume request and parses volume and mute state`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.getVolume()
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val request = JSONObject(socket.sentMessages[1])
+        assertEquals("request", request.getString("type"))
+        assertEquals("ssap://audio/getVolume", request.getString("uri"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${request.getString("id")}","payload":{"returnValue":true,"volume":35,"muted":false}}"""
+        )
+
+        val status = future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertEquals(35, status.volume)
+        assertFalse(status.muted)
+        assertTrue(socket.closed)
+    }
+
+    @Test
+    fun `setVolume sends the ssap audio setVolume request with volume integer payload`() {
+        val keyStore = InMemoryClientKeyStore()
+        keyStore.saveKey(host, "stored-key")
+        val factory = FakeTvSocketFactory()
+        val client = WebOsTvClient(host, keyStore, factory)
+
+        val future = client.setVolume(20)
+        val socket = factory.lastSocket
+        socket.fireOpen()
+        socket.fireMessage("""{"type":"registered","id":"register_0","payload":{"client-key":"stored-key"}}""")
+
+        assertEquals(2, socket.sentMessages.size)
+        val request = JSONObject(socket.sentMessages[1])
+        assertEquals("request", request.getString("type"))
+        assertEquals("ssap://audio/setVolume", request.getString("uri"))
+        assertEquals(20, request.getJSONObject("payload").getInt("volume"))
+
+        socket.fireMessage(
+            """{"type":"response","id":"${request.getString("id")}","payload":{"returnValue":true}}"""
+        )
+
+        future.get(1, TimeUnit.SECONDS)
+        assertTrue(future.isDone)
+        assertFalse(future.isCompletedExceptionally)
+        assertTrue(socket.closed)
+    }
+
+    @Test
     fun `setMute sends the ssap audio setMute request with mute boolean payload`() {
         val keyStore = InMemoryClientKeyStore()
         keyStore.saveKey(host, "stored-key")

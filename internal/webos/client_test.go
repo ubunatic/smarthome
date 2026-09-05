@@ -385,6 +385,89 @@ func TestSetMuteSuccess(t *testing.T) {
 	}
 }
 
+func TestGetVolumeSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"getVolume_0","payload":{"returnValue":true,"volume":25,"muted":false,"scenario":"mastervolume_tv_speaker"}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	status, err := client.GetVolume(context.Background())
+	if err != nil {
+		t.Fatalf("GetVolume failed: %v", err)
+	}
+	if status.Volume != 25 {
+		t.Errorf("expected volume 25, got %d", status.Volume)
+	}
+	if status.Muted != false {
+		t.Errorf("expected muted false, got %v", status.Muted)
+	}
+
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages (register, getVolume), got %d", len(fake.written))
+	}
+
+	var msg struct {
+		Type string `json:"type"`
+		ID   string `json:"id"`
+		URI  string `json:"uri"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &msg); err != nil {
+		t.Fatalf("failed to unmarshal getVolume msg: %v", err)
+	}
+	if msg.URI != webos.URIGetVolume {
+		t.Errorf("expected URI %q, got %q", webos.URIGetVolume, msg.URI)
+	}
+}
+
+func TestSetVolumeSuccess(t *testing.T) {
+	fake := &fakeConn{
+		toRead: []string{
+			`{"type":"registered","id":"register_0","payload":{"client-key":"existing-key"}}`,
+			`{"type":"response","id":"setVolume_0","payload":{"returnValue":true}}`,
+		},
+	}
+	ks := newMemoryKeyStore()
+	_ = ks.SaveKey("tv.local", "existing-key")
+
+	client := webos.NewClient("tv.local", ks)
+	client.Dial = func(ctx context.Context, url string) (webos.Conn, error) {
+		return fake, nil
+	}
+
+	err := client.SetVolume(context.Background(), 42)
+	if err != nil {
+		t.Fatalf("SetVolume failed: %v", err)
+	}
+	if len(fake.written) != 2 {
+		t.Fatalf("expected 2 written messages (register, setVolume), got %d", len(fake.written))
+	}
+
+	var msg struct {
+		Type    string         `json:"type"`
+		ID      string         `json:"id"`
+		URI     string         `json:"uri"`
+		Payload map[string]any `json:"payload"`
+	}
+	if err := json.Unmarshal([]byte(fake.written[1]), &msg); err != nil {
+		t.Fatalf("failed to unmarshal setVolume msg: %v", err)
+	}
+	if msg.URI != webos.URISetVolume {
+		t.Errorf("expected URI %q, got %q", webos.URISetVolume, msg.URI)
+	}
+	if vol, ok := msg.Payload["volume"].(float64); !ok || int(vol) != 42 {
+		t.Errorf("expected volume 42, got %v", msg.Payload["volume"])
+	}
+}
+
 func TestLaunchAppSuccess(t *testing.T) {
 	fake := &fakeConn{
 		toRead: []string{

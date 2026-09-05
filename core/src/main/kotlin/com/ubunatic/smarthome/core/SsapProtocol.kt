@@ -102,6 +102,8 @@ object SsapProtocol {
     const val URI_PAUSE = "ssap://media.controls/pause"
     const val URI_VOLUME_UP = "ssap://audio/volumeUp"
     const val URI_VOLUME_DOWN = "ssap://audio/volumeDown"
+    const val URI_GET_VOLUME = "ssap://audio/getVolume"
+    const val URI_SET_VOLUME = "ssap://audio/setVolume"
     const val URI_SET_MUTE = "ssap://audio/setMute"
     const val URI_LAUNCH = "ssap://system.launcher/launch"
     const val URI_LIST_LAUNCH_POINTS = "ssap://com.webos.applicationManager/listLaunchPoints"

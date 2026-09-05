@@ -61,6 +61,8 @@ func NewTVCmd() *cobra.Command {
 		newTVPairCmd(opts),
 		newTVPlayCmd(opts),
 		newTVPauseCmd(opts),
+		newTVVolumeCmd(opts),
+		newTVGetVolumeCmd(opts),
 		newTVVolumeUpCmd(opts),
 		newTVVolumeDownCmd(opts),
 		newTVMuteCmd(opts),
@@ -247,6 +249,83 @@ func newTVPauseCmd(opts *TVOptions) *cobra.Command {
 				return fmt.Errorf("send pause: %w", err)
 			}
 			fmt.Fprintln(out, "Pause sent.")
+			return nil
+		},
+	}
+}
+
+func newTVVolumeCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "volume [level]",
+		Aliases:      []string{"vol"},
+		Short:        "Get or set TV volume level (0-100)",
+		SilenceUsage: true,
+		Args:         cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			if len(args) == 0 {
+				status, err := client.GetVolume(ctx)
+				if err != nil {
+					return fmt.Errorf("get volume: %w", err)
+				}
+				muteStr := "unmuted"
+				if status.Muted {
+					muteStr = "muted"
+				}
+				fmt.Fprintf(out, "Volume on %s: %d%% (%s)\n", host, status.Volume, muteStr)
+				return nil
+			}
+
+			var vol int
+			if _, err := fmt.Sscanf(args[0], "%d", &vol); err != nil || vol < 0 || vol > 100 {
+				return fmt.Errorf("invalid volume level %q (expected 0-100)", args[0])
+			}
+
+			fmt.Fprintf(out, "Setting volume on %s to %d...\n", host, vol)
+			if err := client.SetVolume(ctx, vol); err != nil {
+				return fmt.Errorf("set volume: %w", err)
+			}
+			fmt.Fprintf(out, "Volume set to %d.\n", vol)
+			return nil
+		},
+	}
+}
+
+func newTVGetVolumeCmd(opts *TVOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:          "get-volume",
+		Aliases:      []string{"volume-get", "vol-get"},
+		Short:        "Get TV volume level and mute status",
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := getWebOSClient(opts)
+			if err != nil {
+				return err
+			}
+			host, _, _, _ := resolveTVParams(opts)
+			out := cmd.OutOrStdout()
+
+			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
+			defer cancel()
+
+			status, err := client.GetVolume(ctx)
+			if err != nil {
+				return fmt.Errorf("get volume: %w", err)
+			}
+			muteStr := "unmuted"
+			if status.Muted {
+				muteStr = "muted"
+			}
+			fmt.Fprintf(out, "Volume on %s: %d%% (%s)\n", host, status.Volume, muteStr)
 			return nil
 		},
 	}

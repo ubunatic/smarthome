@@ -14,6 +14,12 @@ class WebOsTvException(message: String) : Exception(message)
 data class LaunchPoint(val id: String, val title: String, val iconUrl: String? = null)
 
 /**
+ * Volume status returned by [WebOsTvClient.getVolume].
+ * [volume] is in range 0..100, [muted] indicates whether audio is currently muted.
+ */
+data class VolumeStatus(val volume: Int, val muted: Boolean)
+
+/**
  * Talks to a single LG webOS TV over the local-network SSAP WebSocket protocol.
  *
  * Usage: `WebOsTvClient("198.51.100.50", keyStore).turnOff()`. On first use (no stored
@@ -73,6 +79,19 @@ class WebOsTvClient(
 
     /** Pairs (reusing a stored key when available), then sends `ssap://audio/volumeDown`. */
     fun volumeDown(): CompletableFuture<Unit> = sendRequest("volumeDown", SsapProtocol.URI_VOLUME_DOWN)
+
+    /** Pairs (reusing a stored key when available), then queries current volume level and mute status. */
+    fun getVolume(): CompletableFuture<VolumeStatus> =
+        sendRequestForPayload("getVolume", SsapProtocol.URI_GET_VOLUME).thenApply { payload ->
+            VolumeStatus(
+                volume = payload.optInt("volume", 0),
+                muted = payload.optBoolean("muted", false),
+            )
+        }
+
+    /** Pairs (reusing a stored key when available), then sets the volume level (0..100). */
+    fun setVolume(volume: Int): CompletableFuture<Unit> =
+        sendRequest("setVolume", SsapProtocol.URI_SET_VOLUME, JSONObject().put("volume", volume))
 
     /** Pairs (reusing a stored key when available), then sends `ssap://audio/setMute` with `{"mute": mute}`. */
     fun setMute(mute: Boolean): CompletableFuture<Unit> =

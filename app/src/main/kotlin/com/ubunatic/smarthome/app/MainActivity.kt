@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.slider.Slider
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.DecodeHintType
 import com.google.zxing.client.android.Intents
@@ -86,6 +87,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var isUserTrackingVolume = false
+    private val volumeDebounceHandler = Handler(Looper.getMainLooper())
+    private var pendingVolumeRunnable: Runnable? = null
+
     private enum class TvState { ON, OFF, UNKNOWN }
     private var state = TvState.UNKNOWN
 
@@ -108,6 +113,7 @@ class MainActivity : AppCompatActivity() {
 
         render()
         renderPinnedApps()
+        setupVolumeSlider()
         binding.turnOnButton.setOnClickListener { onTurnOnClicked() }
         binding.turnOffButton.setOnClickListener { onTurnOffClicked() }
         binding.playButton.setOnClickListener { onPlayClicked() }
@@ -187,6 +193,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        refreshTvVolume()
         refreshFritzStatus(showFeedback = false)
         pollHandler.removeCallbacks(pollRunnable)
         pollHandler.postDelayed(pollRunnable, FRITZ_POLL_INTERVAL_MS)
@@ -236,6 +243,7 @@ class MainActivity : AppCompatActivity() {
         val settings = tvSettingsStore.loadSettings()
         val host = settings.host.ifBlank { "tv.local" }
         tvClient = WebOsTvClient(host = host, keyStore = EncryptedClientKeyStore(this))
+        refreshTvVolume()
     }
 
     private fun setupFritzClient() {
@@ -756,6 +764,7 @@ class MainActivity : AppCompatActivity() {
         binding.pauseButton.isEnabled = enabled
         binding.volDownButton.isEnabled = enabled
         binding.volUpButton.isEnabled = enabled
+        binding.volumeSlider.isEnabled = enabled
         binding.addBonusTimeButton.isEnabled = enabled
         binding.blockInternetButton.isEnabled = enabled
         binding.unblockInternetButton.isEnabled = enabled
@@ -885,6 +894,63 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupVolumeSlider() {
+        binding.volumeSlider.addOnChangeListener { _, value, fromUser ->
+            val vol = value.toInt()
+            binding.volumeValueText.text = getString(R.string.volume_percent, vol)
+            if (fromUser) {
+                pendingVolumeRunnable?.let { volumeDebounceHandler.removeCallbacks(it) }
+                val runnable = Runnable { sendTargetVolume(vol) }
+                pendingVolumeRunnable = runnable
+                volumeDebounceHandler.postDelayed(runnable, VOLUME_DEBOUNCE_DELAY_MS)
+            }
+        }
+
+        binding.volumeSlider.addOnSliderTouchListener(object : Slider.OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {
+                isUserTrackingVolume = true
+            }
+
+            override fun onStopTrackingTouch(slider: Slider) {
+                isUserTrackingVolume = false
+                val vol = slider.value.toInt()
+                pendingVolumeRunnable?.let { volumeDebounceHandler.removeCallbacks(it) }
+                pendingVolumeRunnable = null
+                sendTargetVolume(vol)
+            }
+        })
+    }
+
+    private fun refreshTvVolume() {
+        tvClient.getVolume().whenComplete { status, error ->
+            runOnUiThread {
+                if (error == null && status != null) {
+                    state = TvState.ON
+                    render()
+                    if (!isUserTrackingVolume) {
+                        val vol = status.volume.coerceIn(0, 100)
+                        binding.volumeSlider.value = vol.toFloat()
+                        binding.volumeValueText.text = if (status.muted) getString(R.string.volume_muted) else getString(R.string.volume_percent, vol)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun sendTargetVolume(volume: Int) {
+        tvClient.setVolume(volume).whenComplete { _, error ->
+            runOnUiThread {
+                if (error == null) {
+                    state = TvState.ON
+                    binding.statusText.text = ""
+                } else {
+                    android.util.Log.e("SmarthomeTv", "setVolume failed", error)
+                }
+                render()
+            }
+        }
+    }
+
     private fun onVolumeUpClicked() {
         setControlsEnabled(false)
         binding.statusText.text = getString(R.string.sending_command)
@@ -895,6 +961,7 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) {
                     state = TvState.ON
                     binding.statusText.text = ""
+                    refreshTvVolume()
                 } else {
                     binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
                 }
@@ -913,6 +980,7 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) {
                     state = TvState.ON
                     binding.statusText.text = ""
+                    refreshTvVolume()
                 } else {
                     binding.statusText.text = getString(R.string.command_failed, getString(R.string.tv_name))
                 }
@@ -932,6 +1000,7 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) {
                     state = TvState.ON
                     binding.statusText.text = ""
+                    refreshTvVolume()
                 } else {
                     binding.statusText.text = getString(R.string.turn_on_failed, getString(R.string.tv_name))
                 }
@@ -973,6 +1042,7 @@ class MainActivity : AppCompatActivity() {
         private const val FRITZ_POLL_INTERVAL_MS = 30_000L
         private const val PAIRING_CODE_TIMEOUT_MS = 3 * 60_000L
         private const val QR_SIZE_PX = 768
+        private const val VOLUME_DEBOUNCE_DELAY_MS = 250L
 
         // This raises the cost of decoding captured payloads but is not a substitute for the
         // six-digit pairing code: any static value distributed in an APK can be recovered.

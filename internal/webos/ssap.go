@@ -33,6 +33,12 @@ const URIVolumeUp = "ssap://audio/volumeUp"
 // URIVolumeDown is the SSAP request URI to decrease volume.
 const URIVolumeDown = "ssap://audio/volumeDown"
 
+// URIGetVolume is the SSAP request URI to query current volume and mute state.
+const URIGetVolume = "ssap://audio/getVolume"
+
+// URISetVolume is the SSAP request URI to set the volume level.
+const URISetVolume = "ssap://audio/setVolume"
+
 // URISetMute is the SSAP request URI to mute or unmute audio.
 const URISetMute = "ssap://audio/setMute"
 

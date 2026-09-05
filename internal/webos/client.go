@@ -192,6 +192,12 @@ func (c *Client) Pause(ctx context.Context) error {
 	return c.sendRequest(ctx, "pause_0", URIPause)
 }
 
+// VolumeStatus represents the volume and mute state of the TV.
+type VolumeStatus struct {
+	Volume int  `json:"volume"`
+	Muted  bool `json:"muted"`
+}
+
 // VolumeUp pairs (reusing a stored key when available) and sends
 // ssap://audio/volumeUp, returning once the TV acknowledges the request.
 func (c *Client) VolumeUp(ctx context.Context) error {
@@ -202,6 +208,30 @@ func (c *Client) VolumeUp(ctx context.Context) error {
 // ssap://audio/volumeDown, returning once the TV acknowledges the request.
 func (c *Client) VolumeDown(ctx context.Context) error {
 	return c.sendRequest(ctx, "volumeDown_0", URIVolumeDown)
+}
+
+// GetVolume pairs (reusing a stored key when available) and queries
+// current volume and mute status via ssap://audio/getVolume.
+func (c *Client) GetVolume(ctx context.Context) (*VolumeStatus, error) {
+	raw, err := c.SendRequestWithPayload(ctx, "getVolume_0", URIGetVolume, nil)
+	if err != nil {
+		return nil, err
+	}
+	var status VolumeStatus
+	if err := json.Unmarshal(raw, &status); err != nil {
+		return nil, fmt.Errorf("parsing getVolume response: %w", err)
+	}
+	return &status, nil
+}
+
+// SetVolume pairs (reusing a stored key when available) and sets
+// the volume level (0-100) via ssap://audio/setVolume.
+func (c *Client) SetVolume(ctx context.Context, volume int) error {
+	payload := map[string]any{
+		"volume": volume,
+	}
+	_, err := c.SendRequestWithPayload(ctx, "setVolume_0", URISetVolume, payload)
+	return err
 }
 
 // SetMute pairs (reusing a stored key when available) and sends
