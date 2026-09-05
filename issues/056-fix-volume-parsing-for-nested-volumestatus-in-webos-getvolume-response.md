@@ -1,6 +1,6 @@
 # 056 — Fix volume parsing for nested volumeStatus in webOS getVolume response
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Bug
@@ -38,8 +38,8 @@ Similarly, running `smarthome tv get-volume` returns `0% (unmuted)`.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Support both nested `volumeStatus` and top-level fields in Go `VolumeStatus` unmarshaling (`internal/webos/client.go`).
-- [ ] Support both nested `volumeStatus` (`volume`, `mute`/`muted`) and top-level fields in Kotlin `WebOsTvClient.getVolume()`.
-- [ ] Update unit test assertions in Go (`client_test.go`) and Kotlin (`WebOsTvClientTest.kt`) with real webOS nested payload shapes.
-- [ ] Verify live reading with `smarthome tv get-volume` on TV `192.0.2.120`.
-- [ ] Verify slider behavior in Android companion app on device `SP81B253A001353`.
+- [x] Support both nested `volumeStatus` and top-level fields in Go `VolumeStatus` unmarshaling (`internal/webos/client.go`).
+- [x] Support both nested `volumeStatus` (`volume`, `mute`/`muted`) and top-level fields in Kotlin `WebOsTvClient.getVolume()`.
+- [x] Update unit test assertions in Go (`client_test.go`) and Kotlin (`WebOsTvClientTest.kt`) with real webOS nested payload shapes.
+- [x] Verify live reading with `smarthome tv get-volume` on TV `192.0.2.120`.
+- [x] Verify slider behavior in Android companion app on device `SP81B253A001353`.
