@@ -52,4 +52,4 @@
 | 048 | [048-add-volume-controls-to-tv.md](048-add-volume-controls-to-tv.md) | Add Volume Up / Down / Mute controls to TV | Closed |
 | 049 | [049-fix-tv-discovery-layout-and-show-discovered-devices-list-with-copyable-ip-host-mac.md](049-fix-tv-discovery-layout-and-show-discovered-devices-list-with-copyable-ip-host-mac.md) | Fix TV discovery layout and show discovered devices list with copyable IP/host/MAC | Closed |
 | 050 | [050-fix-discovered-tvs-dialog-layout-inflation-crash.md](050-fix-discovered-tvs-dialog-layout-inflation-crash.md) | 050: Fix Discovered TVs Dialog Layout Inflation Crash | Unknown |
-| 051 | [051-fix-tv-volume-control-permissions-and-verify-across-go-cli-and-mobile-app.md](051-fix-tv-volume-control-permissions-and-verify-across-go-cli-and-mobile-app.md) | Fix TV volume control permissions and verify across Go CLI and mobile app | Open |
+| 051 | [051-fix-tv-volume-control-permissions-and-verify-across-go-cli-and-mobile-app.md](051-fix-tv-volume-control-permissions-and-verify-across-go-cli-and-mobile-app.md) | Fix TV volume control permissions and verify across Go CLI and mobile app | Closed |

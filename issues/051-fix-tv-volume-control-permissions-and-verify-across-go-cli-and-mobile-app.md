@@ -1,6 +1,6 @@
 # 051 — Fix TV volume control permissions and verify across Go CLI and mobile app
 
-**Status**: Open
+**Status**: Closed
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Bug
@@ -25,8 +25,9 @@ Users cannot adjust the TV volume from either client.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Add `CONTROL_AUDIO` and related standard audio permissions to the registration manifest in Go (`internal/webos/ssap.go`) and Kotlin (`core/.../SsapProtocol.kt`).
-- [ ] Verify pairing handshake and re-pair Go CLI with the live TV (`192.0.2.120`).
-- [ ] Test volume up, volume down, and mute commands on live TV with Go CLI.
-- [ ] Verify Kotlin `core/` and Android `app/` unit tests and build.
-- [ ] Run `make check` and install/verify on connected mobile device `SP81B253A001353`.
+- [x] Add `CONTROL_AUDIO` and related standard audio permissions to the registration manifest in Go (`internal/webos/ssap.go`) and Kotlin (`core/.../SsapProtocol.kt`).
+- [x] Add automatic stale key invalidation on `401 insufficient permissions` in `internal/webos/client.go` and `core/.../WebOsTvClient.kt`.
+- [x] Verify pairing handshake and re-pair Go CLI with the live TV (`192.0.2.120`).
+- [x] Test volume up, volume down, and mute commands on live TV with Go CLI.
+- [x] Verify Kotlin `core/` and Android `app/` unit tests and build.
+- [x] Run `make check` and install/verify on connected mobile device `SP81B253A001353`.
