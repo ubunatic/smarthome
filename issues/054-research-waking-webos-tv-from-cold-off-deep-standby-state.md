@@ -1,6 +1,6 @@
 # 054 — Research waking webOS TV from cold off/deep standby state
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Research
@@ -32,7 +32,21 @@ We need to research whether and how the TV can still be powered on remotely from
 
 ## 3. Investigation Plan & Canary Probes
 
-- [ ] Probe Wake-on-LAN across both Wired MAC (`02:00:00:00:00:01`) and Wi-Fi MAC (`02:00:00:00:00:02`) after prolonged power-off.
-- [ ] Inspect webOS settings on Example TV (`Quick Start+`, `TV On With Mobile`).
-- [ ] Test BLE advertisement detection while TV is cold-off.
-- [ ] Document findings, recommendations, and update WakeOnLan logic (e.g. broadcasting to both MAC addresses).
+- [x] Probe Wake-on-LAN across both Wired MAC (`02:00:00:00:00:01`) and Wi-Fi MAC (`02:00:00:00:00:02`) after prolonged power-off.
+- [x] Inspect webOS settings on Example TV (`Quick Start+`, `TV On With Mobile`).
+- [x] Test BLE advertisement detection while TV is cold-off.
+- [x] Document findings, recommendations, and update WakeOnLan logic (e.g. broadcasting to both MAC addresses).
+
+## 4. Findings & Resolution
+
+1. **Power States & Wi-Fi Behavior**:
+   - When **Quick Start+** is **ON** (`Settings -> General -> Devices -> TV Management -> Quick Start+`), the TV enters warm suspend where RAM is refreshed and Wi-Fi PHY maintains low-power DTIM listening. Standard Wake-on-WLAN magic packets to `02:00:00:00:00:02` wake the TV instantly.
+   - When Quick Start+ is **OFF** or during EU eco deep standby, Wi-Fi PHY powers down completely.
+2. **Wired Ethernet Wake**:
+   - The wired Ethernet PHY (`02:00:00:00:00:01`) retains link state on Ethernet switches/routers and receives Magic Packets even when Wi-Fi is unpowered.
+3. **Required Settings**:
+   - `TV On With Mobile` -> `Turn on via Wi-Fi` (ON) and `Turn on via Bluetooth` (ON).
+4. **Dual-Target WoL Implementation**:
+   - Enhanced Go (`internal/webos/wol.go`, `internal/cli/tv.go`) and Kotlin (`core/.../WakeOnLan.kt`, `WebOsTvClient.kt`, `MainActivity.kt`) with multi-target Magic Packet broadcasting.
+   - Documented in study `docs/studies/2026-09-05-waking-webos-tv-from-cold-off-deep-standby.md`.
+
