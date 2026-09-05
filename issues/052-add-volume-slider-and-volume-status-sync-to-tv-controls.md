@@ -1,6 +1,6 @@
 # 052 — Add volume slider and volume status sync to TV controls
 
-**Status**: In Progress
+**Status**: Closed
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Feature
@@ -30,8 +30,8 @@ Currently, the TV control card only offers discrete `Vol +` and `Vol -` buttons.
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Add `setVolume` and `getVolume` SSAP URIs and client methods in Go (`internal/webos/client.go`) and Kotlin `core/` (`WebOsTvClient.kt`).
-- [ ] Add `smarthome tv volume [level]` subcommands in `internal/cli/tv.go`.
-- [ ] Add Material Slider UI component to `activity_main.xml` and wire handlers/state sync in `MainActivity.kt`.
-- [ ] Add unit tests for `getVolume` and `setVolume` in Go (`client_test.go`) and Kotlin (`WebOsTvClientTest.kt`).
-- [ ] Verify volume slider control on live TV (`192.0.2.120`) and install to Android test device (`SP81B253A001353`).
+- [x] Add `setVolume` and `getVolume` SSAP URIs and client methods in Go (`internal/webos/client.go`) and Kotlin `core/` (`WebOsTvClient.kt`).
+- [x] Add `smarthome tv volume [level]` subcommands in `internal/cli/tv.go`.
+- [x] Add Material Slider UI component to `activity_main.xml` and wire handlers/state sync in `MainActivity.kt`.
+- [x] Add unit tests for `getVolume` and `setVolume` in Go (`client_test.go`) and Kotlin (`WebOsTvClientTest.kt`).
+- [x] Verify volume slider control on live TV (`192.0.2.120`) and install to Android test device (`SP81B253A001353`).
