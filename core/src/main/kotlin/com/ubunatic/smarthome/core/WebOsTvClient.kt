@@ -97,6 +97,11 @@ class WebOsTvClient(
     fun turnOn(mac: String = WakeOnLan.DEFAULT_MAC): CompletableFuture<Unit> =
         WakeOnLan.send(mac = mac)
 
+    /** Sends Wake-on-LAN Magic Packets for multiple MAC addresses to turn the TV on. */
+    fun turnOn(macs: List<String>): CompletableFuture<Unit> =
+        WakeOnLan.send(macs = macs)
+
+
     /** Pairs (reusing a stored key when available), then sends `ssap://media.controls/play`. */
     fun play(): CompletableFuture<Unit> = sendRequest("play", SsapProtocol.URI_PLAY)
 

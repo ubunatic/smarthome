@@ -65,4 +65,17 @@ class WakeOnLanTest {
             }
         }
     }
+
+    @Test
+    fun `send with multiple MACs completes normally`() {
+        val future = WakeOnLan.send(listOf("00:11:22:33:44:55", "02:00:00:00:00:02", "02:00:00:00:00:01"))
+        future.get()
+    }
+
+    @Test
+    fun `send with empty MACs completes normally`() {
+        val future = WakeOnLan.send(emptyList())
+        future.get()
+    }
 }
+

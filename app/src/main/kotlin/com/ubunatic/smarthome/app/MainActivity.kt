@@ -1023,7 +1023,8 @@ class MainActivity : AppCompatActivity() {
         binding.statusText.text = getString(R.string.turning_on)
 
         val mac = getTargetTvMac()
-        tvClient.turnOn(mac = mac).whenComplete { _, error ->
+        val macs = listOf(mac).filter { it.isNotBlank() }.distinct()
+        tvClient.turnOn(macs = macs).whenComplete { _, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null) {
@@ -1038,6 +1039,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
 
     private fun onTurnOffClicked() {
         setControlsEnabled(false)

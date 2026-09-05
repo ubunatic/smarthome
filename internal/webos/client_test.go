@@ -666,6 +666,19 @@ func TestBuildMagicPacketInvalidMac(t *testing.T) {
 	}
 }
 
+func TestWakeOnLanMulti(t *testing.T) {
+	// Test empty list (should be no-op success)
+	if err := webos.WakeOnLanMulti(webos.DefaultBroadcast); err != nil {
+		t.Errorf("expected nil error on empty macs, got %v", err)
+	}
+
+	// Test with invalid MAC
+	if err := webos.WakeOnLanMulti(webos.DefaultBroadcast, "invalid-mac"); err == nil {
+		t.Errorf("expected error on invalid MAC, got nil")
+	}
+}
+
+
 func TestGetCurrentChannelSuccess(t *testing.T) {
 	fake := &fakeConn{
 		toRead: []string{

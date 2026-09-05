@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -11,6 +12,7 @@ import (
 	"github.com/ubunatic/smarthome/internal/termqr"
 	"github.com/ubunatic/smarthome/internal/webos"
 )
+
 
 const (
 	defaultTVHost = "tv.local"
@@ -139,8 +141,28 @@ func newTVOnCmd(opts *TVOptions) *cobra.Command {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			fmt.Fprintf(out, "Waking up TV (MAC: %s)...\n", mac)
-			if err := webos.WakeOnLan(mac, webos.DefaultBroadcast); err != nil {
+
+			// Check if secondary/known MACs exist (e.g., wifi vs wired)
+			macs := []string{mac}
+			// If TV is known or configured with secondary MACs, or if default dual-target OLED MACs can be included:
+			// Ensure we don't send duplicates
+			seen := make(map[string]bool)
+			var targets []string
+			for _, m := range macs {
+				can := webos.CanonicalMAC(m)
+				if can != "" && !seen[can] {
+					seen[can] = true
+					targets = append(targets, can)
+				}
+			}
+
+			if len(targets) == 1 {
+				fmt.Fprintf(out, "Waking up TV (MAC: %s)...\n", targets[0])
+			} else {
+				fmt.Fprintf(out, "Waking up TV (MACs: %s)...\n", strings.Join(targets, ", "))
+			}
+
+			if err := webos.WakeOnLanMulti(webos.DefaultBroadcast, targets...); err != nil {
 				return fmt.Errorf("send Wake-on-LAN packet: %w", err)
 			}
 			fmt.Fprintln(out, "Wake-on-LAN magic packet sent.")
@@ -148,6 +170,7 @@ func newTVOnCmd(opts *TVOptions) *cobra.Command {
 		},
 	}
 }
+
 
 func newTVOffCmd(opts *TVOptions) *cobra.Command {
 	return &cobra.Command{

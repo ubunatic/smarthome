@@ -52,16 +52,32 @@ object WakeOnLan {
         mac: String = DEFAULT_MAC,
         broadcastAddress: String = DEFAULT_BROADCAST_ADDRESS,
         port: Int = DEFAULT_PORT,
+    ): CompletableFuture<Unit> = send(listOf(mac), broadcastAddress, port)
+
+    /**
+     * Sends Wake-on-LAN magic packets for multiple MAC addresses asynchronously via UDP broadcast.
+     */
+    fun send(
+        macs: List<String>,
+        broadcastAddress: String = DEFAULT_BROADCAST_ADDRESS,
+        port: Int = DEFAULT_PORT,
     ): CompletableFuture<Unit> {
         val future = CompletableFuture<Unit>()
         Thread({
             try {
-                val bytes = buildMagicPacket(mac)
                 val address = InetAddress.getByName(broadcastAddress)
+                val validMacs = macs.filter { it.isNotBlank() }.distinct()
+                if (validMacs.isEmpty()) {
+                    future.complete(Unit)
+                    return@Thread
+                }
                 DatagramSocket().use { socket ->
                     socket.broadcast = true
-                    val packet = DatagramPacket(bytes, bytes.size, address, port)
-                    socket.send(packet)
+                    for (mac in validMacs) {
+                        val bytes = buildMagicPacket(mac)
+                        val packet = DatagramPacket(bytes, bytes.size, address, port)
+                        socket.send(packet)
+                    }
                 }
                 future.complete(Unit)
             } catch (t: Throwable) {
@@ -71,3 +87,4 @@ object WakeOnLan {
         return future
     }
 }
+

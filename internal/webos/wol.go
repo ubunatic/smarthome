@@ -65,3 +65,22 @@ func WakeOnLan(macStr, broadcast string) error {
 
 	return nil
 }
+
+// WakeOnLanMulti sends Wake-on-LAN Magic Packets for multiple MAC addresses to the broadcast address.
+// If broadcast is empty, DefaultBroadcast is used. Returns joined errors if any send fails.
+func WakeOnLanMulti(broadcast string, macs ...string) error {
+	var errs []error
+	for _, mac := range macs {
+		if mac == "" {
+			continue
+		}
+		if err := WakeOnLan(mac, broadcast); err != nil {
+			errs = append(errs, fmt.Errorf("waking MAC %s: %w", mac, err))
+		}
+	}
+	if len(errs) > 0 {
+		return fmt.Errorf("failed to wake some target(s): %v", errs)
+	}
+	return nil
+}
+
