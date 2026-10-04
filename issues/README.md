@@ -51,7 +51,7 @@
 | 047 | [047-quiet-make-install-and-install-go-binary.md](047-quiet-make-install-and-install-go-binary.md) | Quiet `make install` output and install Go binary | Closed |
 | 048 | [048-add-volume-controls-to-tv.md](048-add-volume-controls-to-tv.md) | Add Volume Up / Down / Mute controls to TV | Closed |
 | 049 | [049-fix-tv-discovery-layout-and-show-discovered-devices-list-with-copyable-ip-host-mac.md](049-fix-tv-discovery-layout-and-show-discovered-devices-list-with-copyable-ip-host-mac.md) | Fix TV discovery layout and show discovered devices list with copyable IP/host/MAC | Closed |
-| 050 | [050-fix-discovered-tvs-dialog-layout-inflation-crash.md](050-fix-discovered-tvs-dialog-layout-inflation-crash.md) | 050: Fix Discovered TVs Dialog Layout Inflation Crash | Unknown |
+| 050 | [050-fix-discovered-tvs-dialog-layout-inflation-crash.md](050-fix-discovered-tvs-dialog-layout-inflation-crash.md) | Fix Discovered TVs Dialog Layout Inflation Crash | Closed |
 | 051 | [051-fix-tv-volume-control-permissions-and-verify-across-go-cli-and-mobile-app.md](051-fix-tv-volume-control-permissions-and-verify-across-go-cli-and-mobile-app.md) | Fix TV volume control permissions and verify across Go CLI and mobile app | Closed |
 | 052 | [052-add-volume-slider-and-volume-status-sync-to-tv-controls.md](052-add-volume-slider-and-volume-status-sync-to-tv-controls.md) | Add volume slider and volume status sync to TV controls | Closed |
 | 053 | [053-document-rule-that-all-features-must-be-tested-with-go-app-first.md](053-document-rule-that-all-features-must-be-tested-with-go-app-first.md) | Document rule that all features must be tested with Go app first | Closed |
@@ -59,3 +59,5 @@
 | 055 | [055-display-current-playing-show-and-channel-info-in-app-and-go-companion-cli.md](055-display-current-playing-show-and-channel-info-in-app-and-go-companion-cli.md) | Display current playing show and channel info in app and Go companion CLI | Closed — resolved in 1a91eff |
 | 056 | [056-fix-volume-parsing-for-nested-volumestatus-in-webos-getvolume-response.md](056-fix-volume-parsing-for-nested-volumestatus-in-webos-getvolume-response.md) | Fix volume parsing for nested volumeStatus in webOS getVolume response | Closed |
 | 057 | [057-implement-improved-multi-interface-and-router-assisted-wake-on-lan-in-mobile-app.md](057-implement-improved-multi-interface-and-router-assisted-wake-on-lan-in-mobile-app.md) | Implement improved multi-interface and router-assisted Wake-on-LAN in mobile app | Closed |
+| 058 | [058-sanitize-device-identifiers-from-public-facing-docs-and-studies.md](058-sanitize-device-identifiers-from-public-facing-docs-and-studies.md) | Sanitize device identifiers from public-facing docs and studies | Open |
+| 059 | [059-reconcile-closed-issue-checklists-with-implementation-state.md](059-reconcile-closed-issue-checklists-with-implementation-state.md) | Reconcile closed issue checklists with implementation state | Open |
