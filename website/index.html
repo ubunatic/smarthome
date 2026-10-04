@@ -23,6 +23,7 @@
         <a href="#verification">Verification</a>
         <a href="#sideload">Install Guide</a>
         <a href="#permissions">Permissions</a>
+        <a href="#story">Engineering story</a>
         <a class="btn" href="https://codeberg.org/ubunatic/smarthome" rel="noopener">Codeberg</a>
       </div>
     </nav>
@@ -34,9 +35,9 @@
         <span class="hero-badge">Android · Local-First · Open Source</span>
         <h1>Control your home devices <span class="gradient-text">without the cloud</span>.</h1>
         <p class="hero-lede">
-          Smarthome is a lightweight, privacy-respecting Android application to control LG webOS
-          televisions and manage AVM FRITZ!Box parental control online budgets — directly on your
-          home Wi-Fi network with zero tracking or telemetry.
+          Smarthome pairs an Android app with a Go command-line companion to control LG webOS
+          televisions and manage selected AVM FRITZ!Box parental controls on your local network.
+          The app stores credentials encrypted and includes TV discovery, QR sharing, and Wake-on-LAN.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#download">Download APK</a>
@@ -61,7 +62,7 @@
           <div class="ui-row">
             <div>
               <div class="ui-label">Example TV (LG TV)</div>
-              <div class="ui-status">● Online (198.51.100.50)</div>
+              <div class="ui-status">● Online · local network</div>
             </div>
             <span class="ui-btn">Turn off</span>
           </div>
@@ -83,11 +84,17 @@
       </div>
     </div>
 
+    <section id="story" class="wrap" aria-label="Engineering story">
+      <h2 class="section-title">From TV controls to a household toolset</h2>
+      <p class="section-sub">The Go companion made protocol behavior easier to inspect while the Android app grew to include TV discovery, QR sharing, Wake-on-LAN, and selected router controls.</p>
+      <p><a href="https://codeberg.org/ubunatic/smarthome/src/branch/main/docs/studies/2026-10-04-smarthome-agentic-build-story.md">Read the engineering story</a></p>
+    </section>
+
     <!-- Features -->
     <section id="features" class="wrap" aria-label="Key features">
       <h2 class="section-title">Designed for privacy and simplicity</h2>
       <p class="section-sub">
-        Everything runs peer-to-peer on your local network. No external servers, no tracking, and no proprietary lock-in.
+        Device control uses your local network. See the privacy and permissions sections for the app's data and network behavior.
       </p>
 
       <div class="grid-3">
@@ -302,6 +309,7 @@
           <a href="https://ubunatic.com/smarthome/privacy/">Privacy Policy</a>
           <a href="https://ubunatic.com/impressum/">Impressum</a>
           <a href="https://codeberg.org/ubunatic/smarthome">Source Code</a>
+          <a href="https://codeberg.org/ubunatic/smarthome/src/branch/main/docs/studies/2026-10-04-smarthome-agentic-build-story.md">Engineering story</a>
           <a href="https://ubunatic.com/">Ubunatic</a>
         </div>
       </div>
