@@ -103,7 +103,9 @@ sections:
             text: Scan encrypted QR codes; images are parsed in memory and never stored.
           - title: No background access
             text: No location, contacts, microphone, SMS, or storage permissions.
-      - text: See the [privacy policy](privacy/) for details.
+      - text: >-
+          See the [privacy policy](https://ubunatic.com/smarthome/privacy/) and the
+          [Impressum](https://ubunatic.com/impressum/) for details.
 
   - id: story
     tag: Engineering story

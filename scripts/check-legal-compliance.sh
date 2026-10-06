@@ -54,11 +54,15 @@ pass "Impressum and Privacy Policy URLs present in app metadata"
 # 5. Website distribution readiness
 if test -d "website"
 then
-    test -f "website/index.html" || fail "Missing website/index.html"
-    grep -q 'ubunatic.com/privacy' website/index.html || grep -q 'ubunatic.com/smarthome/privacy' website/index.html || fail "Missing Privacy Policy link on website"
-    grep -q 'ubunatic.com/impressum' website/index.html || fail "Missing Impressum link on website"
-    grep -q 'codeberg.org/ubunatic/smarthome' website/index.html || fail "Missing source repository link on website"
-    grep -q 'minisign' website/index.html || fail "Missing cryptographic verification instructions on website"
+    website_content="website/index.html"
+    if ! test -f "$website_content" && test -f "website/page.yaml"
+    then website_content="website/page.yaml"
+    fi
+    test -f "$website_content" || fail "Missing website/index.html or website/page.yaml"
+    grep -q 'ubunatic.com/privacy' "$website_content" || grep -q 'ubunatic.com/smarthome/privacy' "$website_content" || fail "Missing Privacy Policy link on website"
+    grep -q 'ubunatic.com/impressum' "$website_content" || fail "Missing Impressum link on website"
+    grep -q 'codeberg.org/ubunatic/smarthome' "$website_content" || fail "Missing source repository link on website"
+    grep -q 'minisign' "$website_content" || fail "Missing cryptographic verification instructions on website"
     pass "Website distribution assets and legal notices verified"
 fi
 
@@ -79,6 +83,9 @@ then
                 continue
                 ;;
             https://ubunatic.com/smarthome*)
+                if test "$href" = "https://ubunatic.com/smarthome/" && test -f "website/page.yaml"
+                then continue
+                fi
                 target="website${href#https://ubunatic.com/smarthome}"
                 ;;
             http://*|https://*)
