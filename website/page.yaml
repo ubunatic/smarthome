@@ -1,0 +1,115 @@
+# SPDX-FileCopyrightText: 2026 Uwe Jugel
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# yaml-language-server: $schema=../spec/schemas/page.schema.json
+
+title: Smarthome — local TV and router controls
+kicker: Android · Local-first · Open source
+title_lead: Smarthome
+title_main: control your home devices without the cloud.
+lead: >-
+  Pair an Android app with a Go command-line companion to control LG webOS televisions and manage
+  selected AVM FRITZ!Box parental controls on your local network. Credentials stay encrypted on
+  your device; the app includes TV discovery, QR sharing and Wake-on-LAN.
+logo:
+  src: logo.svg
+  alt: Smarthome logo
+cta_primary:
+  label: Download APK
+  href: "#download"
+cta_secondary:
+  label: View source
+  href: https://codeberg.org/ubunatic/smarthome
+
+sections:
+  - id: preview
+    tag: App preview
+    title: One dashboard for household devices
+    blocks:
+      - facts:
+          - key: Example TV (LG TV)
+            value: Online on the local network; turn it off or control playback.
+          - key: Quick Launch
+            value: Launch installed apps such as ARD Mediathek and Tagesschau.
+          - key: TV Online Budget
+            value: Check remaining FRITZ!Box time and grant a 45-minute bonus.
+
+  - id: features
+    tag: Features
+    title: Designed for privacy and simple local control
+    blocks:
+      - cards:
+          - title: Direct TV control
+            text: Wake the TV over the network, power off through SSAP WebSocket, and control playback.
+          - title: Quick app launch
+            text: Pin and launch installed TV apps such as ARD Mediathek, YouTube, and ZDF.
+          - title: FRITZ!Box parental controls
+            text: Check the remaining daily online budget, grant bonus time, or block a device through TR-064.
+          - title: Encrypted account transfer
+            text: Share FRITZ!Box configuration with time-limited AES-256-GCM QR codes and six-digit confirmation codes.
+          - title: Restricted network scope
+            text: Android network security limits cleartext traffic to private LAN subnets and `.local` hosts.
+          - title: No cloud or telemetry
+            text: No analytics, advertising SDKs, or third-party cloud connections; credentials stay in Android Keystore.
+
+  - id: download
+    tag: Download
+    title: Smarthome v0.1.0 release artifacts
+    blocks:
+      - text: >-
+          The universal APK requires Android 8.0 (API 26) or newer. Download the
+          [standalone release APK](dist/smarthome-0.1.0-phase1.apk), with its
+          [SHA256SUMS](dist/SHA256SUMS) and
+          [Minisign signature](dist/SHA256SUMS.minisig).
+
+  - id: verification
+    tag: Verify the release
+    title: Check the checksum and signature
+    blocks:
+      - text: |-
+          ```sh
+          sha256sum -c SHA256SUMS
+          # Expected: smarthome-0.1.0-phase1.apk: OK
+          ```
+      - text: >-
+          Verify the checksum file with Minisign and the release public key:
+          `RWSh4EKeMIxgiaYw5jABwqGRKTRqFCoftR5iWzJJakbkqz/CwgFaLnHZ`.
+      - text: |-
+          ```sh
+          minisign -Vm SHA256SUMS -P RWSh4EKeMIxgiaYw5jABwqGRKTRqFCoftR5iWzJJakbkqz/CwgFaLnHZ
+          ```
+
+  - id: sideload
+    tag: Install on Android
+    title: Sideloading guide
+    blocks:
+      - facts:
+          - key: 1. Download the APK
+            value: Download the release file from this page using your mobile browser.
+          - key: 2. Allow installation
+            value: In Android settings, allow your browser or file manager to install unknown apps.
+          - key: 3. Play Protect notice
+            value: If Android shows an unrecognized-app prompt, review the details and choose Install anyway.
+          - key: 4. Configure local devices
+            value: In Settings, enter the TV's local IP and MAC address, and optionally the FRITZ!Box router address and credentials.
+
+  - id: permissions
+    tag: Permissions
+    title: Access required for local operation
+    blocks:
+      - cards:
+          - title: Internet and network state
+            text: Send Wake-on-LAN packets and local SSAP and TR-064 requests.
+          - title: Camera (optional)
+            text: Scan encrypted QR codes; images are parsed in memory and never stored.
+          - title: No background access
+            text: No location, contacts, microphone, SMS, or storage permissions.
+      - text: See the [privacy policy](privacy/) for details.
+
+  - id: story
+    tag: Engineering story
+    title: From TV controls to a household toolset
+    blocks:
+      - text: >-
+          The Go companion made protocol behavior easier to inspect while the Android app grew to
+          include TV discovery, QR sharing, Wake-on-LAN, and selected router controls. Read the
+          [Smarthome engineering story](https://codeberg.org/ubunatic/smarthome/src/branch/main/docs/studies/2026-10-04-smarthome-agentic-build-story.md).
