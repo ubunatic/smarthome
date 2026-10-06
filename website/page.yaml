@@ -71,8 +71,12 @@ sections:
           # Expected: smarthome-0.1.0-phase1.apk: OK
           ```
       - text: >-
-          Verify the checksum file with Minisign and the release public key:
-          `RWSh4EKeMIxgiaYw5jABwqGRKTRqFCoftR5iWzJJakbkqz/CwgFaLnHZ`.
+          Verify the checksum file with Minisign and the release public key below.
+          Long keys and commands scroll within their code blocks on small screens.
+      - text: |-
+          ```text
+          RWSh4EKeMIxgiaYw5jABwqGRKTRqFCoftR5iWzJJakbkqz/CwgFaLnHZ
+          ```
       - text: |-
           ```sh
           minisign -Vm SHA256SUMS -P RWSh4EKeMIxgiaYw5jABwqGRKTRqFCoftR5iWzJJakbkqz/CwgFaLnHZ
