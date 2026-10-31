@@ -6,4 +6,5 @@
 <!-- harnez:begin issues-active-index -->
 | # | File | Title | Status |
 |---|------|-------|--------|
+| 062 | [062-add-generic-fritz-box-tr-064-and-lua-api-explorer-commands-to-companion-cli.md](062-add-generic-fritz-box-tr-064-and-lua-api-explorer-commands-to-companion-cli.md) | Add generic FRITZ!Box TR-064 and Lua API explorer commands to companion CLI | Open |
 <!-- harnez:end issues-active-index -->
