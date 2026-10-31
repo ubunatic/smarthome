@@ -1,6 +1,7 @@
 # 059 — Reconcile closed issue checklists with implementation state
 
-**Status**: Open
+**Status**: Closed — Reconciled closed-issue checklists against git history and code. Checked off verified items: 057 items 1-4 (commit 58d20b8: wakeOnLANByMACAddress in FritzBoxTr064Client.kt, wifiMac/wiredMac in TvSettings, MainActivity dual-MAC wake, unit tests); 005 items 1-2 (connectTimeout in OkHttpTvSocket.kt, turnOff disconnect handling). Left open with notes, as they need a device or a decision: 057 make check and device install (no record); 005 timeout test coverage (partial) and phone check; 006 phone end-to-end check; 009 live FRITZ!Box web UI check; 010 items superseded by the decision to remove the Tagesschau button; 018 mockup review; 023 second-device scan; 025 on-device permission dialog check.
+**Closed-By**: claude:haiku:med, session smarthome-dev-059
 **Priority**: P2 (Medium)
 **Severity**: Minor
 **Category**: Documentation
