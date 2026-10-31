@@ -33,6 +33,8 @@ visual mockup before further screens get bolted on ad hoc.
 - [ ] Exit criteria: mockup is reviewed and either approved as the target style or revised once
       based on feedback — not an open-ended iteration loop.
 
+**Reconciliation note (issue 059)**: The last item needs the owner's review of the mockup. No review is recorded in the repo, so it stays unchecked.
+
 ## 4. Mockup & Design Tokens
 
 **Artifact**: https://claude.ai/code/artifact/0b655239-8063-4334-8f64-16f8acb89b06 —

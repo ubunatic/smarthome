@@ -67,6 +67,8 @@ keyboard.
 - [x] Generate + display a QR code for the current account from the settings flow.
 - [ ] Scan-and-import path on a second app instance/device, verified to produce working
       credentials without manual typing.
+
+**Reconciliation note (issue 059)**: The scan-and-import check needs a second device and a person there. No record of it exists in the repo, so it stays unchecked.
 - **Exit criteria**: a second device can be set up by scanning a QR code shown on a first,
   already-configured device, with no password ever typed on the second device's keyboard.
 

@@ -18,6 +18,6 @@ Review closed issue files for unchecked implementation or verification tasks. Ch
 
 ## 3. Implementation & Verification Plan
 
-- Reconcile issue 057's checklist against the implementation and available test/verification evidence.
-- Search other closed tickets for the same inconsistency and correct confirmed cases.
-- Run `harnez index` and confirm the tracker index reflects any status changes.
+- [x] Reconcile issue 057's checklist against the implementation and available test/verification evidence.
+- [x] Search other closed tickets for the same inconsistency and correct confirmed cases.
+- [x] Run `harnez index` and confirm the tracker index reflects any status changes.

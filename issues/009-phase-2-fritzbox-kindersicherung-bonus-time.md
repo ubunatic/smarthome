@@ -55,3 +55,5 @@ We want a one-tap action in the smarthome app (and Go CLI) to:
 - [x] Implement `EncryptedFritzCredentialsStore` on Android.
 - [x] Add Bonus Time Card / Dialog to Android dashboard (`MainActivity` / bottom sheet).
 - [ ] Verify live bonus-time booking reflects in FRITZ!Box's Kindersicherung web UI.
+
+**Reconciliation note (issue 059)**: This is a live check in the FRITZ!Box web UI. Nothing in the repo records it, so it stays unchecked.

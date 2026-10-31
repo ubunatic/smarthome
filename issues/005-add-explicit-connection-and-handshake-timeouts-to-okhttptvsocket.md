@@ -26,7 +26,7 @@ In `OkHttpTvSocket.kt`, `OkHttpClient.Builder()` configures `.readTimeout(0, Tim
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Add explicit `connectTimeout(5, TimeUnit.SECONDS)` to `OkHttpTvSocket`'s `OkHttpClient.Builder`.
-- [ ] Add timeout or socket teardown handling when TV powers off immediately after acknowledging `turnOff`.
-- [ ] Verify headless unit tests in `core/` (`WebOsTvClientTest.kt`) cover timeout / disconnection scenarios.
-- [ ] Verify on physical phone (`adb`) that UI resets cleanly when command finishes or fails.
+- [x] Add explicit `connectTimeout(5, TimeUnit.SECONDS)` to `OkHttpTvSocket`'s `OkHttpClient.Builder`. *(Verified in `core/.../OkHttpTvSocket.kt` line 33.)*
+- [x] Add timeout or socket teardown handling when TV powers off immediately after acknowledging `turnOff`. *(Verified: `WebOsTvClient.kt` `onDisconnected` completes the `turnOff` future exceptionally if it is not yet done, and a close after the response is a no-op.)*
+- [ ] Verify headless unit tests in `core/` (`WebOsTvClientTest.kt`) cover timeout / disconnection scenarios. *(Partly: disconnection and connection-failure cases are tested, lines ~471-550. No test covers a timeout, and no test covers a disconnect after `turnOff` is acknowledged.)*
+- [ ] Verify on physical phone (`adb`) that UI resets cleanly when command finishes or fails. *(Needs a human or a device run; no evidence in the repo.)*

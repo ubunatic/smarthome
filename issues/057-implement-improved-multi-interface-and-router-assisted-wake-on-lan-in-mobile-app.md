@@ -30,8 +30,10 @@ The Android mobile app needs these improvements so "Turn on TV" works reliably i
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Implement `wakeOnLANByMACAddress(mac: String)` in `FritzboxClient.kt` (`core/src/main/kotlin/.../FritzboxClient.kt`).
-- [ ] Update `TvSettings` and `TvSettingsStore` to retain dual MACs (`wifiMac`, `wiredMac`).
-- [ ] Update `MainActivity.kt` `onTurnOnClicked()` to broadcast dual-target Magic Packets and trigger FRITZ!Box router-level WoL.
-- [ ] Add unit tests for TR-064 WoL request framing and multi-MAC WoL in `FritzboxClientTest.kt` and `WakeOnLanTest.kt`.
+- [x] Implement `wakeOnLANByMACAddress(mac: String)` in `FritzboxClient.kt` (`core/src/main/kotlin/.../FritzboxClient.kt`). *(Implemented in `FritzBoxTr064Client.kt` in commit `58d20b8`; file name differs from the plan.)*
+- [x] Update `TvSettings` and `TvSettingsStore` to retain dual MACs (`wifiMac`, `wiredMac`). *(`TvSettings.kt` plus `TvSettingsStoreImpl.kt`, commit `58d20b8`.)*
+- [x] Update `MainActivity.kt` `onTurnOnClicked()` to broadcast dual-target Magic Packets and trigger FRITZ!Box router-level WoL. *(Commit `58d20b8`.)*
+- [x] Add unit tests for TR-064 WoL request framing and multi-MAC WoL in `FritzboxClientTest.kt` and `WakeOnLanTest.kt`. *(Framing test in `FritzBoxTr064ClientTest.kt`; constants and multi-MAC smoke test in `WakeOnLanTest.kt`, commit `58d20b8`.)*
 - [ ] Verify build with `make check` and deploy to connected Android test device `SP81B253A001353` with `make install`.
+
+**Reconciliation note (issue 059)**: The first four items are verified against commit `58d20b8`. The last item has no recorded evidence: no `make check` or device install result is in the ticket or the commit history. It stays unchecked until someone records a build and install result.

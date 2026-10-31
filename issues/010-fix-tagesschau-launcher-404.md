@@ -41,6 +41,8 @@ During on-device testing:
 - [ ] Update `MainActivity.kt` and `WebOsTvClient` once the working mechanism is confirmed. — **not done, no working mechanism confirmed yet.**
 - [ ] Verify on-device by pressing the Tagesschau button.
 
+**Reconciliation note (issue 059)**: Both open items are superseded by the §5 decision. The Tagesschau button was removed instead of fixed. Verified: `git grep -i tagesschau -- app/src` returns no matches. No work is left, so the boxes stay unchecked.
+
 ## 4. Investigation Session (2026-09-03, continued)
 
 **Environment**: Example TV was reachable this session (`198.51.100.50`, existing paired

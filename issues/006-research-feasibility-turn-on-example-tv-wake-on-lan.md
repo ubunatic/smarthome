@@ -49,6 +49,8 @@ To turn the TV on remotely from the phone or CLI without reaching for the physic
 - [x] Build and install APK on phone (`make install`).
 - [ ] User verifies end-to-end on phone by pressing "Turn on TV".
 
+**Reconciliation note (issue 059)**: This is a user check on a phone. Nothing in the repo records it, so it stays unchecked.
+
 ### Live Canary Probe Result (2026-09-02)
 - Sent 102-byte Wake-on-LAN Magic Packet to `255.255.255.255:9` targeting MAC `00:11:22:33:44:55`.
 - Example TV responded immediately and powered on.

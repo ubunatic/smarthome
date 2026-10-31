@@ -34,3 +34,5 @@ started.
       the user before the custom capture-activity follow-up).
 - [ ] Verify on-device that the camera permission dialog now follows the app orientation. The APK
       is built, but no device was connected for this final follow-up check.
+
+**Reconciliation note (issue 059)**: This is still an open on-device check. Nothing in the repo shows it was run, so it stays unchecked.
