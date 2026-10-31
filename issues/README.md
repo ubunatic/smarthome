@@ -7,4 +7,5 @@
 | # | File | Title | Status |
 |---|------|-------|--------|
 | 062 | [062-add-generic-fritz-box-tr-064-and-lua-api-explorer-commands-to-companion-cli.md](062-add-generic-fritz-box-tr-064-and-lua-api-explorer-commands-to-companion-cli.md) | Add generic FRITZ!Box TR-064 and Lua API explorer commands to companion CLI | Open |
+| 064 | [064-remove-hardcoded-household-mac-defaults-and-enable-safe-tv-mac-discovery-and-sharing.md](064-remove-hardcoded-household-mac-defaults-and-enable-safe-tv-mac-discovery-and-sharing.md) | Remove hardcoded household MAC defaults and enable safe TV MAC discovery and sharing | Open |
 <!-- harnez:end issues-active-index -->
