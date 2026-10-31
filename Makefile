@@ -14,9 +14,14 @@ help: 🤖  # show this help
 
 # One-time system package install. Requires sudo — this target only prints the
 # command; it does not shell out to sudo itself.
-setup: ⚙️  # show required system packages
-	@echo "Run this once (needs sudo):"
-	@echo "  sudo dnf install -y java-17-openjdk-devel android-tools minisign unzip"
+setup: ⚙️  # show required system packages across Linux distributions
+	@echo "Run one of these once according to your distribution (needs sudo):"
+	@echo "  Fedora / RHEL (DNF):"
+	@echo "    sudo dnf install -y java-17-openjdk-devel android-tools minisign unzip curl golang"
+	@echo "  Debian / Ubuntu (APT):"
+	@echo "    sudo apt install -y openjdk-17-jdk adb minisign unzip curl golang"
+	@echo "  Arch Linux (Pacman):"
+	@echo "    sudo pacman -S --needed jdk17-openjdk android-tools minisign unzip curl go"
 
 # User-space (no sudo) JDK 17 bootstrap for release builds. Downloads Eclipse
 # Temurin 17 into ~/.local/lib/jvm/jdk-17 if not already installed.
@@ -51,7 +56,15 @@ CMDLINE_TOOLS_URL := https://dl.google.com/android/repository/commandlinetools-l
 ANDROID_PLATFORM := android-34
 ANDROID_BUILD_TOOLS := 34.0.0
 
-setup-android-sdk: ⚙️  # install the Android SDK in user space when needed
+setup-local-properties: ⚙️  # generate local.properties with sdk.dir if missing
+	@if test -f local.properties; then \
+		echo "local.properties already exists"; \
+	else \
+		echo "sdk.dir=$(ANDROID_SDK_ROOT)" > local.properties && \
+		echo "Created local.properties pointing to $(ANDROID_SDK_ROOT)"; \
+	fi
+
+setup-android-sdk: ⚙️ setup-local-properties  # install Android SDK in user space and configure local.properties
 	@if [ -x "$(ANDROID_SDK_ROOT)/cmdline-tools/latest/bin/sdkmanager" ]; then \
 		echo "Android commandline-tools already present at $(ANDROID_SDK_ROOT)"; \
 	else \
@@ -76,6 +89,15 @@ setup-android-sdk: ⚙️  # install the Android SDK in user space when needed
 	else \
 		echo "sdkmanager not available, skipping package install"; \
 	fi
+
+doctor: ⚙️  # audit required development dependencies (Java 17, Android SDK, adb, Go)
+	@./scripts/check-dev.sh
+
+check-dev: ⚙️ doctor  # alias for doctor
+
+setup-dev: ⚙️ setup-local-properties  # bootstrap development environment prerequisites
+	@echo "Checking environment with doctor..."
+	@$(MAKE) doctor || echo "Note: Run 'make setup' (system packages) or 'make setup-java' / 'make setup-android-sdk' (user-space) to resolve missing dependencies."
 
 website-privacy: ⚙️  # render website/privacy/index.html from docs/PrivacyPolicy.md
 	./scripts/render-privacy-policy.sh
