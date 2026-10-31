@@ -7,7 +7,7 @@ import (
 )
 
 // Version holds the current companion CLI release version.
-var Version = "0.1.0-phase1"
+var Version = "0.1.1"
 
 // NewVersionCmd returns the version subcommand.
 func NewVersionCmd() *cobra.Command {
