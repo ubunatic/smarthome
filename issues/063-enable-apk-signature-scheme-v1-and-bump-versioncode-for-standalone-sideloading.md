@@ -1,6 +1,7 @@
 # 063 — Enable APK signature scheme v1 and bump versionCode for standalone sideloading
 
-**Status**: Open
+**Status**: Closed — enable v1+v2 APK signing and bump versionCode to 2
+**Closed-By**: agy:flash38:med, session 2aef5d3d-c2d0-43ef-8a4f-756be357465e
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Packaging / Release
@@ -37,11 +38,11 @@ Android package installers on many OEMs and versions require v1 (JAR signing) al
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Update `app/build.gradle.kts` with `v1SigningEnabled = true`, `v2SigningEnabled = true`, `versionCode = 2`, and `versionName = "0.1.1"`.
-- [ ] Update `internal/cli/version.go`.
-- [ ] Build release APK and verify with `apksigner`.
-- [ ] Re-upload `smarthome-0.1.1.apk` to Codeberg release `smarthome v0.1.1`.
-- [ ] Verify `make check` passes.
+- [x] Update `app/build.gradle.kts` with `v1SigningEnabled = true`, `v2SigningEnabled = true`, `versionCode = 2`, and `versionName = "0.1.1"`.
+- [x] Update `internal/cli/version.go`.
+- [x] Build release APK and verify with `apksigner`.
+- [x] Re-upload `smarthome-0.1.1.apk` to Codeberg release `smarthome v0.1.1`.
+- [x] Verify `make check` passes.
 
 ---
 
