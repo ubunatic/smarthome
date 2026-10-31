@@ -2,13 +2,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <!-- Temporarily hidden (issue 022) — see activity_main.xml's channelsCard comment. -->
     <item
         android:id="@+id/action_manage_apps"
         android:title="@string/action_manage_apps"
         android:icon="@drawable/ic_apps_24"
-        android:visible="false"
-        app:showAsAction="never" />
+        android:visible="true"
+        app:showAsAction="ifRoom" />
 
     <item
         android:id="@+id/action_share_tv_config"

@@ -857,7 +857,7 @@ class MainActivity : AppCompatActivity() {
 
                 AlertDialog.Builder(this)
                     .setTitle(R.string.pinned_apps_title)
-                    .setMessage(R.string.pinned_apps_message)
+                    // No setMessage(): it replaces the ListView used by setMultiChoiceItems (issue 022).
                     .setMultiChoiceItems(titles, checked) { _, which, isChecked -> checked[which] = isChecked }
                     .setPositiveButton(R.string.pinned_apps_save) { _, _ ->
                         val selected = launchPoints.filterIndexed { index, _ -> checked[index] }
