@@ -126,4 +126,17 @@ fi
 test -f "app/src/main/res/xml/network_security_config.xml" || fail "Missing app/src/main/res/xml/network_security_config.xml"
 pass "Network security config restricts cleartext traffic to private subnets"
 
+# 8. Public docs free of device identifiers (issue 058). docs/studies/ is inside docs/.
+#    Allowed: documentation MACs 02:00:00:00:00:xx, all-zero and broadcast MACs.
+#    Flagged: any other MAC, RFC 1918 IPv4 address, or LG/Android-style serial.
+public_docs="docs"
+mac_allowed='(02[:-]00[:-]00[:-]00[:-]00[:-]0[0-9a-f]|00[:-]00[:-]00[:-]00[:-]00[:-]00|ff[:-]ff[:-]ff[:-]ff[:-]ff[:-]ff)$'
+mac_leaks=$(grep -rnoiE '([0-9a-f]{2}[:-]){5}[0-9a-f]{2}' "$public_docs" | grep -viE "$mac_allowed" || true)
+ip_leaks=$(grep -rnoE '\b(10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})\b' "$public_docs" || true)
+serial_leaks=$(grep -rnoE '\bSP[0-9A-Z]{10,}\b' "$public_docs" || true)
+if test -n "$mac_leaks$ip_leaks$serial_leaks"
+then fail "Device identifiers in public docs (use 02:00:00:00:00:xx, 192.0.2.x, DEVICE_SERIAL_EXAMPLE): $(printf '%s\n%s\n%s' "$mac_leaks" "$ip_leaks" "$serial_leaks" | grep -v '^$')"
+fi
+pass "No real MAC addresses, private IPs, or device serials in docs/ and studies/"
+
 printf 'All legal and compliance checks passed successfully.\n'

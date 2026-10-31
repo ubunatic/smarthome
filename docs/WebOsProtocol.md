@@ -148,10 +148,10 @@ When powered down, webOS closes its WebSocket server, so remote turn-on relies o
 
 ### Warm Standby vs. Cold Boot
 - **Warm Standby (Quick Start+ ON)**: TV enters low-power suspend-to-RAM. The Wi-Fi adapter maintains power and receives Wake-on-WLAN (WoWLAN) packets.
-- **Deep Sleep / Cold Off (Quick Start+ OFF or Eco mode)**: The Wi-Fi card powers down completely. However, the **wired Ethernet PHY (`02:00:00:00:00:01`)** maintains standby link power.
+- **Deep Sleep / Cold Off (Quick Start+ OFF or Eco mode)**: The Wi-Fi card powers down completely. However, the **wired Ethernet PHY (`02:00:00:00:00:02`)** maintains standby link power.
 
 ### Dual-Target Multi-Interface WoL
 To wake the TV reliably regardless of power state:
-1. **Broadcast to Multiple MACs**: Transmit Magic Packets targeting both Wi-Fi (`02:00:00:00:00:02`) and Wired (`02:00:00:00:00:01`) hardware addresses.
+1. **Broadcast to Multiple MACs**: Transmit Magic Packets targeting both Wi-Fi (`02:00:00:00:00:01`) and Wired (`02:00:00:00:00:02`) hardware addresses. The values are RFC-style examples; use the TV's real addresses in a local config.
 2. **Multi-Port Bursts**: Send UDP bursts to ports 9 and 7.
 3. **Router-Assisted Fallback**: If paired with a FRITZ!Box, trigger TR-064 `Hosts:1` (`X_AVM-DE_WakeOnLANByMACAddress`) to generate hardware-level L2 frames directly from the router switch.

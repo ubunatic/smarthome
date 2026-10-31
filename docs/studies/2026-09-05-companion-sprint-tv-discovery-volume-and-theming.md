@@ -43,7 +43,7 @@ Following the initial 3-day MVP release, this sprint elevated `smarthome` from a
 ## 4. Verification & Metrics
 
 - `make check`: Passing 100% (Go unit tests, QR matrix tests, and Android unit tests).
-- Live on-device verification on `SP81B253A001353`:
+- Live on-device verification on the test phone (serial `DEVICE_SERIAL_EXAMPLE`):
   - Discovered TV dialog renders without crash.
   - Clipboard copy triggers cleanly for Host and MAC.
   - Volume up/down commands interact with webOS TV cleanly.

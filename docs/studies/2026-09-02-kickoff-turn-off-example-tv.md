@@ -231,7 +231,7 @@ Following the initial power-off success, the development loop moved into media c
 - **On-Device Verification**: Added Play and Pause buttons to `activity_main.xml`. The user tested both buttons on the phone while media was playing on Example TV: both playback pause and resume succeeded cleanly on-screen. Closed in `d9e71e1`.
 
 ### 9.2 Remote Turn-On via Wake-on-LAN (Issue 006)
-- **Canary Probe**: Discovered Example TV's MAC address (`00:11:22:33:44:55`) from the local ARP table. Probed sending a 102-byte UDP Magic Packet to broadcast address `255.255.255.255:9` from the host shell. The TV immediately powered on!
+- **Canary Probe**: Discovered Example TV's MAC address (example value `02:00:00:00:00:03`, real address redacted) from the local ARP table. Probed sending a 102-byte UDP Magic Packet to broadcast address `255.255.255.255:9` from the host shell. The TV immediately powered on!
 - **Implementation**: Built pure Go (`internal/webos/wol.go`) and pure JVM Kotlin (`core/.../WakeOnLan.kt`) magic packet constructors with unit tests verifying packet structure. Added `cmd/example-tv on` and `turnOnButton` to Android dashboard.
 - **Verification**: Confirmed on-device by the user ("it is on now"). Closed in `00dcada`.
 
@@ -247,7 +247,7 @@ Following the initial power-off success, the development loop moved into media c
 ### 10.1 The TR-064 `X_AVM-DE_HostFilter` Discovery (Issue 011)
 - **Initial Assumption vs Reality**: Prior community wisdom suggested scraping undocumented `data.lua` web sessions. However, direct canary inspection of FRITZ!Box's SCPD documents at `https://fritz.box:49443/x_hostfilterSCPD.xml` revealed an official, strongly-typed TR-064 service: `urn:dslforum-org:service:X_AVM-DE_HostFilter:1`.
 - **Key Actions Discovered**:
-  - `AddTicketTimeToHostEntryByIP(NewIPv4Address="198.51.100.50")`: Matches the official MyFRITZ!App "+45 minutes online time" action! Directly extends the target device's online budget by 45 minutes with a single SOAP call.
+  - `AddTicketTimeToHostEntryByIP(NewIPv4Address="192.0.2.50")`: Matches the official MyFRITZ!App "+45 minutes online time" action! Directly extends the target device's online budget by 45 minutes with a single SOAP call.
   - `GetHostEntryByIP`: Queries host profile, used minutes, max budget, active ticket validity, and WAN access status (`granted` vs `denied`).
   - `DisallowWANAccessByIP(NewIPv4Address, NewDisallow)`: Direct overriding toggle to block or unblock WAN access immediately.
 - **Security Invariant Enforcement**:
@@ -261,9 +261,9 @@ Following the initial power-off success, the development loop moved into media c
   - Upon first on-device test, the app reported: *"Failed to add bonus time. Check connection or credentials"*.
   - Diagnostics via `adb logcat` revealed:
     ```
-    failed to connect to /fritz.box (port 49443) from /192.0.0.2 (port 42802) after 10000ms
+    failed to connect to /fritz.box (port 49443) from /192.0.2.2 (port 42802) after 10000ms
     ```
-  - Running `cmd wifi status` on the phone revealed Wi-Fi was disconnected; the phone was routing over mobile LTE data (`192.0.0.2` on Telekom). Because `fritz.box` is a private home LAN address, the request timed out.
+  - Running `cmd wifi status` on the phone revealed Wi-Fi was disconnected; the phone was routing over mobile LTE data (`192.0.2.2`, example address, on a mobile carrier). Because `fritz.box` is a private home LAN address, the request timed out.
   - Once the user reconnected Wi-Fi, the status query immediately populated with live TV budget data!
 
 ### 10.3 Auto-Refresh and Manual Refresh (Issue 012)
