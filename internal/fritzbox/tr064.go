@@ -306,6 +306,39 @@ func (c *TR064Client) AddTicketTimeToHostEntryByIP(ctx context.Context, ip strin
 	}, nil
 }
 
+// AddTicketTimeToHostEntryByMAC resolves the IP for the given MAC and adds a 45-minute bonus ticket.
+func (c *TR064Client) AddTicketTimeToHostEntryByMAC(ctx context.Context, mac string) (*TicketResult, *DeviceHostEntry, error) {
+	devHost, err := c.GetSpecificHostEntryByMAC(ctx, mac)
+	if err != nil {
+		return nil, nil, fmt.Errorf("resolving MAC %s: %w", mac, err)
+	}
+	if devHost.IPAddress == "" {
+		return nil, devHost, fmt.Errorf("no IP address found for MAC %s", mac)
+	}
+
+	res, err := c.AddTicketTimeToHostEntryByIP(ctx, devHost.IPAddress)
+	if err != nil {
+		return nil, devHost, fmt.Errorf("adding bonus time for IP %s (MAC %s): %w", devHost.IPAddress, mac, err)
+	}
+	return res, devHost, nil
+}
+
+// DisallowWANAccessByMAC resolves the IP for the given MAC and blocks (disallow=true) or unblocks (disallow=false) internet access.
+func (c *TR064Client) DisallowWANAccessByMAC(ctx context.Context, mac string, disallow bool) (*DeviceHostEntry, error) {
+	devHost, err := c.GetSpecificHostEntryByMAC(ctx, mac)
+	if err != nil {
+		return nil, fmt.Errorf("resolving MAC %s: %w", mac, err)
+	}
+	if devHost.IPAddress == "" {
+		return devHost, fmt.Errorf("no IP address found for MAC %s", mac)
+	}
+
+	if err := c.DisallowWANAccessByIP(ctx, devHost.IPAddress, disallow); err != nil {
+		return devHost, fmt.Errorf("setting WAN access for IP %s (MAC %s): %w", devHost.IPAddress, mac, err)
+	}
+	return devHost, nil
+}
+
 func (c *TR064Client) doSOAP(ctx context.Context, actionPath, serviceURN, actionName string, actionPayload any) ([]byte, error) {
 	envelope := soapEnvelope{
 		Encoding: "http://schemas.xmlsoap.org/soap/encoding/",

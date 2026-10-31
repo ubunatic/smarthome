@@ -22,6 +22,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
 import com.ubunatic.smarthome.app.databinding.DialogAboutBinding
 import com.ubunatic.smarthome.app.databinding.DialogDiscoveredTvsBinding
@@ -66,6 +67,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvSettingsStore: TvSettingsStore
     private lateinit var themeStore: ThemeSettingsStore
     private var scanStartedFromFirstRun = false
+
+    enum class FritzManagedDevice {
+        TV,
+        PC
+    }
+
+    private var selectedFritzDevice: FritzManagedDevice = FritzManagedDevice.TV
+    private val fritzDevicePrefs by lazy {
+        getSharedPreferences("smarthome_fritz_device_prefs", Context.MODE_PRIVATE)
+    }
 
     private val barcodeLauncher = registerForActivityResult(ScanContract()) { result ->
         val firstRun = scanStartedFromFirstRun
@@ -125,6 +136,33 @@ class MainActivity : AppCompatActivity() {
         binding.blockInternetButton.setOnClickListener { onBlockInternetClicked() }
         binding.unblockInternetButton.setOnClickListener { onUnblockInternetClicked() }
         binding.refreshBudgetButton.setOnClickListener { refreshFritzStatus(showFeedback = true) }
+
+        val savedDevice = fritzDevicePrefs.getString(KEY_SELECTED_DEVICE, FritzManagedDevice.TV.name)
+        selectedFritzDevice = try {
+            FritzManagedDevice.valueOf(savedDevice ?: FritzManagedDevice.TV.name)
+        } catch (_: Exception) {
+            FritzManagedDevice.TV
+        }
+        if (selectedFritzDevice == FritzManagedDevice.PC) {
+            binding.fritzDeviceToggleGroup.check(R.id.devicePcButton)
+        } else {
+            binding.fritzDeviceToggleGroup.check(R.id.deviceTvButton)
+        }
+
+        binding.fritzDeviceToggleGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (isChecked) {
+                val newDevice = if (checkedId == R.id.devicePcButton) {
+                    FritzManagedDevice.PC
+                } else {
+                    FritzManagedDevice.TV
+                }
+                if (newDevice != selectedFritzDevice) {
+                    selectedFritzDevice = newDevice
+                    fritzDevicePrefs.edit().putString(KEY_SELECTED_DEVICE, selectedFritzDevice.name).apply()
+                    refreshFritzStatus(showFeedback = true)
+                }
+            }
+        }
 
         handleIntent(intent)
     }
@@ -680,14 +718,36 @@ class MainActivity : AppCompatActivity() {
     private fun getTargetTvHost(): String = tvSettingsStore.loadSettings().host.ifBlank { "tv.local" }
     private fun getTargetTvMac(): String = tvSettingsStore.loadSettings().mac.ifBlank { TvSettings.DEFAULT_MAC }
 
+    private fun getSelectedTargetHost(): String {
+        return when (selectedFritzDevice) {
+            FritzManagedDevice.TV -> getTargetTvHost()
+            FritzManagedDevice.PC -> fritzDevicePrefs.getString(KEY_EXAMPLE_PC_IP, EXAMPLE_PC_DEFAULT_IP) ?: EXAMPLE_PC_DEFAULT_IP
+        }
+    }
+
+    private fun getSelectedTargetMac(): String {
+        return when (selectedFritzDevice) {
+            FritzManagedDevice.TV -> getTargetTvMac()
+            FritzManagedDevice.PC -> fritzDevicePrefs.getString(KEY_EXAMPLE_PC_MAC, EXAMPLE_PC_DEFAULT_MAC) ?: EXAMPLE_PC_DEFAULT_MAC
+        }
+    }
+
+    private fun getSelectedDeviceLabel(): String {
+        return when (selectedFritzDevice) {
+            FritzManagedDevice.TV -> getString(R.string.device_tv)
+            FritzManagedDevice.PC -> "example-pc"
+        }
+    }
+
     private fun refreshFritzStatus(showFeedback: Boolean = false) {
         if (showFeedback) {
             binding.refreshBudgetButton.isEnabled = false
             binding.fritzActionStatusText.text = getString(R.string.refreshing_budget)
         }
-        val targetHost = getTargetTvHost()
-        val targetMac = getTargetTvMac()
-        android.util.Log.d("SmarthomeFritz", "refreshFritzStatus calling discovery for host=$targetHost, mac=$targetMac")
+        val targetHost = getSelectedTargetHost()
+        val targetMac = getSelectedTargetMac()
+        val deviceLabel = getSelectedDeviceLabel()
+        android.util.Log.d("SmarthomeFritz", "refreshFritzStatus for $deviceLabel: host=$targetHost, mac=$targetMac")
 
         val future = if (targetMac.isNotBlank()) {
             fritzClient.getHostEntryByMAC(targetMac).thenApply { (entry, _) -> entry }
@@ -703,11 +763,11 @@ class MainActivity : AppCompatActivity() {
                     binding.fritzActionStatusText.text = ""
                 }
                 if (error == null && entry != null) {
-                    android.util.Log.d("SmarthomeFritz", "getHostEntry success: $entry")
+                    android.util.Log.d("SmarthomeFritz", "getHostEntry success for $deviceLabel: $entry")
                     val profileLabel = if (entry.filterProfileId.isNotBlank()) "Profile: ${entry.filterProfileId} | " else ""
-                    binding.fritzBudgetStatusText.text = "${profileLabel}WAN: ${entry.wanAccess} | Active: ${entry.ticketValid} min | Advance: ${entry.ticketsInAdvance}"
+                    binding.fritzBudgetStatusText.text = "[$deviceLabel] ${profileLabel}WAN: ${entry.wanAccess} | Active: ${entry.ticketValid} min | Advance: ${entry.ticketsInAdvance}"
                 } else {
-                    android.util.Log.e("SmarthomeFritz", "getHostEntry failed", error)
+                    android.util.Log.e("SmarthomeFritz", "getHostEntry failed for $deviceLabel", error)
                     if (showFeedback) {
                         val msg = error?.message ?: "Unknown error"
                         binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"
@@ -720,22 +780,31 @@ class MainActivity : AppCompatActivity() {
     private fun onAddBonusTimeClicked() {
         setControlsEnabled(false)
         binding.fritzActionStatusText.text = getString(R.string.adding_bonus_time)
-        val targetHost = getTargetTvHost()
-        android.util.Log.d("SmarthomeFritz", "onAddBonusTimeClicked calling addTicketTimeByIP for $targetHost")
+        val targetHost = getSelectedTargetHost()
+        val targetMac = getSelectedTargetMac()
+        val deviceLabel = getSelectedDeviceLabel()
+        android.util.Log.d("SmarthomeFritz", "onAddBonusTimeClicked for $deviceLabel: host=$targetHost, mac=$targetMac")
 
-        fritzClient.addTicketTimeByIP(targetHost).whenComplete { result, error ->
+        val future = if (targetMac.isNotBlank()) {
+            fritzClient.extendTicketByMAC(targetMac).thenApply { (result, _) -> result }
+                .exceptionallyCompose { _ -> fritzClient.extendTicketByIP(targetHost) }
+        } else {
+            fritzClient.extendTicketByIP(targetHost)
+        }
+
+        future.whenComplete { result, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null && result != null) {
-                    android.util.Log.d("SmarthomeFritz", "addTicketTimeByIP success: $result")
-                    binding.fritzActionStatusText.text = getString(
+                    android.util.Log.d("SmarthomeFritz", "extendTicket success for $deviceLabel: $result")
+                    binding.fritzActionStatusText.text = "[$deviceLabel] " + getString(
                         R.string.bonus_time_added,
                         result.ticketValid,
                         result.ticketsInAdvance,
                     )
-                    binding.fritzBudgetStatusText.text = "Active Ticket: ${result.ticketValid} min | Advance: ${result.ticketsInAdvance}"
+                    binding.fritzBudgetStatusText.text = "[$deviceLabel] Active Ticket: ${result.ticketValid} min | Advance: ${result.ticketsInAdvance}"
                 } else {
-                    android.util.Log.e("SmarthomeFritz", "addTicketTimeByIP failed", error)
+                    android.util.Log.e("SmarthomeFritz", "extendTicket failed for $deviceLabel", error)
                     val msg = error?.message ?: "Unknown error"
                     binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"
                 }
@@ -746,18 +815,27 @@ class MainActivity : AppCompatActivity() {
     private fun onBlockInternetClicked() {
         setControlsEnabled(false)
         binding.fritzActionStatusText.text = getString(R.string.blocking_internet)
-        val targetHost = getTargetTvHost()
-        android.util.Log.d("SmarthomeFritz", "onBlockInternetClicked calling disallowWANAccessByIP(true) for $targetHost")
+        val targetHost = getSelectedTargetHost()
+        val targetMac = getSelectedTargetMac()
+        val deviceLabel = getSelectedDeviceLabel()
+        android.util.Log.d("SmarthomeFritz", "onBlockInternetClicked for $deviceLabel: host=$targetHost, mac=$targetMac")
 
-        fritzClient.disallowWANAccessByIP(targetHost, disallow = true).whenComplete { _, error ->
+        val future = if (targetMac.isNotBlank()) {
+            fritzClient.disallowWANAccessByMAC(targetMac, disallow = true).thenApply { }
+                .exceptionallyCompose { _ -> fritzClient.disallowWANAccessByIP(targetHost, disallow = true) }
+        } else {
+            fritzClient.disallowWANAccessByIP(targetHost, disallow = true)
+        }
+
+        future.whenComplete { _, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null) {
-                    android.util.Log.d("SmarthomeFritz", "disallowWANAccessByIP(true) success")
-                    binding.fritzActionStatusText.text = getString(R.string.internet_blocked)
+                    android.util.Log.d("SmarthomeFritz", "disallowWANAccess(true) success for $deviceLabel")
+                    binding.fritzActionStatusText.text = "[$deviceLabel] " + getString(R.string.internet_blocked)
                     refreshFritzStatus(showFeedback = false)
                 } else {
-                    android.util.Log.e("SmarthomeFritz", "disallowWANAccessByIP(true) failed", error)
+                    android.util.Log.e("SmarthomeFritz", "disallowWANAccess(true) failed for $deviceLabel", error)
                     val msg = error.message ?: "Unknown error"
                     binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"
                 }
@@ -768,18 +846,27 @@ class MainActivity : AppCompatActivity() {
     private fun onUnblockInternetClicked() {
         setControlsEnabled(false)
         binding.fritzActionStatusText.text = getString(R.string.unblocking_internet)
-        val targetHost = getTargetTvHost()
-        android.util.Log.d("SmarthomeFritz", "onUnblockInternetClicked calling disallowWANAccessByIP(false) for $targetHost")
+        val targetHost = getSelectedTargetHost()
+        val targetMac = getSelectedTargetMac()
+        val deviceLabel = getSelectedDeviceLabel()
+        android.util.Log.d("SmarthomeFritz", "onUnblockInternetClicked for $deviceLabel: host=$targetHost, mac=$targetMac")
 
-        fritzClient.disallowWANAccessByIP(targetHost, disallow = false).whenComplete { _, error ->
+        val future = if (targetMac.isNotBlank()) {
+            fritzClient.disallowWANAccessByMAC(targetMac, disallow = false).thenApply { }
+                .exceptionallyCompose { _ -> fritzClient.disallowWANAccessByIP(targetHost, disallow = false) }
+        } else {
+            fritzClient.disallowWANAccessByIP(targetHost, disallow = false)
+        }
+
+        future.whenComplete { _, error ->
             runOnUiThread {
                 setControlsEnabled(true)
                 if (error == null) {
-                    android.util.Log.d("SmarthomeFritz", "disallowWANAccessByIP(false) success")
-                    binding.fritzActionStatusText.text = getString(R.string.internet_unblocked)
+                    android.util.Log.d("SmarthomeFritz", "disallowWANAccess(false) success for $deviceLabel")
+                    binding.fritzActionStatusText.text = "[$deviceLabel] " + getString(R.string.internet_unblocked)
                     refreshFritzStatus(showFeedback = false)
                 } else {
-                    android.util.Log.e("SmarthomeFritz", "disallowWANAccessByIP(false) failed", error)
+                    android.util.Log.e("SmarthomeFritz", "disallowWANAccess(false) failed for $deviceLabel", error)
                     val msg = error.message ?: "Unknown error"
                     binding.fritzActionStatusText.text = "${getString(R.string.bonus_time_failed)} ($msg)"
                 }
@@ -1125,6 +1212,12 @@ class MainActivity : AppCompatActivity() {
         private const val PAIRING_CODE_TIMEOUT_MS = 3 * 60_000L
         private const val QR_SIZE_PX = 768
         private const val VOLUME_DEBOUNCE_DELAY_MS = 250L
+
+        private const val KEY_SELECTED_DEVICE = "selected_device"
+        private const val KEY_EXAMPLE_PC_IP = "example-pc_ip"
+        private const val KEY_EXAMPLE_PC_MAC = "example-pc_mac"
+        const val EXAMPLE_PC_DEFAULT_MAC = "02:00:00:00:00:03"
+        const val EXAMPLE_PC_DEFAULT_IP = "192.0.2.148"
 
         // This raises the cost of decoding captured payloads but is not a substitute for the
         // six-digit pairing code: any static value distributed in an APK can be recovered.

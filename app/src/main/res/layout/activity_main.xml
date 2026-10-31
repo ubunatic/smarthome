@@ -306,6 +306,35 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/fritzDeviceToggleGroup"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                app:singleSelection="true"
+                app:selectionRequired="true"
+                app:checkedButton="@id/deviceTvButton"
+                app:layout_constraintTop_toBottomOf="@id/refreshBudgetButton"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent">
+
+                <Button
+                    android:id="@+id/deviceTvButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/device_tv" />
+
+                <Button
+                    android:id="@+id/devicePcButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/device_pc" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
             <TextView
                 android:id="@+id/fritzBudgetStatusText"
                 android:layout_width="0dp"
@@ -313,7 +342,7 @@
                 android:layout_marginTop="8dp"
                 android:textSize="14sp"
                 android:text=""
-                app:layout_constraintTop_toBottomOf="@id/refreshBudgetButton"
+                app:layout_constraintTop_toBottomOf="@id/fritzDeviceToggleGroup"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
 

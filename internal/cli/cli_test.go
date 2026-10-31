@@ -2,6 +2,9 @@ package cli
 
 import (
 	"bytes"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -262,6 +265,106 @@ func TestFritzboxCommand(t *testing.T) {
 		out := buf.String()
 		if !strings.Contains(out, "Raw JSON") {
 			t.Errorf("expected raw JSON header in output, got: %s", out)
+		}
+	})
+
+	t.Run("status and extend with mock server", func(t *testing.T) {
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			action := r.Header.Get("SoapAction")
+			w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+
+			if strings.Contains(action, "Hosts:1#GetSpecificHostEntry") {
+				fmt.Fprint(w, `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+<s:Body>
+<u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+<NewIPAddress>198.51.100.99</NewIPAddress>
+<NewMACAddress>02:00:00:00:00:02</NewMACAddress>
+<NewHostName>example-pc</NewHostName>
+<NewInterfaceType>Ethernet</NewInterfaceType>
+<NewActive>1</NewActive>
+</u:GetSpecificHostEntryResponse>
+</s:Body>
+</s:Envelope>`)
+				return
+			}
+			if strings.Contains(action, "X_AVM-DE_HostFilter:1#GetHostEntryByIP") {
+				fmt.Fprint(w, `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+<s:Body>
+<u:GetHostEntryByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+<NewHostName>example-pc</NewHostName>
+<NewFilterProfileID>filtprof8471</NewFilterProfileID>
+<NewTimeUsed>100</NewTimeUsed>
+<NewTimeMax>18000</NewTimeMax>
+<NewTicketsInAdvance>0</NewTicketsInAdvance>
+<NewTicketValid>0</NewTicketValid>
+<NewIsTimeShared>1</NewIsTimeShared>
+<NewWANAccess>granted</NewWANAccess>
+</u:GetHostEntryByIPResponse>
+</s:Body>
+</s:Envelope>`)
+				return
+			}
+			if strings.Contains(action, "X_AVM-DE_HostFilter:1#AddTicketTimeToHostEntryByIP") {
+				fmt.Fprint(w, `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+<s:Body>
+<u:AddTicketTimeToHostEntryByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+<NewTimeUsed>100</NewTimeUsed>
+<NewTimeMax>18000</NewTimeMax>
+<NewTicketsInAdvance>1</NewTicketsInAdvance>
+<NewTicketValid>45</NewTicketValid>
+</u:AddTicketTimeToHostEntryByIPResponse>
+</s:Body>
+</s:Envelope>`)
+				return
+			}
+			t.Errorf("unexpected action: %s", action)
+		}))
+		defer ts.Close()
+
+		mockCredsPath := filepath.Join(tmpDir, "mock_fritzbox.json")
+		mockCreds := fmt.Sprintf(`{"user":"testuser","pass":"testpass","host":%q}`, ts.URL)
+		if err := os.WriteFile(mockCredsPath, []byte(mockCreds), 0o600); err != nil {
+			t.Fatalf("write mock creds: %v", err)
+		}
+
+		// Status with --mac
+		cmd := NewRootCmd()
+		buf := new(bytes.Buffer)
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"fritzbox", "--config", mockCredsPath, "status", "--mac", "02:00:00:00:00:02"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("fritzbox status --mac failed: %v", err)
+		}
+		if !strings.Contains(buf.String(), "Host Status for example-pc") {
+			t.Errorf("expected host status in output, got: %s", buf.String())
+		}
+
+		// Extend with --mac
+		buf.Reset()
+		cmd = NewRootCmd()
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"fritzbox", "--config", mockCredsPath, "extend", "--mac", "02:00:00:00:00:02"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("fritzbox extend --mac failed: %v", err)
+		}
+		if !strings.Contains(buf.String(), "Bonus time added (+45m)") || !strings.Contains(buf.String(), "Ticket Valid:       45 min") {
+			t.Errorf("expected bonus time output, got: %s", buf.String())
+		}
+
+		// Status with --device example-pc
+		// (Mock server expects 02:00:00:00:00:03 for example-pc, or returns the mock response)
+		buf.Reset()
+		cmd = NewRootCmd()
+		cmd.SetOut(buf)
+		cmd.SetArgs([]string{"fritzbox", "--config", mockCredsPath, "status", "--device", "example-pc"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatalf("fritzbox status --device example-pc failed: %v", err)
+		}
+		if !strings.Contains(buf.String(), "Host Status for example-pc") {
+			t.Errorf("expected host status in output, got: %s", buf.String())
 		}
 	})
 }

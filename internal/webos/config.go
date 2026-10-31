@@ -19,9 +19,18 @@ type TvConfig struct {
 	Name string `json:"name,omitempty"`
 }
 
-// FullConfig represents the application configuration storing TV and optional Fritzbox settings.
+// DeviceConfig defines configuration parameters for a network device (e.g. PC, tablet, console).
+type DeviceConfig struct {
+	Name string `json:"name,omitempty"`
+	Host string `json:"host,omitempty"`
+	IP   string `json:"ip,omitempty"`
+	MAC  string `json:"mac,omitempty"`
+}
+
+// FullConfig represents the application configuration storing TV and optional Fritzbox/device settings.
 type FullConfig struct {
-	TV *TvConfig `json:"tv,omitempty"`
+	TV      *TvConfig                `json:"tv,omitempty"`
+	Devices map[string]*DeviceConfig `json:"devices,omitempty"`
 }
 
 // DefaultConfigPath returns ~/.config/smarthome/config.json (honoring XDG_CONFIG_HOME).
@@ -99,6 +108,107 @@ func SaveTvConfig(customPath string, cfg *TvConfig) error {
 		return fmt.Errorf("serializing tv config: %w", err)
 	}
 	raw["tv"] = tvBytes
+
+	outBytes, err := json.MarshalIndent(raw, "", "  ")
+	if err != nil {
+		return fmt.Errorf("serializing config: %w", err)
+	}
+
+	return os.WriteFile(path, outBytes, 0o600)
+}
+
+// Known default secondary devices
+const (
+	DefaultExample PCMAC = "02:00:00:00:00:03"
+	DefaultExample PCIP  = "192.0.2.148"
+)
+
+// DefaultDevices returns the built-in device definitions (such as example-pc).
+func DefaultDevices() map[string]*DeviceConfig {
+	return map[string]*DeviceConfig{
+		"example-pc": {
+			Name: "example-pc",
+			MAC:  DefaultExample PCMAC,
+			IP:   DefaultExample PCIP,
+		},
+	}
+}
+
+// LoadDevicesConfig loads the configured devices from config.json merged with DefaultDevices.
+func LoadDevicesConfig(customPath string) (map[string]*DeviceConfig, error) {
+	devices := DefaultDevices()
+
+	path := customPath
+	if path == "" {
+		var err error
+		path, err = DefaultConfigPath()
+		if err != nil {
+			return devices, err
+		}
+	}
+
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return devices, nil
+	}
+	if err != nil {
+		return devices, fmt.Errorf("reading config from %s: %w", path, err)
+	}
+
+	var full FullConfig
+	if err := json.Unmarshal(data, &full); err == nil && full.Devices != nil {
+		for k, v := range full.Devices {
+			if v != nil {
+				key := strings.ToLower(k)
+				if v.Name == "" {
+					v.Name = k
+				}
+				devices[key] = v
+			}
+		}
+	}
+
+	return devices, nil
+}
+
+// SaveDeviceConfig saves or updates a named device configuration in config.json.
+func SaveDeviceConfig(customPath string, name string, cfg *DeviceConfig) error {
+	path := customPath
+	if path == "" {
+		var err error
+		path, err = DefaultConfigPath()
+		if err != nil {
+			return err
+		}
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+
+	var raw map[string]json.RawMessage
+	data, err := os.ReadFile(path)
+	if err == nil {
+		_ = json.Unmarshal(data, &raw)
+	}
+	if raw == nil {
+		raw = make(map[string]json.RawMessage)
+	}
+
+	var devices map[string]*DeviceConfig
+	if devBytes, ok := raw["devices"]; ok {
+		_ = json.Unmarshal(devBytes, &devices)
+	}
+	if devices == nil {
+		devices = make(map[string]*DeviceConfig)
+	}
+	devices[name] = cfg
+
+	devBytes, err := json.Marshal(devices)
+	if err != nil {
+		return fmt.Errorf("serializing devices config: %w", err)
+	}
+	raw["devices"] = devBytes
 
 	outBytes, err := json.MarshalIndent(raw, "", "  ")
 	if err != nil {

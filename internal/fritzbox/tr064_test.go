@@ -378,4 +378,141 @@ func TestTR064_GetHostEntryByMAC(t *testing.T) {
 	}
 }
 
+func TestTR064_AddTicketTimeToHostEntryByMAC(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		if auth == "" {
+			w.Header().Set("WWW-Authenticate", `Digest realm="HTTPS Access",nonce="NONCE_MAC_BONUS",algorithm=MD5,qop="auth"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+
+		soapAction := r.Header.Get("SoapAction")
+		if strings.Contains(soapAction, "Hosts:1#GetSpecificHostEntry") {
+			respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+<NewIPAddress>198.51.100.88</NewIPAddress>
+<NewMACAddress>02:00:00:00:00:02</NewMACAddress>
+<NewHostName>example-pc</NewHostName>
+<NewInterfaceType>Ethernet</NewInterfaceType>
+<NewActive>1</NewActive>
+</u:GetSpecificHostEntryResponse>
+</s:Body>
+</s:Envelope>`
+			w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+			w.WriteHeader(http.StatusOK)
+			fmt.Fprint(w, respXML)
+			return
+		}
+
+		if strings.Contains(soapAction, "X_AVM-DE_HostFilter:1#AddTicketTimeToHostEntryByIP") {
+			body, _ := io.ReadAll(r.Body)
+			if !strings.Contains(string(body), "<NewIPv4Address>198.51.100.88</NewIPv4Address>") {
+				t.Errorf("Expected IP 198.51.100.88 in body, got: %s", string(body))
+			}
+			respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:AddTicketTimeToHostEntryByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+<NewTimeUsed>10</NewTimeUsed>
+<NewTimeMax>18000</NewTimeMax>
+<NewTicketsInAdvance>1</NewTicketsInAdvance>
+<NewTicketValid>45</NewTicketValid>
+</u:AddTicketTimeToHostEntryByIPResponse>
+</s:Body>
+</s:Envelope>`
+			w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+			w.WriteHeader(http.StatusOK)
+			fmt.Fprint(w, respXML)
+			return
+		}
+
+		t.Errorf("Unexpected action: %s", soapAction)
+	}))
+	defer ts.Close()
+
+	client := fritzbox.NewTR064Client(ts.URL, "admin", "secret")
+	res, devHost, err := client.AddTicketTimeToHostEntryByMAC(context.Background(), "02:00:00:00:00:02")
+	if err != nil {
+		t.Fatalf("AddTicketTimeToHostEntryByMAC failed: %v", err)
+	}
+
+	if devHost.IPAddress != "198.51.100.88" {
+		t.Errorf("Expected IP 198.51.100.88, got %s", devHost.IPAddress)
+	}
+	if res.TicketValid != 45 {
+		t.Errorf("Expected TicketValid 45, got %d", res.TicketValid)
+	}
+	if res.TicketsInAdvance != 1 {
+		t.Errorf("Expected TicketsInAdvance 1, got %d", res.TicketsInAdvance)
+	}
+}
+
+func TestTR064_DisallowWANAccessByMAC(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		if auth == "" {
+			w.Header().Set("WWW-Authenticate", `Digest realm="HTTPS Access",nonce="NONCE_MAC_WAN",algorithm=MD5,qop="auth"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+
+		soapAction := r.Header.Get("SoapAction")
+		if strings.Contains(soapAction, "Hosts:1#GetSpecificHostEntry") {
+			respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+<NewIPAddress>198.51.100.88</NewIPAddress>
+<NewMACAddress>02:00:00:00:00:02</NewMACAddress>
+<NewHostName>example-pc</NewHostName>
+<NewInterfaceType>Ethernet</NewInterfaceType>
+<NewActive>1</NewActive>
+</u:GetSpecificHostEntryResponse>
+</s:Body>
+</s:Envelope>`
+			w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+			w.WriteHeader(http.StatusOK)
+			fmt.Fprint(w, respXML)
+			return
+		}
+
+		if strings.Contains(soapAction, "X_AVM-DE_HostFilter:1#DisallowWANAccessByIP") {
+			body, _ := io.ReadAll(r.Body)
+			if !strings.Contains(string(body), "<NewIPv4Address>198.51.100.88</NewIPv4Address>") {
+				t.Errorf("Expected IP 198.51.100.88 in body, got: %s", string(body))
+			}
+			if !strings.Contains(string(body), "<NewDisallow>1</NewDisallow>") {
+				t.Errorf("Expected NewDisallow 1 in body, got: %s", string(body))
+			}
+			respXML := `<?xml version="1.0"?>
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+<s:Body>
+<u:DisallowWANAccessByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+</u:DisallowWANAccessByIPResponse>
+</s:Body>
+</s:Envelope>`
+			w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+			w.WriteHeader(http.StatusOK)
+			fmt.Fprint(w, respXML)
+			return
+		}
+
+		t.Errorf("Unexpected action: %s", soapAction)
+	}))
+	defer ts.Close()
+
+	client := fritzbox.NewTR064Client(ts.URL, "admin", "secret")
+	devHost, err := client.DisallowWANAccessByMAC(context.Background(), "02:00:00:00:00:02", true)
+	if err != nil {
+		t.Fatalf("DisallowWANAccessByMAC failed: %v", err)
+	}
+
+	if devHost.IPAddress != "198.51.100.88" {
+		t.Errorf("Expected IP 198.51.100.88, got %s", devHost.IPAddress)
+	}
+}
+
 

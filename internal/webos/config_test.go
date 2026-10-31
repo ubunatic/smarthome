@@ -166,3 +166,39 @@ func TestTvConfigPersistence(t *testing.T) {
 		t.Errorf("Loaded direct mismatch: %+v", directLoaded)
 	}
 }
+
+func TestDeviceConfigPersistence(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.json")
+
+	// Loads default devices even when file is missing
+	devices, err := webos.LoadDevicesConfig(configPath)
+	if err != nil {
+		t.Fatalf("LoadDevicesConfig failed: %v", err)
+	}
+	if example-pc, ok := devices["example-pc"]; !ok || example-pc.MAC != webos.DefaultExample PCMAC {
+		t.Fatalf("Expected default example-pc device, got: %+v", devices)
+	}
+
+	// Save custom device
+	customDev := &webos.DeviceConfig{
+		Name: "testdevice",
+		MAC:  "02:00:00:00:00:01",
+		IP:   "192.0.2.10",
+	}
+	if err := webos.SaveDeviceConfig(configPath, "testdevice", customDev); err != nil {
+		t.Fatalf("SaveDeviceConfig failed: %v", err)
+	}
+
+	// Reload
+	devices, err = webos.LoadDevicesConfig(configPath)
+	if err != nil {
+		t.Fatalf("LoadDevicesConfig after save failed: %v", err)
+	}
+	if dev, ok := devices["testdevice"]; !ok || dev.MAC != customDev.MAC || dev.IP != customDev.IP {
+		t.Errorf("Loaded custom device mismatch: %+v", dev)
+	}
+	if _, ok := devices["example-pc"]; !ok {
+		t.Errorf("Expected example-pc default device to still be present")
+	}
+}

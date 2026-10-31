@@ -130,6 +130,48 @@ class FritzBoxTr064Client(
     }
 
     /**
+     * Adds a 45-minute bonus ticket to the device identified by [ip] (alias for addTicketTimeByIP).
+     */
+    fun extendTicketByIP(ip: String): CompletableFuture<FritzTicketResult> = addTicketTimeByIP(ip)
+
+    /**
+     * Resolves host IP by MAC address and adds a 45-minute bonus ticket.
+     */
+    fun extendTicketByMAC(mac: String): CompletableFuture<Pair<FritzTicketResult, FritzDeviceHostEntry>> {
+        return getSpecificHostEntryByMAC(mac).thenCompose { devHost ->
+            if (devHost.ipAddress.isBlank()) {
+                val future = CompletableFuture<Pair<FritzTicketResult, FritzDeviceHostEntry>>()
+                future.completeExceptionally(FritzBoxException("No IP address found for MAC $mac"))
+                future
+            } else {
+                addTicketTimeByIP(devHost.ipAddress).thenApply { res ->
+                    res to devHost
+                }
+            }
+        }
+    }
+
+    /**
+     * Resolves host IP by MAC address and adds a 45-minute bonus ticket (alias for extendTicketByMAC).
+     */
+    fun addTicketTimeByMAC(mac: String): CompletableFuture<Pair<FritzTicketResult, FritzDeviceHostEntry>> = extendTicketByMAC(mac)
+
+    /**
+     * Resolves host IP by MAC address and blocks ([disallow] = true) or unblocks ([disallow] = false) internet access.
+     */
+    fun disallowWANAccessByMAC(mac: String, disallow: Boolean): CompletableFuture<FritzDeviceHostEntry> {
+        return getSpecificHostEntryByMAC(mac).thenCompose { devHost ->
+            if (devHost.ipAddress.isBlank()) {
+                val future = CompletableFuture<FritzDeviceHostEntry>()
+                future.completeExceptionally(FritzBoxException("No IP address found for MAC $mac"))
+                future
+            } else {
+                disallowWANAccessByIP(devHost.ipAddress, disallow).thenApply { devHost }
+            }
+        }
+    }
+
+    /**
      * Blocks ([disallow] = true) or unblocks ([disallow] = false) internet access for [ip].
      */
     fun disallowWANAccessByIP(ip: String, disallow: Boolean): CompletableFuture<Unit> {

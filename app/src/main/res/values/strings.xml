@@ -24,7 +24,9 @@
     <string name="sending_command">Sending command…</string>
     <string name="command_failed">Command failed. Check connection to %1$s.</string>
     <string name="channels_series_title">Channels &amp; Series</string>
-    <string name="tv_online_budget_title">TV Online Budget (Kindersicherung)</string>
+    <string name="tv_online_budget_title">Online Budget (Kindersicherung)</string>
+    <string name="device_tv">TV</string>
+    <string name="device_pc">PC (example-pc)</string>
     <string name="add_bonus_time">+45 MIN BONUS TIME</string>
     <string name="adding_bonus_time">Adding 45 min…</string>
     <string name="bonus_time_added">Added 45 min! Valid: %1$d min (Tickets: %2$d)</string>

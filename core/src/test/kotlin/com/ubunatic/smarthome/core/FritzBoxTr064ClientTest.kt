@@ -462,6 +462,153 @@ class FritzBoxTr064ClientTest {
         client.wakeOnLANByMACAddress("02:00:00:00:00:01").get(5, TimeUnit.SECONDS)
         assertTrue(recordedBody.contains("<NewMACAddress>02:00:00:00:00:01</NewMACAddress>"))
     }
+
+    @Test
+    fun `extendTicketByIP and extendTicketByMAC add bonus tickets successfully`() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="NONCE_EXTEND",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                val action = request.getHeader("SoapAction") ?: ""
+                if (action.contains("Hosts:1#GetSpecificHostEntry")) {
+                    val respXml = """
+                        <?xml version="1.0"?>
+                        <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+                        <s:Body>
+                        <u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+                        <NewIPAddress>198.51.100.148</NewIPAddress>
+                        <NewMACAddress>02:00:00:00:00:03</NewMACAddress>
+                        <NewHostName>example-pc</NewHostName>
+                        <NewInterfaceType>Ethernet</NewInterfaceType>
+                        <NewActive>1</NewActive>
+                        </u:GetSpecificHostEntryResponse>
+                        </s:Body>
+                        </s:Envelope>
+                    """.trimIndent()
+                    return MockResponse().setResponseCode(200).setHeader("Content-Type", "text/xml; charset=utf-8").setBody(respXml)
+                }
+
+                if (action.contains("X_AVM-DE_HostFilter:1#AddTicketTimeToHostEntryByIP")) {
+                    val body = request.body.readUtf8()
+                    assertTrue(body.contains("<NewIPv4Address>198.51.100.148</NewIPv4Address>"))
+                    val respXml = """
+                        <?xml version="1.0"?>
+                        <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+                        <s:Body>
+                        <u:AddTicketTimeToHostEntryByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+                        <NewTimeUsed>100</NewTimeUsed>
+                        <NewTimeMax>18000</NewTimeMax>
+                        <NewTicketsInAdvance>2</NewTicketsInAdvance>
+                        <NewTicketValid>45</NewTicketValid>
+                        </u:AddTicketTimeToHostEntryByIPResponse>
+                        </s:Body>
+                        </s:Envelope>
+                    """.trimIndent()
+                    return MockResponse().setResponseCode(200).setHeader("Content-Type", "text/xml; charset=utf-8").setBody(respXml)
+                }
+
+                return MockResponse().setResponseCode(404)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "admin",
+            password = "secret",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        // Test extendTicketByIP
+        val resIp = client.extendTicketByIP("198.51.100.148").get(5, TimeUnit.SECONDS)
+        assertEquals(45, resIp.ticketValid)
+        assertEquals(2, resIp.ticketsInAdvance)
+
+        // Test extendTicketByMAC
+        val (resMac, devHost) = client.extendTicketByMAC("02:00:00:00:00:03").get(5, TimeUnit.SECONDS)
+        assertEquals(45, resMac.ticketValid)
+        assertEquals(2, resMac.ticketsInAdvance)
+        assertEquals("198.51.100.148", devHost.ipAddress)
+        assertEquals("example-pc", devHost.hostName)
+    }
+
+    @Test
+    fun `disallowWANAccessByMAC blocks and unblocks internet by MAC`() {
+        var blockedValue = ""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val auth = request.getHeader("Authorization")
+                if (auth == null) {
+                    return MockResponse()
+                        .setResponseCode(401)
+                        .setHeader(
+                            "WWW-Authenticate",
+                            """Digest realm="HTTPS Access",nonce="NONCE_WAN_MAC",algorithm=MD5,qop="auth""""
+                        )
+                }
+
+                val action = request.getHeader("SoapAction") ?: ""
+                if (action.contains("Hosts:1#GetSpecificHostEntry")) {
+                    val respXml = """
+                        <?xml version="1.0"?>
+                        <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+                        <s:Body>
+                        <u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
+                        <NewIPAddress>198.51.100.148</NewIPAddress>
+                        <NewMACAddress>02:00:00:00:00:03</NewMACAddress>
+                        <NewHostName>example-pc</NewHostName>
+                        <NewInterfaceType>Ethernet</NewInterfaceType>
+                        <NewActive>1</NewActive>
+                        </u:GetSpecificHostEntryResponse>
+                        </s:Body>
+                        </s:Envelope>
+                    """.trimIndent()
+                    return MockResponse().setResponseCode(200).setHeader("Content-Type", "text/xml; charset=utf-8").setBody(respXml)
+                }
+
+                if (action.contains("X_AVM-DE_HostFilter:1#DisallowWANAccessByIP")) {
+                    val body = request.body.readUtf8()
+                    assertTrue(body.contains("<NewIPv4Address>198.51.100.148</NewIPv4Address>"))
+                    blockedValue = if (body.contains("<NewDisallow>1</NewDisallow>")) "1" else "0"
+                    val respXml = """
+                        <?xml version="1.0"?>
+                        <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+                        <s:Body>
+                        <u:DisallowWANAccessByIPResponse xmlns:u="urn:dslforum-org:service:X_AVM-DE_HostFilter:1">
+                        </u:DisallowWANAccessByIPResponse>
+                        </s:Body>
+                        </s:Envelope>
+                    """.trimIndent()
+                    return MockResponse().setResponseCode(200).setHeader("Content-Type", "text/xml; charset=utf-8").setBody(respXml)
+                }
+
+                return MockResponse().setResponseCode(404)
+            }
+        }
+
+        val client = FritzBoxTr064Client(
+            host = server.hostName,
+            port = server.port,
+            username = "admin",
+            password = "secret",
+            httpClient = okhttp3.OkHttpClient(),
+        )
+
+        val host = client.disallowWANAccessByMAC("02:00:00:00:00:03", true).get(5, TimeUnit.SECONDS)
+        assertEquals("198.51.100.148", host.ipAddress)
+        assertEquals("1", blockedValue)
+
+        client.disallowWANAccessByMAC("02:00:00:00:00:03", false).get(5, TimeUnit.SECONDS)
+        assertEquals("0", blockedValue)
+    }
 }
 
 

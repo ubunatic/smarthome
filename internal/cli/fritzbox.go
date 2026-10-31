@@ -4,17 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/ubunatic/smarthome/internal/fritzbox"
 	"github.com/ubunatic/smarthome/internal/termqr"
+	"github.com/ubunatic/smarthome/internal/webos"
 )
 
 // FritzboxOptions holds persistent options for fritzbox subcommands.
 type FritzboxOptions struct {
 	IP         string
 	MAC        string
+	Device     string
 	Host       string
 	ConfigPath string
 	Role       string
@@ -50,6 +53,7 @@ func NewFritzboxCmd() *cobra.Command {
 	pflags := cmd.PersistentFlags()
 	pflags.StringVar(&opts.IP, "ip", "", "Target host IPv4 address")
 	pflags.StringVar(&opts.MAC, "mac", "", "Target host MAC address")
+	pflags.StringVar(&opts.Device, "device", "", "Target device name (e.g. 'example-pc', 'tv', or named device in config.json)")
 	pflags.StringVar(&opts.Host, "host", fritzbox.DefaultBaseURL, "FRITZ!Box base URL")
 	pflags.StringVar(&opts.ConfigPath, "config", "", "Path to credentials JSON (defaults to ~/.config/smarthome/fritzbox.json)")
 	pflags.StringVar(&opts.Role, "role", fritzbox.DefaultRole, "Credential role to use for a multi-role config file")
@@ -79,6 +83,93 @@ func loadFritzboxClient(opts *FritzboxOptions) (*fritzbox.TR064Client, error) {
 	return fritzbox.NewTR064Client(host, cfg.User, cfg.Pass), nil
 }
 
+func resolveTargetHost(ctx context.Context, client *fritzbox.TR064Client, opts *FritzboxOptions) (targetIP string, targetDesc string, err error) {
+	ip := opts.IP
+	mac := opts.MAC
+	device := opts.Device
+
+	// If device name specified, look up in config.json or default devices
+	if device != "" {
+		devices, _ := webos.LoadDevicesConfig(opts.ConfigPath)
+		if dev, ok := devices[strings.ToLower(device)]; ok {
+			if mac == "" && dev.MAC != "" {
+				mac = dev.MAC
+			}
+			if ip == "" && dev.IP != "" {
+				ip = dev.IP
+			}
+		} else if strings.EqualFold(device, "tv") {
+			tvCfg, _ := webos.LoadTvConfig(opts.ConfigPath)
+			if tvCfg != nil {
+				if ip == "" && tvCfg.Host != "" {
+					ip = tvCfg.Host
+				}
+				if mac == "" && tvCfg.MAC != "" {
+					mac = tvCfg.MAC
+				}
+			}
+		} else {
+			return "", "", fmt.Errorf("unknown device %q", device)
+		}
+	}
+
+	// If no device, IP, or MAC was specified, try falling back to TV config
+	if ip == "" && mac == "" {
+		tvCfg, _ := webos.LoadTvConfig(opts.ConfigPath)
+		if tvCfg != nil {
+			ip = tvCfg.Host
+			mac = tvCfg.MAC
+			if device == "" {
+				device = tvCfg.Name
+				if device == "" {
+					device = "tv"
+				}
+			}
+		}
+	}
+
+	// If MAC is provided, try to resolve IP dynamically via TR-064 Hosts:1
+	if mac != "" {
+		devHost, err := client.GetSpecificHostEntryByMAC(ctx, mac)
+		if err == nil && devHost != nil && devHost.IPAddress != "" {
+			name := devHost.HostName
+			if name == "" {
+				name = device
+			}
+			if name != "" {
+				targetDesc = fmt.Sprintf("%s (%s, MAC: %s)", name, devHost.IPAddress, mac)
+			} else {
+				targetDesc = fmt.Sprintf("%s (MAC: %s)", devHost.IPAddress, mac)
+			}
+			return devHost.IPAddress, targetDesc, nil
+		}
+		// If TR-064 MAC lookup returned an error or empty IP, but we have an IP, use it
+		if ip != "" {
+			if device != "" {
+				targetDesc = fmt.Sprintf("%s (%s, MAC: %s)", device, ip, mac)
+			} else {
+				targetDesc = fmt.Sprintf("%s (MAC: %s)", ip, mac)
+			}
+			return ip, targetDesc, nil
+		}
+		if err != nil {
+			return "", "", fmt.Errorf("resolving MAC %s: %w", mac, err)
+		}
+		return "", "", fmt.Errorf("no IP address found for MAC %s", mac)
+	}
+
+	if ip == "" {
+		return "", "", fmt.Errorf("target host required (specify via --ip, --mac, or --device)")
+	}
+
+	if device != "" {
+		targetDesc = fmt.Sprintf("%s (%s)", device, ip)
+	} else {
+		targetDesc = ip
+	}
+	return ip, targetDesc, nil
+}
+
 func newFritzboxStatusCmd(opts *FritzboxOptions) *cobra.Command {
 	return &cobra.Command{
 		Use:          "status",
@@ -92,22 +183,14 @@ func newFritzboxStatusCmd(opts *FritzboxOptions) *cobra.Command {
 			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
 			defer cancel()
 
-			var entry *fritzbox.HostEntry
-			targetDesc := opts.IP
+			targetIP, targetDesc, err := resolveTargetHost(ctx, client, opts)
+			if err != nil {
+				return err
+			}
 
-			if opts.MAC != "" {
-				filterEntry, devHost, err := client.GetHostEntryByMAC(ctx, opts.MAC)
-				if err != nil {
-					return fmt.Errorf("get host status for MAC %s: %w", opts.MAC, err)
-				}
-				entry = filterEntry
-				targetDesc = fmt.Sprintf("%s (MAC: %s)", devHost.IPAddress, opts.MAC)
-			} else {
-				filterEntry, err := client.GetHostEntryByIP(ctx, opts.IP)
-				if err != nil {
-					return fmt.Errorf("get host status for %s: %w", opts.IP, err)
-				}
-				entry = filterEntry
+			entry, err := client.GetHostEntryByIP(ctx, targetIP)
+			if err != nil {
+				return fmt.Errorf("get host status for %s: %w", targetDesc, err)
 			}
 
 			out := cmd.OutOrStdout()
@@ -138,13 +221,18 @@ func newFritzboxExtendCmd(opts *FritzboxOptions) *cobra.Command {
 			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
 			defer cancel()
 
-			res, err := client.AddTicketTimeToHostEntryByIP(ctx, opts.IP)
+			targetIP, targetDesc, err := resolveTargetHost(ctx, client, opts)
 			if err != nil {
-				return fmt.Errorf("add bonus time for %s: %w", opts.IP, err)
+				return err
+			}
+
+			res, err := client.AddTicketTimeToHostEntryByIP(ctx, targetIP)
+			if err != nil {
+				return fmt.Errorf("add bonus time for %s: %w", targetDesc, err)
 			}
 
 			out := cmd.OutOrStdout()
-			fmt.Fprintf(out, "Bonus time added (+45m) for %s!\n", opts.IP)
+			fmt.Fprintf(out, "Bonus time added (+45m) for %s!\n", targetDesc)
 			fmt.Fprintf(out, "  Time Used:          %d min\n", res.TimeUsed)
 			fmt.Fprintf(out, "  Time Max:           %d min\n", res.TimeMax)
 			fmt.Fprintf(out, "  Ticket Valid:       %d min\n", res.TicketValid)
@@ -167,11 +255,16 @@ func newFritzboxBlockCmd(opts *FritzboxOptions) *cobra.Command {
 			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
 			defer cancel()
 
-			if err := client.DisallowWANAccessByIP(ctx, opts.IP, true); err != nil {
-				return fmt.Errorf("block internet for %s: %w", opts.IP, err)
+			targetIP, targetDesc, err := resolveTargetHost(ctx, client, opts)
+			if err != nil {
+				return err
 			}
 
-			fmt.Fprintf(cmd.OutOrStdout(), "Internet access blocked for %s.\n", opts.IP)
+			if err := client.DisallowWANAccessByIP(ctx, targetIP, true); err != nil {
+				return fmt.Errorf("block internet for %s: %w", targetDesc, err)
+			}
+
+			fmt.Fprintf(cmd.OutOrStdout(), "Internet access blocked for %s.\n", targetDesc)
 			return nil
 		},
 	}
@@ -190,11 +283,16 @@ func newFritzboxUnblockCmd(opts *FritzboxOptions) *cobra.Command {
 			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
 			defer cancel()
 
-			if err := client.DisallowWANAccessByIP(ctx, opts.IP, false); err != nil {
-				return fmt.Errorf("unblock internet for %s: %w", opts.IP, err)
+			targetIP, targetDesc, err := resolveTargetHost(ctx, client, opts)
+			if err != nil {
+				return err
 			}
 
-			fmt.Fprintf(cmd.OutOrStdout(), "Internet access unblocked for %s.\n", opts.IP)
+			if err := client.DisallowWANAccessByIP(ctx, targetIP, false); err != nil {
+				return fmt.Errorf("unblock internet for %s: %w", targetDesc, err)
+			}
+
+			fmt.Fprintf(cmd.OutOrStdout(), "Internet access unblocked for %s.\n", targetDesc)
 			return nil
 		},
 	}
@@ -216,6 +314,23 @@ func newFritzboxWakeCmd(opts *FritzboxOptions) *cobra.Command {
 			if len(args) == 1 {
 				mac = args[0]
 			}
+			if mac == "" && opts.Device != "" {
+				devices, _ := webos.LoadDevicesConfig(opts.ConfigPath)
+				if dev, ok := devices[strings.ToLower(opts.Device)]; ok && dev.MAC != "" {
+					mac = dev.MAC
+				} else if strings.EqualFold(opts.Device, "tv") {
+					tvCfg, _ := webos.LoadTvConfig(opts.ConfigPath)
+					if tvCfg != nil && tvCfg.MAC != "" {
+						mac = tvCfg.MAC
+					}
+				}
+			}
+			if mac == "" && opts.IP == "" {
+				tvCfg, _ := webos.LoadTvConfig(opts.ConfigPath)
+				if tvCfg != nil && tvCfg.MAC != "" {
+					mac = tvCfg.MAC
+				}
+			}
 			if mac == "" && opts.IP != "" {
 				ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
 				defer cancel()
@@ -226,7 +341,7 @@ func newFritzboxWakeCmd(opts *FritzboxOptions) *cobra.Command {
 				}
 			}
 			if mac == "" {
-				return fmt.Errorf("MAC address required (specify via --mac or argument)")
+				return fmt.Errorf("MAC address required (specify via --mac, argument, or --device)")
 			}
 
 			ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
