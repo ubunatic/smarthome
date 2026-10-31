@@ -39,6 +39,16 @@ keytool -genkeypair \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
+### Signature Schemes (v1 JAR + v2 APK Scheme)
+For standalone distribution and sideloading on Android devices, release APKs must be signed using
+both **v1 (JAR signing)** and **v2 (APK Signature Scheme v2)**. If only v2 is enabled, Android's
+package installer on various OEM devices (e.g. Fairphone, Pixel) will fail during download installation
+with *"There was a problem parsing the package"*. Both are configured in `app/build.gradle.kts`:
+```kotlin
+enableV1Signing = true
+enableV2Signing = true
+```
+
 ## Build
 
 Use JDK 17 for Android release builds. Android Gradle Plugin 8.7.3's lint worker crashes under the
