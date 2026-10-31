@@ -1,6 +1,7 @@
 # 061 — Add second device to FRITZ!Box parental control +45m bonus ticket management
 
-**Status**: Open
+**Status**: Closed — Add second device example-pc to parental control management in companion CLI and Android app
+**Closed-By**: agy:flash38:med, session 8f624ac0-6a6a-4623-abfb-ad524d1391f1
 **Priority**: P2 (Medium)
 **Severity**: Normal
 **Category**: Feature / UX
@@ -35,11 +36,11 @@ We need to support managing online time / booking +45m bonus tickets for this se
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Support `--mac` on `smarthome fritzbox extend` (resolving IP automatically via MAC lookup).
-- [ ] Add device configuration / alias support in companion CLI.
-- [ ] Extend Android app `onlineTimeCard` with multi-device selector (TV / example-pc).
-- [ ] Implement multi-device status polling and +45m ticket booking in `MainActivity.kt`.
-- [ ] Verify with Go test suite (`go test ./...`), Gradle build (`./gradlew :app:assembleDebug :core:test`), and `make check`.
+- [x] Support `--mac` on `smarthome fritzbox extend` (resolving IP automatically via MAC lookup).
+- [x] Add device configuration / alias support in companion CLI.
+- [x] Extend Android app `onlineTimeCard` with multi-device selector (TV / example-pc).
+- [x] Implement multi-device status polling and +45m ticket booking in `MainActivity.kt`.
+- [x] Verify with Go test suite (`go test ./...`), Gradle build (`./gradlew :app:assembleDebug :core:test`), and `make check`.
 
 ---
 
