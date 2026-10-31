@@ -1,6 +1,7 @@
 # 058 — Sanitize device identifiers from public-facing docs and studies
 
-**Status**: Open
+**Status**: Closed — Sanitized TV MACs, the Android serial, and the household and carrier IPs in docs/ and docs/studies/ (replaced with 02:00:00:00:00:xx, DEVICE_SERIAL_EXAMPLE, 192.0.2.x). Added an 8th leak check to check-legal-compliance.sh that runs in make legal-check and make check; make check passes. issues/*.md still holds real values and is tracked as a follow-up.
+**Closed-By**: claude:haiku:med, session smarthome-dev-058
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Security
