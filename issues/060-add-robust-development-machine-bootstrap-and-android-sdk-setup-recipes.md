@@ -28,11 +28,11 @@ Setting up a second development machine to work on the Android mobile app and Go
 
 ## 3. Implementation & Verification Plan
 
-- [ ] Audit existing `setup`, `setup-java`, and `setup-android-sdk` targets in `Makefile`.
-- [ ] Add `local.properties` generation when missing so Gradle picks up the Android SDK out of the box.
-- [ ] Add a `doctor` / `setup-dev` recipe to test end-to-end toolchain readiness.
-- [ ] Update `setup` target / documentation with multi-distro setup instructions.
-- [ ] Verify clean execution with `make help` and test dry-run / doctor checks.
+- [x] Audit existing `setup`, `setup-java`, and `setup-android-sdk` targets in `Makefile`.
+- [x] Add `local.properties` generation when missing so Gradle picks up the Android SDK out of the box (`setup-local-properties`).
+- [x] Add a `doctor` / `setup-dev` recipe to test end-to-end toolchain readiness (`scripts/check-dev.sh`).
+- [x] Update `setup` target / documentation with multi-distro setup instructions (DNF, APT, Pacman).
+- [x] Verify clean execution with `make help` and test dry-run / doctor checks.
 
 ---
 
