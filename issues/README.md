@@ -6,5 +6,4 @@
 <!-- harnez:begin issues-active-index -->
 | # | File | Title | Status |
 |---|------|-------|--------|
-| 022 | [022-let-the-user-pin-unpin-installed-tv-apps-as-quick-start-buttons.md](022-let-the-user-pin-unpin-installed-tv-apps-as-quick-start-buttons.md) | Let the user pin/unpin installed TV apps as quick-start buttons | Reopened — disabled pending a real bug fix. On-device testing found the pin/unpin |
 <!-- harnez:end issues-active-index -->

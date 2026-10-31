@@ -1,6 +1,7 @@
 # 022 — Let the user pin/unpin installed TV apps as quick-start buttons
 
-**Status**: Reopened — disabled pending a real bug fix. On-device testing found the pin/unpin
+**Status**: Closed — Root cause: AlertDialog.setMessage() replaces the ListView used by setMultiChoiceItems, so the pin dialog showed no apps. Removed setMessage in showPinnedAppsDialog, re-enabled channelsCard and the action_manage_apps menu item. :app:assembleDebug, :core:test and make check pass. On-device check still pending.
+**Closed-By**: claude:sonnet:low, session smarthome-dev-022
 dialog opens but shows an empty checklist (no app titles, just Cancel/Save) instead of the TV's
 installed apps. The "Channels & Series" card and "Pin Apps" menu item are now hidden
 (`android:visibility="gone"` / `android:visible="false"`) so the app doesn't ship a visibly
