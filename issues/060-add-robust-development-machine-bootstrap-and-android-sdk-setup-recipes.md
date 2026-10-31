@@ -1,6 +1,7 @@
 # 060 — Add robust development machine bootstrap and Android SDK setup recipes
 
-**Status**: Open
+**Status**: Closed — dev machine bootstrap and doctor recipes verified
+**Closed-By**: agy:flash38:low, session 4e210442-a892-4b6e-8aff-620e18baa979
 **Priority**: P2 (Medium)
 **Severity**: Normal
 **Category**: Tooling / Developer Experience

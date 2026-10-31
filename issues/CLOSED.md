@@ -60,4 +60,5 @@
 | 055 | [055-display-current-playing-show-and-channel-info-in-app-and-go-companion-cli.md](055-display-current-playing-show-and-channel-info-in-app-and-go-companion-cli.md) | Display current playing show and channel info in app and Go companion CLI | Closed — resolved in 1a91eff |
 | 056 | [056-fix-volume-parsing-for-nested-volumestatus-in-webos-getvolume-response.md](056-fix-volume-parsing-for-nested-volumestatus-in-webos-getvolume-response.md) | Fix volume parsing for nested volumeStatus in webOS getVolume response | Closed |
 | 057 | [057-implement-improved-multi-interface-and-router-assisted-wake-on-lan-in-mobile-app.md](057-implement-improved-multi-interface-and-router-assisted-wake-on-lan-in-mobile-app.md) | Implement improved multi-interface and router-assisted Wake-on-LAN in mobile app | Closed |
+| 060 | [060-add-robust-development-machine-bootstrap-and-android-sdk-setup-recipes.md](060-add-robust-development-machine-bootstrap-and-android-sdk-setup-recipes.md) | Add robust development machine bootstrap and Android SDK setup recipes | Closed — dev machine bootstrap and doctor recipes verified |
 <!-- harnez:end issues-closed-index -->
