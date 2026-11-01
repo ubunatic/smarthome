@@ -75,6 +75,13 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    lint {
+        // minSdk is 26 and devices below API 33 lack many Java 9+ APIs (for example
+        // CompletableFuture.exceptionallyCompose). Keep NewApi an error so `make check` fails on them.
+        error += "NewApi"
+        abortOnError = true
+    }
 }
 
 kotlin {

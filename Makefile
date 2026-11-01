@@ -108,8 +108,12 @@ license-lint: ⚙️  # verify REUSE license compliance
 legal-check: ⚙️ license-lint  # verify legal compliance (REUSE, Impressum, AGPL source links, security config)
 	./scripts/check-legal-compliance.sh
 
-# Headless core/ tests — no Android SDK, no emulator, no real TV needed.
-check: ⚙️ legal-check test-core test-go  # run static analysis and tests
+# Android lint (NewApi is an error for app/) needs the Android SDK; core/ API level is enforced by its compiler flags.
+lint: ⚙️  # run Android lint for app/ (NewApi as error, guards minSdk 26 API use)
+	$(GRADLE_ENV) ./gradlew :app:lintDebug
+
+# Headless core/ tests — no emulator, no real TV needed. Lint needs the Android SDK.
+check: ⚙️ legal-check lint test-core test-go  # run static analysis and tests
 
 test: ⚙️ check  # alias for check
 

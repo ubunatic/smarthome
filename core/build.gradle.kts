@@ -29,13 +29,22 @@ dependencies {
 // consistent without requiring a JDK 21 install.
 kotlin {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
     }
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+// core/ runs inside the Android app, and Android runtimes below API 33 lack Java 12+ APIs such as
+// CompletableFuture.exceptionallyCompose (minSdk is 26). Android lint never sees this pure JVM module,
+// so compile it against the Java 8 API surface and bytecode target: any newer JDK call fails the build.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+    compilerOptions {
+        freeCompilerArgs.add("-Xjdk-release=8")
+    }
 }
 
 tasks.test {
