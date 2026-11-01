@@ -1,6 +1,7 @@
 # 067 — Add debug badge to the debug app launcher icon
 
-**Status**: Open
+**Status**: Closed — Done in 904811b. Debug-only adaptive icon (app/src/debug/res: drawable/ic_launcher_debug_foreground.xml, mipmap-anydpi-v26/ic_launcher.xml and ic_launcher_round.xml) shows an amber DEV disc. Evidence: on MUN5T19509000138 App-Info shows 'Smarthome (dev)' with the badge and 'smarthome' (release) unchanged (/tmp/067-debug-appinfo.png, /tmp/067-release-appinfo.png). Debug APK contains the badge resources. Release: packageReleaseResources UP-TO-DATE, merged ic_launcher.xml references only ic_launcher_foreground, no debug refs. make install ok, make test exit 0 (/tmp/067-make-test.log).
+**Closed-By**: claude:haiku:med, session dev067
 **Priority**: P3 (Low)
 **Severity**: Minor
 **Category**: UI / Developer Experience
