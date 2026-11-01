@@ -1,6 +1,6 @@
 # 068 — Editable SVG sources for release and debug app icons with a generator target
 
-**Status**: Open
+**Status**: Closed — Done in 4516348..dc63362: art/icon/ic_launcher.svg + dev_badge.svg, Go converter internal/iconsvg, make icons. Second make icons run: 'icons up to date', git status clean. VectorDrawable pathData unchanged (attribute order only). Debug app on MUN5T19509000138 shows DEV badge (/tmp/068-debug-appinfo.png); colour spot check red dot then reverted. make test exit 0, no --- FAIL. Legacy PNGs flat (minSdk 26, unused).
 **Priority**: P3 (Low)
 **Severity**: Minor
 **Category**: UI / Tooling
