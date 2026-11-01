@@ -85,7 +85,7 @@ class TvConfigQrCodecTest {
 
     @Test
     fun `encodes and decodes hostnames properly across all formats`() {
-        val hostnames = listOf("tv.local", "LGwebOSTV.local", "example-tv.fritz.box")
+        val hostnames = listOf("tv.local", "LGwebOSTV.local", "lounge.example.test")
         for (host in hostnames) {
             val customSettings = TvSettings(host = host, mac = "02:00:00:00:00:01")
             

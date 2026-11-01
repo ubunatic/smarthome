@@ -11,7 +11,7 @@
 ## 1. Problem & Motivation
 
 1. **MAC address overwrite bug**: When importing TV configuration from a QR scan or manual discovery, if the user or store already has an invalid or placeholder MAC address (e.g. `12345` or non-empty string), importing from QR or saving should cleanly overwrite the existing MAC address with the scanned valid MAC address. Also, ensure MAC validation strips invalid formatting or non-canonical formats.
-2. **Hostname preference**: In discovery and QR sharing (and settings display), prefer saving the human-friendly hostname or mDNS name (e.g. `tv.local`, `LGwebOSTV.local`, `Example TV.fritz.box`) rather than raw volatile IPv4 addresses when available, so IP changes via DHCP don't break TV connectivity.
+2. **Hostname preference**: In discovery and QR sharing (and settings display), prefer saving the human-friendly hostname or mDNS name (e.g. `tv.local`, `LGwebOSTV.local`, `lounge.example.test`) rather than raw volatile IPv4 addresses when available, so IP changes via DHCP don't break TV connectivity.
 
 ## 2. Technical Specification / Findings
 

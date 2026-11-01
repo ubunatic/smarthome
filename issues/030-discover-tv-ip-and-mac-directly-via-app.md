@@ -22,7 +22,7 @@ To make onboarding seamless, the Android app should be able to automatically dis
 - Probed SSDP multicast on `239.255.255.250:1900` with targets `urn:schemas-upnp-org:device:MediaRenderer:1` and `urn:lge-com:service:webos-second-screen:1`.
 - Responded with `LOCATION` (HTTP device descriptor XML) and `DLNADeviceName.lge.com: Example TV%2055`.
 - UPnP device descriptor XML parsed friendly name (`Example TV 55`), model (`LG Smart TV` / `OLED55C16LA`), and manufacturer (`LG Electronics.`).
-- Querying SSAP endpoint `ssap://com.webos.service.connectionmanager/getinfo` returned network interface details containing `wifiInfo.macAddress` (`02:00:00:00:00:02`) and `wiredInfo.macAddress` (`02:00:00:00:00:01`). Note: SSAP registration manifest required permission `READ_NETWORK_STATE`.
+- Querying SSAP endpoint `ssap://com.webos.service.connectionmanager/getinfo` returned network interface details containing `wifiInfo.macAddress` (`02:00:00:00:00:02`) and `wiredInfo.macAddress` (`02:00:00:00:00:03`). Note: SSAP registration manifest required permission `READ_NETWORK_STATE`.
 
 ---
 

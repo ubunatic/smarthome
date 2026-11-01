@@ -103,8 +103,8 @@ func TestTvConfigCodecs(t *testing.T) {
 		t.Errorf("Decoded JSON mismatch: %+v", decJSON)
 	}
 
-	// 4. Test Hostnames (e.g. tv.local, LGwebOSTV.local, example-tv.fritz.box)
-	hostnames := []string{"tv.local", "LGwebOSTV.local", "example-tv.fritz.box"}
+	// 4. Test Hostnames (e.g. tv.local, LGwebOSTV.local, lounge.example.test)
+	hostnames := []string{"tv.local", "LGwebOSTV.local", "lounge.example.test"}
 	for _, h := range hostnames {
 		hCfg := &webos.TvConfig{
 			Host: h,

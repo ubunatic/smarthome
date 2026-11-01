@@ -23,7 +23,7 @@ We need a unified TV settings QR payload format and configuration management:
 
 ### 2.1 TV Settings QR Format
 Supports three interchangeable representations:
-1. **Compact URI / payload**: `tv1:<host>/<rawMac>[/<name>]` (e.g. `tv1:192.0.2.120/02:00:00:00:00:02/Living Room TV`)
+1. **Compact URI / payload**: `tv1:<host>/<rawMac>[/<name>]` (e.g. `tv1:192.0.2.120/0200000000002/Living Room TV`)
 2. **Deep Link URI**: `smarthome://tv?h=<host>&m=<mac>&n=<name>`
 3. **Extensible JSON Envelope**:
 ```json

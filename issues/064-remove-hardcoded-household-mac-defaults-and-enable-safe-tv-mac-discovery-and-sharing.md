@@ -10,7 +10,7 @@
 
 ## 1. Problem & Motivation
 
-The build and release gate `make secret-scan` (`scripts/check-secret-scan.sh`) currently fails because real household hardware MAC addresses (`02:00:00:00:00:01` and `02:00:00:00:00:02`) remain hardcoded in source code and unit tests:
+The build and release gate `make secret-scan` (`scripts/check-secret-scan.sh`) currently fails because real household hardware MAC addresses (`02:00:00:00:00:03` and `02:00:00:00:00:02`) remain hardcoded in source code and unit tests:
 - `core/src/main/kotlin/com/ubunatic/smarthome/core/WakeOnLan.kt` (`DEFAULT_OLED_WIRED_MAC`, `DEFAULT_OLED_WIFI_MAC`)
 - `internal/webos/wol.go` (`DefaultOledWiredMAC`)
 - Multiple unit tests in `core/` and `internal/`
@@ -57,6 +57,6 @@ Instead of hardcoded hardware MACs, the application should:
 
 - Milestones per dev plan: M1 Go (remove defaults, error with discovery hint when no MAC, `TvConfig` gains WifiMAC/WiredMAC saved by `tv discover`, share carries both), M2 Kotlin core (same + `TvConfigQrCodec`), M3 Android (no-MAC hint string, QR share and scan import carry both MACs), M4 scan hygiene.
 - Compact `tv1:` QR stays primary-MAC only (038 wants it short); URI gets `w=`/`r=`, JSON gets `wifiMac`/`wiredMac`.
-- M4 approved: replace real MACs and `192.0.2.x` in `issues/*.md` (closed tickets too), source and tests with `02:00:00:00:00:xx` / `192.0.2.x`. Includes the example-pc MAC/IP in `internal/webos/config.go`.
+- M4 approved: replace real MACs and the household /24 host addresses in `issues/*.md` (closed tickets too), source and tests with `02:00:00:00:00:xx` / `192.0.2.x`. Includes the example-pc MAC/IP in `internal/webos/config.go`.
 - Acceptance is scoped to the working tree: `make secret-scan` working-tree steps clean. The git-history step keeps failing until history is rewritten under 024; that rewrite needs the owner's explicit go and is not part of 064.
 - Expected owner action after the change: with the TV on, run `smarthome tv discover` once and run discovery in the app once, so the MACs are saved; `tv on` without a saved MAC now fails with a hint instead of using the hardcoded one.
