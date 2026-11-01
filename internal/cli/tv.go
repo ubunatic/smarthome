@@ -882,7 +882,8 @@ func newTVShareCmd(opts *TVOptions) *cobra.Command {
 				if err != nil {
 					return fmt.Errorf("encoding JSON payload: %w", err)
 				}
-			} else if shareOpts.URI {
+			} else if shareOpts.URI || tvCfg.WifiMAC != "" || tvCfg.WiredMAC != "" {
+				// Compact tv1 carries only the primary MAC; the URI form keeps the discovered ones.
 				payload = webos.EncodeTvConfigURI(tvCfg)
 			} else {
 				payload = webos.EncodeTvConfig(tvCfg)
