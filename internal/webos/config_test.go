@@ -1,6 +1,7 @@
 package webos_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -14,9 +15,9 @@ func TestCanonicalAndCompactMAC(t *testing.T) {
 		canonical string
 		compact   string
 	}{
-		{"02:00:00:00:00:02", "02:00:00:00:00:02", "02:00:00:00:00:02"},
-		{"02:00:00:00:00:02", "02:00:00:00:00:02", "02:00:00:00:00:02"},
-		{"02:00:00:00:00:02", "02:00:00:00:00:02", "02:00:00:00:00:02"},
+		{"02:00:00:00:00:01", "02:00:00:00:00:01", "020000000001"},
+		{"02-00-00-00-00-01", "02:00:00:00:00:01", "020000000001"},
+		{"020000000001", "02:00:00:00:00:01", "020000000001"},
 		{"00:11:22:33:44:55", "00:11:22:33:44:55", "001122334455"},
 	}
 
@@ -35,13 +36,13 @@ func TestCanonicalAndCompactMAC(t *testing.T) {
 func TestTvConfigCodecs(t *testing.T) {
 	cfg := &webos.TvConfig{
 		Host: "192.0.2.120",
-		MAC:  "02:00:00:00:00:02",
+		MAC:  "02:00:00:00:00:01",
 		Name: "Example TV 55",
 	}
 
 	// 1. Test slash compact tv1 format
 	compact := webos.EncodeTvConfig(cfg)
-	if compact != "tv1:192.0.2.120/02:00:00:00:00:02/Example TV 55" {
+	if compact != "tv1:192.0.2.120/020000000001/Example TV 55" {
 		t.Errorf("EncodeTvConfig() = %q", compact)
 	}
 	decCompact, err := webos.DecodeTvConfig(compact)
@@ -55,10 +56,10 @@ func TestTvConfigCodecs(t *testing.T) {
 	// 1b. Test compact tv1 format without name
 	cfgNoName := &webos.TvConfig{
 		Host: "192.0.2.120",
-		MAC:  "02:00:00:00:00:02",
+		MAC:  "02:00:00:00:00:01",
 	}
 	compactNoName := webos.EncodeTvConfig(cfgNoName)
-	if compactNoName != "tv1:192.0.2.120/02:00:00:00:00:02" {
+	if compactNoName != "tv1:192.0.2.120/020000000001" {
 		t.Errorf("EncodeTvConfig(noName) = %q", compactNoName)
 	}
 	decNoName, err := webos.DecodeTvConfig(compactNoName)
@@ -70,7 +71,7 @@ func TestTvConfigCodecs(t *testing.T) {
 	}
 
 	// 1c. Test dot format compatibility
-	dotFormat := "tv1:192.0.2.120.02:00:00:00:00:02.Example TV 55"
+	dotFormat := "tv1:192.0.2.120.020000000001.Example TV 55"
 	decDot, err := webos.DecodeTvConfig(dotFormat)
 	if err != nil {
 		t.Fatalf("DecodeTvConfig(dotFormat) failed: %v", err)
@@ -107,7 +108,7 @@ func TestTvConfigCodecs(t *testing.T) {
 	for _, h := range hostnames {
 		hCfg := &webos.TvConfig{
 			Host: h,
-			MAC:  "02:00:00:00:00:02",
+			MAC:  "02:00:00:00:00:01",
 			Name: "Living Room TV",
 		}
 		c := webos.EncodeTvConfig(hCfg)
@@ -136,7 +137,7 @@ func TestTvConfigPersistence(t *testing.T) {
 
 	cfg := &webos.TvConfig{
 		Host: "192.0.2.120",
-		MAC:  "02:00:00:00:00:02",
+		MAC:  "02:00:00:00:00:01",
 		Name: "Living Room TV",
 	}
 
@@ -167,17 +168,81 @@ func TestTvConfigPersistence(t *testing.T) {
 	}
 }
 
+func TestWakeTargetsRequireMAC(t *testing.T) {
+	if _, err := webos.WakeTargets(); !errors.Is(err, webos.ErrNoMAC) {
+		t.Fatalf("WakeTargets() with no MAC: want ErrNoMAC, got %v", err)
+	}
+	if _, err := webos.WakeTargets("", ""); !errors.Is(err, webos.ErrNoMAC) {
+		t.Fatalf("WakeTargets(empty) want ErrNoMAC, got %v", err)
+	}
+	if err := (&webos.Client{}).TurnOn(""); !errors.Is(err, webos.ErrNoMAC) {
+		t.Fatalf("TurnOn(\"\") want ErrNoMAC, got %v", err)
+	}
+
+	got, err := webos.WakeTargets("02:00:00:00:00:01", "02-00-00-00-00-01", "02:00:00:00:00:02", "")
+	if err != nil {
+		t.Fatalf("WakeTargets failed: %v", err)
+	}
+	want := []string{"02:00:00:00:00:01", "02:00:00:00:00:02"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("WakeTargets() = %v, want %v", got, want)
+	}
+}
+
+func TestTvConfigMACsRoundTrip(t *testing.T) {
+	cfg := &webos.TvConfig{
+		Host:     "192.0.2.120",
+		MAC:      "02:00:00:00:00:01",
+		WifiMAC:  "02:00:00:00:00:02",
+		WiredMAC: "02:00:00:00:00:03",
+		Name:     "Living Room TV",
+	}
+
+	uri := webos.EncodeTvConfigURI(cfg)
+	decURI, err := webos.DecodeTvConfig(uri)
+	if err != nil {
+		t.Fatalf("DecodeTvConfig(URI) failed: %v", err)
+	}
+	if decURI.WifiMAC != cfg.WifiMAC || decURI.WiredMAC != cfg.WiredMAC {
+		t.Errorf("URI round trip lost MACs: %+v", decURI)
+	}
+
+	jsonStr, err := webos.EncodeTvConfigJSON(cfg)
+	if err != nil {
+		t.Fatalf("EncodeTvConfigJSON failed: %v", err)
+	}
+	decJSON, err := webos.DecodeTvConfig(jsonStr)
+	if err != nil {
+		t.Fatalf("DecodeTvConfig(JSON) failed: %v", err)
+	}
+	if decJSON.WifiMAC != cfg.WifiMAC || decJSON.WiredMAC != cfg.WiredMAC {
+		t.Errorf("JSON round trip lost MACs: %+v", decJSON)
+	}
+
+	tmpPath := filepath.Join(t.TempDir(), "config.json")
+	if err := webos.SaveTvConfig(tmpPath, cfg); err != nil {
+		t.Fatalf("SaveTvConfig failed: %v", err)
+	}
+	loaded, err := webos.LoadTvConfig(tmpPath)
+	if err != nil || loaded == nil {
+		t.Fatalf("LoadTvConfig failed: %v", err)
+	}
+	if loaded.WifiMAC != cfg.WifiMAC || loaded.WiredMAC != cfg.WiredMAC {
+		t.Errorf("persistence lost MACs: %+v", loaded)
+	}
+}
+
 func TestDeviceConfigPersistence(t *testing.T) {
 	tmpDir := t.TempDir()
 	configPath := filepath.Join(tmpDir, "config.json")
 
-	// Loads default devices even when file is missing
+	// No device is built in: with no config file the device list is empty
 	devices, err := webos.LoadDevicesConfig(configPath)
 	if err != nil {
 		t.Fatalf("LoadDevicesConfig failed: %v", err)
 	}
-	if example-pc, ok := devices["example-pc"]; !ok || example-pc.MAC != webos.DefaultExample PCMAC {
-		t.Fatalf("Expected default example-pc device, got: %+v", devices)
+	if len(devices) != 0 {
+		t.Fatalf("Expected no built-in devices, got: %+v", devices)
 	}
 
 	// Save custom device
@@ -197,8 +262,5 @@ func TestDeviceConfigPersistence(t *testing.T) {
 	}
 	if dev, ok := devices["testdevice"]; !ok || dev.MAC != customDev.MAC || dev.IP != customDev.IP {
 		t.Errorf("Loaded custom device mismatch: %+v", dev)
-	}
-	if _, ok := devices["example-pc"]; !ok {
-		t.Errorf("Expected example-pc default device to still be present")
 	}
 }

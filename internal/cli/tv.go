@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -13,11 +14,7 @@ import (
 	"github.com/ubunatic/smarthome/internal/webos"
 )
 
-
-const (
-	defaultTVHost = "tv.local"
-	defaultTVMAC  = webos.DefaultMAC
-)
+const defaultTVHost = "tv.local"
 
 // TVOptions holds persistent options for TV subcommands.
 type TVOptions struct {
@@ -102,12 +99,8 @@ func resolveTVParams(opts *TVOptions) (host string, mac string, name string, err
 	}
 
 	mac = opts.MAC
-	if mac == "" {
-		if persisted != nil && persisted.MAC != "" {
-			mac = persisted.MAC
-		} else {
-			mac = defaultTVMAC
-		}
+	if mac == "" && persisted != nil {
+		mac = persisted.MAC
 	}
 
 	if persisted != nil {
@@ -115,6 +108,33 @@ func resolveTVParams(opts *TVOptions) (host string, mac string, name string, err
 	}
 
 	return host, mac, name, nil
+}
+
+// resolveWakeMACs returns the MAC addresses to wake the TV with. An explicit --mac
+// wins on its own; otherwise the configured MAC plus the discovered Wi-Fi and wired
+// MACs are used. It fails with a hint when no MAC is known, so nothing is sent.
+func resolveWakeMACs(opts *TVOptions) ([]string, error) {
+	if opts.MAC != "" {
+		return webos.WakeTargets(opts.MAC)
+	}
+	cfgPath := opts.ConfigPath
+	if cfgPath == "" {
+		cfgPath, _ = webos.DefaultConfigPath()
+	}
+	persisted, _ := webos.LoadTvConfig(cfgPath)
+	if persisted == nil {
+		return webos.WakeTargets()
+	}
+	return webos.WakeTargets(persisted.MAC, persisted.WifiMAC, persisted.WiredMAC)
+}
+
+// tvConfigPath returns the config file used by the TV commands.
+func tvConfigPath(opts *TVOptions) string {
+	if opts.ConfigPath != "" {
+		return opts.ConfigPath
+	}
+	path, _ := webos.DefaultConfigPath()
+	return path
 }
 
 func getWebOSClient(opts *TVOptions) (*webos.Client, error) {
@@ -136,24 +156,11 @@ func newTVOnCmd(opts *TVOptions) *cobra.Command {
 		Short:        "Turn on TV via Wake-on-LAN",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			_, mac, _, err := resolveTVParams(opts)
+			targets, err := resolveWakeMACs(opts)
 			if err != nil {
 				return err
 			}
 			out := cmd.OutOrStdout()
-
-			// Check if secondary/known MACs exist (e.g., wifi vs wired)
-			macs := []string{mac, webos.DefaultOledWiredMAC, webos.DefaultOledWifiMAC}
-			// Ensure we don't send duplicates
-			seen := make(map[string]bool)
-			var targets []string
-			for _, m := range macs {
-				can := webos.CanonicalMAC(m)
-				if can != "" && !seen[can] {
-					seen[can] = true
-					targets = append(targets, can)
-				}
-			}
 
 			if len(targets) == 1 {
 				fmt.Fprintf(out, "Waking up TV (MAC: %s)...\n", targets[0])
@@ -169,7 +176,6 @@ func newTVOnCmd(opts *TVOptions) *cobra.Command {
 		},
 	}
 }
-
 
 func newTVOffCmd(opts *TVOptions) *cobra.Command {
 	return &cobra.Command{
@@ -640,6 +646,9 @@ func newTVDiscoverCmd(opts *TVOptions) *cobra.Command {
 			keyStorePath, _ := webos.DefaultKeyStorePath()
 			keyStore := webos.FileKeyStore{Path: keyStorePath}
 
+			cfgPath := tvConfigPath(opts)
+			persisted, _ := webos.LoadTvConfig(cfgPath)
+
 			fmt.Fprintf(out, "Discovered %d TV(s):\n", len(tvs))
 			for i, tv := range tvs {
 				fmt.Fprintf(out, "\n[%d] %s\n", i+1, tv.Name)
@@ -649,16 +658,41 @@ func newTVDiscoverCmd(opts *TVOptions) *cobra.Command {
 				}
 				tvClient := webos.NewClient(tv.Host, keyStore)
 				wifiMAC, wiredMAC, err := tvClient.ResolveMacAddress(ctx)
-				if err == nil {
-					if wifiMAC != "" {
-						fmt.Fprintf(out, "    Wi-Fi MAC:    %s\n", wifiMAC)
-					}
-					if wiredMAC != "" {
-						fmt.Fprintf(out, "    Wired MAC:    %s\n", wiredMAC)
-					}
-				} else {
+				if err != nil {
 					fmt.Fprintf(out, "    MAC:          (query failed: %v)\n", err)
+					continue
 				}
+				if wifiMAC != "" {
+					fmt.Fprintf(out, "    Wi-Fi MAC:    %s\n", wifiMAC)
+				}
+				if wiredMAC != "" {
+					fmt.Fprintf(out, "    Wired MAC:    %s\n", wiredMAC)
+				}
+
+				// Save only for the configured TV, or the single TV found when none is configured.
+				isConfigured := persisted != nil && persisted.Host != "" && persisted.Host == tv.Host
+				isOnlyTV := len(tvs) == 1 && (persisted == nil || persisted.Host == "")
+				if !isConfigured && !isOnlyTV {
+					continue
+				}
+				cfg := persisted
+				if cfg == nil {
+					cfg = &webos.TvConfig{}
+				}
+				cfg.Host = tv.Host
+				cfg.WifiMAC = webos.CanonicalMAC(wifiMAC)
+				cfg.WiredMAC = webos.CanonicalMAC(wiredMAC)
+				if cfg.MAC == "" {
+					cfg.MAC = webos.CanonicalMAC(wiredMAC)
+					if cfg.MAC == "" {
+						cfg.MAC = webos.CanonicalMAC(wifiMAC)
+					}
+				}
+				if err := webos.SaveTvConfig(cfgPath, cfg); err != nil {
+					return fmt.Errorf("save discovered TV MACs to %s: %w", cfgPath, err)
+				}
+				persisted = cfg
+				fmt.Fprintf(out, "    Saved to:     %s\n", cfgPath)
 			}
 			return nil
 		},
@@ -707,6 +741,7 @@ func newTVConfigCmd(opts *TVOptions) *cobra.Command {
 				fmt.Fprintf(out, "TV config saved to %s:\n", cfgPath)
 				fmt.Fprintf(out, "  Host: %s\n", current.Host)
 				fmt.Fprintf(out, "  MAC:  %s\n", current.MAC)
+				printTvMACs(out, current)
 				if current.Name != "" {
 					fmt.Fprintf(out, "  Name: %s\n", current.Name)
 				}
@@ -719,6 +754,7 @@ func newTVConfigCmd(opts *TVOptions) *cobra.Command {
 				fmt.Fprintf(out, "TV Configuration (%s):\n", cfgPath)
 				fmt.Fprintf(out, "  Host: %s\n", persistedTvCfg.Host)
 				fmt.Fprintf(out, "  MAC:  %s\n", persistedTvCfg.MAC)
+				printTvMACs(out, persistedTvCfg)
 				if persistedTvCfg.Name != "" {
 					fmt.Fprintf(out, "  Name: %s\n", persistedTvCfg.Name)
 				}
@@ -753,6 +789,7 @@ func newTVConfigCmd(opts *TVOptions) *cobra.Command {
 			fmt.Fprintf(out, "TV Configuration (%s):\n", cfgPath)
 			fmt.Fprintf(out, "  Host: %s\n", persisted.Host)
 			fmt.Fprintf(out, "  MAC:  %s\n", persisted.MAC)
+			printTvMACs(out, persisted)
 			if persisted.Name != "" {
 				fmt.Fprintf(out, "  Name: %s\n", persisted.Name)
 			}
@@ -789,6 +826,7 @@ func newTVConfigCmd(opts *TVOptions) *cobra.Command {
 			fmt.Fprintf(out, "TV config saved to %s:\n", cfgPath)
 			fmt.Fprintf(out, "  Host: %s\n", current.Host)
 			fmt.Fprintf(out, "  MAC:  %s\n", current.MAC)
+			printTvMACs(out, current)
 			if current.Name != "" {
 				fmt.Fprintf(out, "  Name: %s\n", current.Name)
 			}
@@ -801,6 +839,16 @@ func newTVConfigCmd(opts *TVOptions) *cobra.Command {
 	cmd.AddCommand(setCmd)
 
 	return cmd
+}
+
+// printTvMACs prints the discovered Wi-Fi and wired MACs when they are known.
+func printTvMACs(out io.Writer, cfg *webos.TvConfig) {
+	if cfg.WifiMAC != "" {
+		fmt.Fprintf(out, "  Wi-Fi MAC: %s\n", cfg.WifiMAC)
+	}
+	if cfg.WiredMAC != "" {
+		fmt.Fprintf(out, "  Wired MAC: %s\n", cfg.WiredMAC)
+	}
 }
 
 func newTVShareCmd(opts *TVOptions) *cobra.Command {
@@ -816,11 +864,16 @@ func newTVShareCmd(opts *TVOptions) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			persisted, _ := webos.LoadTvConfig(tvConfigPath(opts))
 
 			tvCfg := &webos.TvConfig{
 				Host: host,
 				MAC:  webos.CanonicalMAC(mac),
 				Name: name,
+			}
+			if persisted != nil {
+				tvCfg.WifiMAC = persisted.WifiMAC
+				tvCfg.WiredMAC = persisted.WiredMAC
 			}
 
 			var payload string
@@ -839,6 +892,7 @@ func newTVShareCmd(opts *TVOptions) *cobra.Command {
 			fmt.Fprintln(out, "TV Configuration Sharing QR Code:")
 			fmt.Fprintf(out, "  Host: %s\n", tvCfg.Host)
 			fmt.Fprintf(out, "  MAC:  %s\n", tvCfg.MAC)
+			printTvMACs(out, tvCfg)
 			if tvCfg.Name != "" {
 				fmt.Fprintf(out, "  Name: %s\n", tvCfg.Name)
 			}

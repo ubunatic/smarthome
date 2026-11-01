@@ -1,21 +1,36 @@
 package webos
 
 import (
+	"errors"
 	"fmt"
 	"net"
 )
 
-// DefaultMAC is the example hardware MAC address for Wake-on-LAN.
-const DefaultMAC = "00:11:22:33:44:55"
-
-// DefaultOledWiredMAC is the wired Ethernet interface MAC address for Example TV OLED TV.
-const DefaultOledWiredMAC = "02:00:00:00:00:01"
-
-// DefaultOledWifiMAC is the Wi-Fi interface MAC address for Example TV OLED TV.
-const DefaultOledWifiMAC = "02:00:00:00:00:02"
+// ErrNoMAC is returned when a Wake-on-LAN send has no target MAC address.
+// Discovered or configured MACs are required; nothing is sent to a placeholder.
+var ErrNoMAC = errors.New("no TV MAC configured: run 'smarthome tv discover' with the TV on, or set one with 'smarthome tv config --mac <mac>'")
 
 // DefaultBroadcast is the UDP broadcast address used for Wake-on-LAN.
 const DefaultBroadcast = "255.255.255.255:9"
+
+// WakeTargets returns the unique, canonical, non-empty MAC addresses from macs.
+// It returns ErrNoMAC when no MAC address is given, so callers never send to nothing.
+func WakeTargets(macs ...string) ([]string, error) {
+	seen := make(map[string]bool)
+	var targets []string
+	for _, m := range macs {
+		can := CanonicalMAC(m)
+		if can == "" || seen[can] {
+			continue
+		}
+		seen[can] = true
+		targets = append(targets, can)
+	}
+	if len(targets) == 0 {
+		return nil, ErrNoMAC
+	}
+	return targets, nil
+}
 
 // BuildMagicPacket constructs a 102-byte Wake-on-LAN payload:
 // 6 bytes of 0xFF followed by 16 repetitions of the target's 6-byte MAC address.
@@ -73,20 +88,25 @@ func WakeOnLan(macStr, broadcast string) error {
 }
 
 // WakeOnLanMulti sends Wake-on-LAN Magic Packets for multiple MAC addresses to the broadcast address.
-// If broadcast is empty, DefaultBroadcast is used. Returns joined errors if any send fails.
+// If broadcast is empty, DefaultBroadcast is used. Returns ErrNoMAC when no MAC is given
+// and joined errors if any send fails.
 func WakeOnLanMulti(broadcast string, macs ...string) error {
 	var errs []error
+	sent := 0
 	for _, mac := range macs {
 		if mac == "" {
 			continue
 		}
+		sent++
 		if err := WakeOnLan(mac, broadcast); err != nil {
 			errs = append(errs, fmt.Errorf("waking MAC %s: %w", mac, err))
 		}
+	}
+	if sent == 0 {
+		return ErrNoMAC
 	}
 	if len(errs) > 0 {
 		return fmt.Errorf("failed to wake some target(s): %v", errs)
 	}
 	return nil
 }
-

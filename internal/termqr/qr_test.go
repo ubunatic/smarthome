@@ -429,7 +429,7 @@ func TestQRSizeAcrossDifferentPayloads(t *testing.T) {
 		},
 		{
 			name:    "TV Config JSON",
-			content: `{"type":"smarthome_tv_config","version":1,"host":"192.0.2.120","mac":"02:00:00:00:00:02"}`,
+			content: `{"type":"smarthome_tv_config","version":1,"host":"192.0.2.120","mac":"02:00:00:00:00:01"}`,
 			maxCols: 55,
 			maxRows: 28,
 		},
