@@ -60,3 +60,10 @@ Instead of hardcoded hardware MACs, the application should:
 - M4 approved: replace real MACs and the household /24 host addresses in `issues/*.md` (closed tickets too), source and tests with `02:00:00:00:00:xx` / `192.0.2.x`. Includes the example-pc MAC/IP in `internal/webos/config.go`.
 - Acceptance is scoped to the working tree: `make secret-scan` working-tree steps clean. The git-history step keeps failing until history is rewritten under 024; that rewrite needs the owner's explicit go and is not part of 064.
 - Expected owner action after the change: with the TV on, run `smarthome tv discover` once and run discovery in the app once, so the MACs are saved; `tv on` without a saved MAC now fails with a hint instead of using the hardcoded one.
+
+## Delivery (M1-M4)
+
+- M1 Go (41128c6, fc94389), M2/M3 Kotlin+Android (2bd7f46, combined for compile), M4 sanitize (ea29f9f).
+- Host check: no real MAC or 192.0.2.x left in tracked files; `make secret-scan` working tree clean, history step fails as expected (024); `tv on` with empty config prints the discovery hint; make test/check exit 0 (dev).
+- Open before close: live run with the TV on (`smarthome tv discover`, app discovery) to confirm both MACs are saved and `tv on` wakes the TV. TV was off during the sprint.
+- Known regression: the PC target (formerly built-in example-pc) now needs to be saved in config; the app has no UI for it yet.
