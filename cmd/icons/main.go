@@ -4,6 +4,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"maps"
 	"os"
 
 	"github.com/ubunatic/smarthome/internal/iconsvg"
@@ -16,6 +17,11 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
+	legacy, err := iconsvg.GenerateLegacy(*root)
+	if err != nil {
+		fail(err)
+	}
+	maps.Copy(files, legacy)
 	changed, err := iconsvg.Write(*root, files)
 	if err != nil {
 		fail(err)

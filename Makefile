@@ -153,6 +153,9 @@ fritzbox-block: ⚙️  # block the configured TV through FRITZ!Box
 fritzbox-unblock: ⚙️  # unblock the configured TV through FRITZ!Box
 	go run ./cmd/smarthome fritzbox unblock
 
+icons: ⚙️  # regenerate launcher icon resources from art/icon/*.svg (needs rsvg-convert)
+	go run ./cmd/icons
+
 # Build and install the Go companion CLI binary.
 install-go: ⚙️  # install the Go binary to GOPATH/bin
 	@go install ./cmd/smarthome
