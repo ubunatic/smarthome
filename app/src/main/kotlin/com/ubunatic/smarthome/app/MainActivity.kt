@@ -42,6 +42,7 @@ import com.ubunatic.smarthome.core.FritzCredentials
 import com.ubunatic.smarthome.core.FritzCredentialsQrCodec
 import com.ubunatic.smarthome.core.LaunchPoint
 import com.ubunatic.smarthome.core.NightModePreference
+import com.ubunatic.smarthome.core.recoverWithFuture
 import com.ubunatic.smarthome.core.ThemeSettings
 import com.ubunatic.smarthome.core.ThemeSettingsStore
 import com.ubunatic.smarthome.core.TvConfigQrCodec
@@ -789,7 +790,7 @@ class MainActivity : AppCompatActivity() {
 
         val future = if (targetMac.isNotBlank()) {
             fritzClient.getHostEntryByMAC(targetMac).thenApply { (entry, _) -> entry }
-                .exceptionallyCompose { _ -> fritzClient.getHostEntryByIP(targetHost) }
+                .recoverWithFuture { _ -> fritzClient.getHostEntryByIP(targetHost) }
         } else {
             fritzClient.getHostEntryByIP(targetHost)
         }
@@ -825,7 +826,7 @@ class MainActivity : AppCompatActivity() {
 
         val future = if (targetMac.isNotBlank()) {
             fritzClient.extendTicketByMAC(targetMac).thenApply { (result, _) -> result }
-                .exceptionallyCompose { _ -> fritzClient.extendTicketByIP(targetHost) }
+                .recoverWithFuture { _ -> fritzClient.extendTicketByIP(targetHost) }
         } else {
             fritzClient.extendTicketByIP(targetHost)
         }
@@ -860,7 +861,7 @@ class MainActivity : AppCompatActivity() {
 
         val future = if (targetMac.isNotBlank()) {
             fritzClient.disallowWANAccessByMAC(targetMac, disallow = true).thenApply { }
-                .exceptionallyCompose { _ -> fritzClient.disallowWANAccessByIP(targetHost, disallow = true) }
+                .recoverWithFuture { _ -> fritzClient.disallowWANAccessByIP(targetHost, disallow = true) }
         } else {
             fritzClient.disallowWANAccessByIP(targetHost, disallow = true)
         }
@@ -891,7 +892,7 @@ class MainActivity : AppCompatActivity() {
 
         val future = if (targetMac.isNotBlank()) {
             fritzClient.disallowWANAccessByMAC(targetMac, disallow = false).thenApply { }
-                .exceptionallyCompose { _ -> fritzClient.disallowWANAccessByIP(targetHost, disallow = false) }
+                .recoverWithFuture { _ -> fritzClient.disallowWANAccessByIP(targetHost, disallow = false) }
         } else {
             fritzClient.disallowWANAccessByIP(targetHost, disallow = false)
         }
