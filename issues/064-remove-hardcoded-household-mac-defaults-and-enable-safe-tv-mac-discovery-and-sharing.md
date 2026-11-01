@@ -1,6 +1,6 @@
 # 064 — Remove hardcoded household MAC defaults and enable safe TV MAC discovery and sharing
 
-**Status**: Open
+**Status**: Closed — Done in 41128c6, fc94389, 2bd7f46, ea29f9f: no hardcoded household MACs/hosts in tracked files; secret-scan working-tree steps clean (history step left to 024); tv on without MAC fails with discovery hint; QR share carries both MACs. Owner confirmed on MUN5T19509000138: MACs imported via QR share, pairing accepted, TV control works. Follow-up: PC target has no app config UI.
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Security / Privacy / Architecture
