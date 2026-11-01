@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only foreground: the release foreground plus a "DEV" badge in the bottom safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer signal wave -->
+    <path
+        android:pathData="M40,21 Q54,13 68,21"
+        android:strokeWidth="2.5"
+        android:strokeColor="#38BDF8"
+        android:strokeAlpha="0.6"
+        android:strokeLineCap="round" />
+    <!-- Inner signal wave -->
+    <path
+        android:pathData="M45,26.5 Q54,20 63,26.5"
+        android:strokeWidth="3"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round" />
+    <!-- Stylized house outline -->
+    <path
+        android:pathData="M54,30 L30,50 L35,50 L35,76 L73,76 L73,50 L78,50 Z"
+        android:strokeWidth="4.5"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Screen background fill -->
+    <path
+        android:pathData="M45.5,51 L62.5,51 A2.5,2.5 0 0 1 65,53.5 L65,65 A2.5,2.5 0 0 1 62.5,67.5 L45.5,67.5 A2.5,2.5 0 0 1 43,65 L43,53.5 A2.5,2.5 0 0 1 45.5,51 Z"
+        android:fillColor="#1E293B" />
+    <!-- Screen stroke -->
+    <path
+        android:pathData="M45.5,51 L62.5,51 A2.5,2.5 0 0 1 65,53.5 L65,65 A2.5,2.5 0 0 1 62.5,67.5 L45.5,67.5 A2.5,2.5 0 0 1 43,65 L43,53.5 A2.5,2.5 0 0 1 45.5,51 Z"
+        android:strokeWidth="3"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Status / power dot -->
+    <path
+        android:pathData="M54,59.25m-3.5,0a3.5,3.5 0 1,0 7,0a3.5,3.5 0 1,0 -7,0"
+        android:fillColor="#14B8A6" />
+    <!-- DEV badge: amber disc at the lower right, centre (69,69) radius 11, inside the adaptive safe zone. -->
+    <path
+        android:pathData="M58,69 A11,11 0 1,0 80,69 A11,11 0 1,0 58,69 Z"
+        android:fillColor="#F59E0B"
+        android:strokeWidth="1.5"
+        android:strokeColor="#0F172A" />
+    <!-- Thick dark "DEV" letters drawn as strokes (vectors have no text). -->
+    <path
+        android:pathData="M62.2,65.5 V72.5 H64.4 Q66.6,72.5 66.6,69 Q66.6,65.5 64.4,65.5 Z"
+        android:strokeWidth="2.2"
+        android:strokeColor="#0F172A"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M71.6,65.5 H68.3 V72.5 H71.6 M68.3,69 H71"
+        android:strokeWidth="2.2"
+        android:strokeColor="#0F172A" />
+    <path
+        android:pathData="M72.4,65.5 L74.9,72.5 L77.4,65.5"
+        android:strokeWidth="2.2"
+        android:strokeColor="#0F172A"
+        android:strokeLineJoin="round" />
+</vector>
