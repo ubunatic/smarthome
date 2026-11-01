@@ -44,6 +44,42 @@ store file exists, so a configured but absent keystore breaks every debug build.
 - Without the keystore: `make release` fails with an explicit error.
 - Release docs (signing section) mention the debug/release split.
 
+## 4. Decision
+
+- **Debug label**: `app_name` already exists in `app/src/main/res/values/strings.xml`, so the label is a
+  debug source-set override (`app/src/debug/res/values/strings.xml`), not a `resValue`.
+- **Release guard**: `doFirst` on `packageRelease`/`bundleRelease` (task action, configuration-cache
+  safe). `gradle.taskGraph.whenReady` was not needed; the repo does not enable configuration cache.
+- **`smarthome://` scheme**: debug keeps the shared scheme. The Go CLI and app QR codecs generate and
+  parse `smarthome://` URIs independently of the package name, so a distinct scheme would break
+  generated QR links. Android may show a chooser when both apps are installed. Accepted for dev.
+- **Data carry-over**: the `.debug` app has a new appId, so existing debug-app data (pairing keys,
+  encrypted credentials) does not carry over. One-time; release app unaffected.
+- **Hardcoded package names**: none found beyond `namespace`/`applicationId`; `BuildConfig` is used
+  only for version fields.
+- **JDK**: `make install` needs JDK 17. This machine's default is JDK 27, which `jlink` rejects in the
+  Android JDK image transform. Installed JDK 17 in user space with `make setup-java`.
+
+## 5. Verification (this machine)
+
+- `make install`: passes. Debug APK `com.ubunatic.smarthome.app.debug`, label "Smarthome (dev)",
+  signed by "Android Debug" (v2). Installed on `MUN5T19509000138`, which is now authorized; both
+  `com.ubunatic.smarthome.app` and `.debug` are on the device. Log: `/tmp/066-install.log`.
+- `make release` without keystore: fails with `ERROR: Keystore file not found` from `release-canary`.
+  Direct `./gradlew :app:assembleRelease` fails in `:app:packageRelease` with the Gradle guard message.
+- Release signing with a throwaway keystore (deleted afterwards): `assembleRelease` produces
+  `com.ubunatic.smarthome.app`, v2 verified, v1 verified with `apksigner --min-sdk-version 21`
+  (default `apksigner` omits v1 for minSdk 26).
+- `make test`: exit 0 on the second run. The first run had one failure,
+  `TerminalQrScanIntegrationTest` QUADRANTS `NotFoundException`, which did not reproduce in two full
+  `:core:test --rerun-tasks` runs or in the second `make test`. Clean HEAD export also passes the full
+  core suite. Root cause not established; recorded as flaky, not caused by this change.
+- Logs: `/tmp/066-*`.
+
+**Open**: acceptance item "with the keystore present, `make release` produces a release-signed APK" needs
+the real keystore and minisign key, which this machine does not have. Host to run `make release` on the
+release machine, then close.
+
 /goal Make `make install` work without the release keystore via a separate `.debug` app signed
 with the debug key, keep `make release` release-signed and failing clearly without the key; verify
 on this machine, or stop and report when blocked on a user decision or denied permission.
