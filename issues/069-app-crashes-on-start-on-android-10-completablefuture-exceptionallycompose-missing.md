@@ -28,3 +28,13 @@ java.lang.NoSuchMethodError: No virtual method exceptionallyCompose(Ljava/util/f
 - A guard: Android lint `NewApi` (or equivalent) enabled as an error in `make check` for app and core, proven by it failing on the old code.
 - Unit test for the fallback path if feasible.
 - On MUN5T19509000138 the debug app opens with FRITZ!Box credentials present and shows status; `adb logcat -b crash` has no new FATAL from the app.
+
+## Delivery notes
+
+- Guard: `make lint` (`:app:lintDebug`, NewApi as error via `lint { error += "NewApi" }`) is now part of `make check`. On the old code it failed with four `CompletableFuture#exceptionallyCompose` NewApi errors (MainActivity.kt:792/828/863/894).
+- Core: `core/` is pure JVM, so lint does not see it. It now compiles with `-Xjdk-release=8` and a Java 8 bytecode target; a probe calling `exceptionallyCompose` failed to compile.
+- Fix: `recoverWithFuture` in `core/FutureRecovery.kt` (handle + thenCompose) replaces the four calls with the same fallback semantics. `FutureRecoveryTest` covers pass-through, recovery, upstream failure, and failing fallback (4/4 pass).
+- Commits: 5a42cbd (fix), 5e64da7 (guard).
+- `make test`: exit 0, no `--- FAIL` lines; final line `?   	github.com/ubunatic/smarthome/scripts/canary_discover	[no test files]`.
+- Device (MUN5T19509000138, API 29): after `make install`, `monkey` launch, the app stays alive (PID 25721 after 10 s) and the crash buffer has no FATAL after the start time (last FATAL 22:45:35, from the old APK). Screenshot: /tmp/069-app.png.
+- **Still open:** the status card stays empty. The refresh runs, but the phone cannot reach `fritz.box:49000` (TCP connect timeout after 10 s per attempt, MAC then IP fallback, error shown). Phone ping to 198.18.0.1 works; the phone is on 198.18.0.2. The acceptance line "shows status" needs a reachable FRITZ!Box from the phone's network.
