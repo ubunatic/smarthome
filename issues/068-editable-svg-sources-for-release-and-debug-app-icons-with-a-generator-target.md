@@ -49,3 +49,4 @@ decision or denied permission.
 - Converter in Go (`internal/iconsvg`, thin `cmd/icons`), strict SVG subset; translate/uniform scale baked, rotate/skew rejected with file:line.
 - Keep regenerating existing legacy PNGs (rsvg-convert, re-encoded by Go to strip metadata).
 - How-to lives in `art/icon/README.md`.
+- Legacy mipmap PNGs now use the flat SVG colour instead of the old hand-made gradient; accepted because minSdk is 26 and they are never shown on supported devices.
