@@ -1,6 +1,6 @@
 # 066 — Separate debug signing from release signing so make install works without the release keystore
 
-**Status**: Open
+**Status**: Closed — make install works without release keystore: debug APK com.ubunatic.smarthome.app.debug (Android Debug signer, label Smarthome (dev)) installed side by side with release app on MUN5T19509000138; make release and assembleRelease fail clearly without keystore; throwaway-keystore release build v1+v2 signed; make test green. Real-key release check pending on release machine.
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Build / Developer Experience
