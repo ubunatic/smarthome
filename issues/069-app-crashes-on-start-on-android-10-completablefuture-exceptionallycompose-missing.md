@@ -1,6 +1,6 @@
 # 069 — App crashes on start on Android 10: CompletableFuture.exceptionallyCompose missing
 
-**Status**: Open
+**Status**: Closed — Fixed in 5a42cbd (recoverWithFuture replaces exceptionallyCompose) + guard 5e64da7 (lint NewApi error in make check, core -Xjdk-release=8; fails on old code). On MUN5T19509000138 (API 29) debug app runs without FATAL; owner confirmed FRITZ!Box status shows on home Wi-Fi. make test exit 0.
 **Priority**: P0 (Critical)
 **Severity**: Critical
 **Category**: Bug / Android compatibility
