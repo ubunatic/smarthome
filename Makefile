@@ -158,9 +158,10 @@ install-go: ⚙️  # install the Go binary to GOPATH/bin
 	@go install ./cmd/smarthome
 	@echo "Installed Go binary 'smarthome' to $(shell go env GOPATH)/bin/smarthome"
 
-# Build the debug APK (signed with the release key when present) and push it to a connected device.
+# Build the debug APK (signed with the local debug key, appId com.ubunatic.smarthome.app.debug) and push it
+# to a connected device. Needs no release keystore; only the JDK selection from GRADLE_ENV applies.
 install-app: ⚙️  # build and install the APK on a connected device
-	@$(RELEASE_ENV) ./gradlew -q --console=plain :app:assembleDebug
+	@$(GRADLE_ENV) ./gradlew -q --console=plain :app:assembleDebug
 	@DEVICE=$$(adb devices 2>/dev/null | grep -E '\s+device$$' | head -n 1 | awk '{print $$1}'); \
 	if test -n "$$DEVICE"; then \
 		if adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null 2>&1; then \

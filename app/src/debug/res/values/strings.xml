@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug builds install as com.ubunatic.smarthome.app.debug; label them so both apps are distinguishable. -->
+    <string name="app_name">Smarthome (dev)</string>
+</resources>
