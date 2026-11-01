@@ -52,3 +52,11 @@ Instead of hardcoded hardware MACs, the application should:
 
 **Goal**:
 `/goal Remove all hardcoded household MAC defaults from source and tests, ensure safe dynamic discovery and QR sharing of MACs, verify make secret-scan passes, and close issue 064.`
+
+## Decision
+
+- Milestones per dev plan: M1 Go (remove defaults, error with discovery hint when no MAC, `TvConfig` gains WifiMAC/WiredMAC saved by `tv discover`, share carries both), M2 Kotlin core (same + `TvConfigQrCodec`), M3 Android (no-MAC hint string, QR share and scan import carry both MACs), M4 scan hygiene.
+- Compact `tv1:` QR stays primary-MAC only (038 wants it short); URI gets `w=`/`r=`, JSON gets `wifiMac`/`wiredMac`.
+- M4 approved: replace real MACs and `192.0.2.x` in `issues/*.md` (closed tickets too), source and tests with `02:00:00:00:00:xx` / `192.0.2.x`. Includes the example-pc MAC/IP in `internal/webos/config.go`.
+- Acceptance is scoped to the working tree: `make secret-scan` working-tree steps clean. The git-history step keeps failing until history is rewritten under 024; that rewrite needs the owner's explicit go and is not part of 064.
+- Expected owner action after the change: with the TV on, run `smarthome tv discover` once and run discovery in the app once, so the MACs are saved; `tv on` without a saved MAC now fails with a hint instead of using the hardcoded one.
