@@ -42,3 +42,10 @@ PNGs in `app/src/main/res/mipmap-*dpi`. The owner wants to edit the icon in a no
 /goal Check in two editable SVG icon sources and a deterministic `make icons` generator for all
 release and debug icon resources, verified on the device, or stop and report when blocked on a user
 decision or denied permission.
+
+## Decision
+
+- Debug icon = release `art/icon/ic_launcher.svg` + overlay `art/icon/dev_badge.svg`, composed by the generator, so artwork cannot drift (instead of a second full debug SVG).
+- Converter in Go (`internal/iconsvg`, thin `cmd/icons`), strict SVG subset; translate/uniform scale baked, rotate/skew rejected with file:line.
+- Keep regenerating existing legacy PNGs (rsvg-convert, re-encoded by Go to strip metadata).
+- How-to lives in `art/icon/README.md`.
