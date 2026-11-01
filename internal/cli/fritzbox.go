@@ -65,6 +65,7 @@ func NewFritzboxCmd() *cobra.Command {
 		newFritzboxBlockCmd(opts),
 		newFritzboxUnblockCmd(opts),
 		newFritzboxShareCmd(opts),
+		newFritzboxImportCmd(opts),
 		newFritzboxWakeCmd(opts),
 	)
 

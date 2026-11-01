@@ -71,6 +71,8 @@
     <string name="fritz_share_missing_credentials">Save a FRITZ!Box account before sharing it.</string>
     <string name="fritz_qr_title">Scan on the other device</string>
     <string name="fritz_qr_scanned">QR scanned</string>
+    <string name="fritz_qr_copy">Copy</string>
+    <string name="fritz_qr_copied">Copied. Send the text to the other device, then tap QR scanned to see the code.</string>
     <string name="fritz_pairing_info_title">Enter this code on the other device</string>
     <string name="fritz_qr_content_description">Encrypted FRITZ!Box account QR code</string>
     <string name="fritz_pairing_code_label">Pairing code</string>

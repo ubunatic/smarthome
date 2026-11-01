@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.WindowManager
@@ -21,6 +22,7 @@ import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import com.ubunatic.smarthome.app.databinding.ActivityMainBinding
@@ -580,6 +582,15 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
     }
 
+    /** Copies text that the system should hide from clipboard previews. */
+    private fun copySensitiveToClipboard(label: String, text: String) {
+        val clip = ClipData.newPlainText(label, text)
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+        }
+        (getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(clip)
+    }
+
     private fun confirmShareFritzAccount() {
         if (fritzStore.loadCredentials() == null) {
             Toast.makeText(this, R.string.fritz_share_missing_credentials, Toast.LENGTH_LONG).show()
@@ -628,11 +639,18 @@ class MainActivity : AppCompatActivity() {
             .setView(dialogBinding.root)
             .setPositiveButton(R.string.fritz_qr_scanned, null)
             .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.fritz_qr_copy, null)
             .create()
         val timeout = Runnable { dialog.dismiss() }
         dialog.setOnShowListener {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            // Set here rather than on the builder so that copying keeps the dialog open.
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                copySensitiveToClipboard(getString(R.string.fritz_qr_title), payload)
+                Toast.makeText(this, R.string.fritz_qr_copied, Toast.LENGTH_LONG).show()
+            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).visibility = android.view.View.GONE
                 dialogBinding.fritzQrImage.setImageDrawable(null)
                 qrBitmap.recycle()
                 dialogBinding.fritzQrImage.visibility = android.view.View.GONE
