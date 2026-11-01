@@ -575,13 +575,13 @@ class WebOsTvClientTest {
             """{"type":"response","id":"${request.getString("id")}","payload":{
                 "returnValue":true,
                 "wifiInfo":{"macAddress":"02:00:00:00:00:02"},
-                "wiredInfo":{"macAddress":"02:00:00:00:00:01"}
+                "wiredInfo":{"macAddress":"02:00:00:00:00:03"}
             }}"""
         )
 
         val macs = future.get(1, TimeUnit.SECONDS)
         assertEquals("02:00:00:00:00:02", macs.first)
-        assertEquals("02:00:00:00:00:01", macs.second)
+        assertEquals("02:00:00:00:00:03", macs.second)
     }
 
     @Test

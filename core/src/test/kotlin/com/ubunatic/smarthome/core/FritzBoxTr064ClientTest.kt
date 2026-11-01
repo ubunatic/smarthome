@@ -297,7 +297,7 @@ class FritzBoxTr064ClientTest {
                     request.getHeader("SoapAction")
                 )
                 val body = request.body.readUtf8()
-                assertTrue(body.contains("<NewMACAddress>02:00:00:00:00:02</NewMACAddress>"))
+                assertTrue(body.contains("<NewMACAddress>02:00:00:00:00:01</NewMACAddress>"))
 
                 val respXml = """
                     <?xml version="1.0"?>
@@ -307,7 +307,7 @@ class FritzBoxTr064ClientTest {
                     <NewIPAddress>198.51.100.50</NewIPAddress>
                     <NewAddressSource>DHCP</NewAddressSource>
                     <NewLeaseTimeRemaining>86400</NewLeaseTimeRemaining>
-                    <NewMACAddress>02:00:00:00:00:02</NewMACAddress>
+                    <NewMACAddress>02:00:00:00:00:01</NewMACAddress>
                     <NewHostName>LG-webOS-TV</NewHostName>
                     <NewInterfaceType>Ethernet</NewInterfaceType>
                     <NewActive>1</NewActive>
@@ -331,9 +331,9 @@ class FritzBoxTr064ClientTest {
             httpClient = okhttp3.OkHttpClient(),
         )
 
-        val devHost = client.getSpecificHostEntryByMAC("02:00:00:00:00:02").get(5, TimeUnit.SECONDS)
+        val devHost = client.getSpecificHostEntryByMAC("02:00:00:00:00:01").get(5, TimeUnit.SECONDS)
         assertEquals("198.51.100.50", devHost.ipAddress)
-        assertEquals("02:00:00:00:00:02", devHost.macAddress)
+        assertEquals("02:00:00:00:00:01", devHost.macAddress)
         assertEquals("LG-webOS-TV", devHost.hostName)
         assertEquals("Ethernet", devHost.interfaceType)
         assertTrue(devHost.active)
@@ -459,8 +459,8 @@ class FritzBoxTr064ClientTest {
             httpClient = okhttp3.OkHttpClient(),
         )
 
-        client.wakeOnLANByMACAddress("02:00:00:00:00:01").get(5, TimeUnit.SECONDS)
-        assertTrue(recordedBody.contains("<NewMACAddress>02:00:00:00:00:01</NewMACAddress>"))
+        client.wakeOnLANByMACAddress("02:00:00:00:00:03").get(5, TimeUnit.SECONDS)
+        assertTrue(recordedBody.contains("<NewMACAddress>02:00:00:00:00:03</NewMACAddress>"))
     }
 
     @Test
@@ -485,7 +485,7 @@ class FritzBoxTr064ClientTest {
                         <s:Body>
                         <u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
                         <NewIPAddress>198.51.100.148</NewIPAddress>
-                        <NewMACAddress>02:00:00:00:00:03</NewMACAddress>
+                        <NewMACAddress>02:00:00:00:00:04</NewMACAddress>
                         <NewHostName>example-pc</NewHostName>
                         <NewInterfaceType>Ethernet</NewInterfaceType>
                         <NewActive>1</NewActive>
@@ -533,7 +533,7 @@ class FritzBoxTr064ClientTest {
         assertEquals(2, resIp.ticketsInAdvance)
 
         // Test extendTicketByMAC
-        val (resMac, devHost) = client.extendTicketByMAC("02:00:00:00:00:03").get(5, TimeUnit.SECONDS)
+        val (resMac, devHost) = client.extendTicketByMAC("02:00:00:00:00:04").get(5, TimeUnit.SECONDS)
         assertEquals(45, resMac.ticketValid)
         assertEquals(2, resMac.ticketsInAdvance)
         assertEquals("198.51.100.148", devHost.ipAddress)
@@ -563,7 +563,7 @@ class FritzBoxTr064ClientTest {
                         <s:Body>
                         <u:GetSpecificHostEntryResponse xmlns:u="urn:dslforum-org:service:Hosts:1">
                         <NewIPAddress>198.51.100.148</NewIPAddress>
-                        <NewMACAddress>02:00:00:00:00:03</NewMACAddress>
+                        <NewMACAddress>02:00:00:00:00:04</NewMACAddress>
                         <NewHostName>example-pc</NewHostName>
                         <NewInterfaceType>Ethernet</NewInterfaceType>
                         <NewActive>1</NewActive>
@@ -602,11 +602,11 @@ class FritzBoxTr064ClientTest {
             httpClient = okhttp3.OkHttpClient(),
         )
 
-        val host = client.disallowWANAccessByMAC("02:00:00:00:00:03", true).get(5, TimeUnit.SECONDS)
+        val host = client.disallowWANAccessByMAC("02:00:00:00:00:04", true).get(5, TimeUnit.SECONDS)
         assertEquals("198.51.100.148", host.ipAddress)
         assertEquals("1", blockedValue)
 
-        client.disallowWANAccessByMAC("02:00:00:00:00:03", false).get(5, TimeUnit.SECONDS)
+        client.disallowWANAccessByMAC("02:00:00:00:00:04", false).get(5, TimeUnit.SECONDS)
         assertEquals("0", blockedValue)
     }
 }

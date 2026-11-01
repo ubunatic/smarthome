@@ -224,7 +224,20 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.tv_import_title)
             .setMessage(message)
             .setPositiveButton(R.string.tv_import_apply) { _, _ ->
-                tvSettingsStore.saveSettings(tvSettings)
+                // A compact QR carries only the primary MAC. Keep the discovered Wi-Fi/wired MACs
+                // when the import is for the same TV, so they are not erased.
+                val existing = tvSettingsStore.loadSettings()
+                val sameTv = existing.host.isNotBlank() && existing.host == tvSettings.host
+                tvSettingsStore.saveSettings(
+                    if (sameTv) {
+                        tvSettings.copy(
+                            wifiMac = tvSettings.wifiMac ?: existing.wifiMac,
+                            wiredMac = tvSettings.wiredMac ?: existing.wiredMac,
+                        )
+                    } else {
+                        tvSettings
+                    },
+                )
                 setupTvClient()
                 Toast.makeText(this, R.string.tv_import_success, Toast.LENGTH_SHORT).show()
             }
@@ -348,7 +361,7 @@ class MainActivity : AppCompatActivity() {
                 showTvConfigQrFor(
                     TvSettings(
                         host = tvHost,
-                        mac = tvMac.ifBlank { TvSettings.DEFAULT_MAC },
+                        mac = tvMac,
                         wifiMac = selectedWifiMac,
                         wiredMac = selectedWiredMac,
                     ),
@@ -423,7 +436,7 @@ class MainActivity : AppCompatActivity() {
                 tvSettingsStore.saveSettings(
                     TvSettings(
                         host = newTvHost,
-                        mac = newTvMac.ifBlank { TvSettings.DEFAULT_MAC },
+                        mac = newTvMac,
                         wifiMac = selectedWifiMac,
                         wiredMac = selectedWiredMac,
                     ),
@@ -485,7 +498,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showTvConfigQrFor(settings: TvSettings) {
-        val payload = TvConfigQrCodec.encodeCompact(settings)
+        // Compact tv1 carries only the primary MAC. Use the URI form when discovered
+        // Wi-Fi/wired MACs exist, so both travel with the QR code.
+        val hasDiscoveredMacs = !settings.wifiMac.isNullOrBlank() || !settings.wiredMac.isNullOrBlank()
+        val payload = if (hasDiscoveredMacs) {
+            TvConfigQrCodec.encodeUri(settings)
+        } else {
+            TvConfigQrCodec.encodeCompact(settings)
+        }
         val qrBitmap = BarcodeEncoder().encodeBitmap(payload, BarcodeFormat.QR_CODE, QR_SIZE_PX, QR_SIZE_PX)
         val dialogBinding = DialogTvQrBinding.inflate(layoutInflater).apply {
             tvQrImage.setImageBitmap(qrBitmap)
@@ -734,19 +754,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun getTargetTvHost(): String = tvSettingsStore.loadSettings().host.ifBlank { "tv.local" }
-    private fun getTargetTvMac(): String = tvSettingsStore.loadSettings().mac.ifBlank { TvSettings.DEFAULT_MAC }
+    private fun getTargetTvMac(): String = tvSettingsStore.loadSettings().mac
 
     private fun getSelectedTargetHost(): String {
         return when (selectedFritzDevice) {
             FritzManagedDevice.TV -> getTargetTvHost()
-            FritzManagedDevice.PC -> fritzDevicePrefs.getString(KEY_EXAMPLE_PC_IP, EXAMPLE_PC_DEFAULT_IP) ?: EXAMPLE_PC_DEFAULT_IP
+            FritzManagedDevice.PC -> fritzDevicePrefs.getString(KEY_EXAMPLE_PC_IP, "") ?: ""
         }
     }
 
     private fun getSelectedTargetMac(): String {
         return when (selectedFritzDevice) {
             FritzManagedDevice.TV -> getTargetTvMac()
-            FritzManagedDevice.PC -> fritzDevicePrefs.getString(KEY_EXAMPLE_PC_MAC, EXAMPLE_PC_DEFAULT_MAC) ?: EXAMPLE_PC_DEFAULT_MAC
+            FritzManagedDevice.PC -> fritzDevicePrefs.getString(KEY_EXAMPLE_PC_MAC, "") ?: ""
         }
     }
 
@@ -1152,17 +1172,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onTurnOnClicked() {
+        val settings = tvSettingsStore.loadSettings()
+        // Only discovered or configured MACs are used. With none, show a hint and send nothing.
+        val candidateMacs = runCatching {
+            WakeOnLan.wakeTargets(listOf(settings.mac, settings.wifiMac, settings.wiredMac))
+        }.getOrNull()
+        if (candidateMacs == null) {
+            binding.statusText.text = getString(R.string.tv_mac_missing)
+            return
+        }
+
         setControlsEnabled(false)
         binding.statusText.text = getString(R.string.turning_on)
-
-        val settings = tvSettingsStore.loadSettings()
-        val candidateMacs = listOfNotNull(
-            getTargetTvMac(),
-            settings.wifiMac,
-            settings.wiredMac,
-            WakeOnLan.DEFAULT_OLED_WIRED_MAC,
-            WakeOnLan.DEFAULT_OLED_WIFI_MAC,
-        ).filter { it.isNotBlank() }.distinct()
 
         tvClient.turnOn(macs = candidateMacs).whenComplete { _, error ->
             runOnUiThread {
@@ -1234,8 +1255,6 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_SELECTED_DEVICE = "selected_device"
         private const val KEY_EXAMPLE_PC_IP = "example-pc_ip"
         private const val KEY_EXAMPLE_PC_MAC = "example-pc_mac"
-        const val EXAMPLE_PC_DEFAULT_MAC = "02:00:00:00:00:03"
-        const val EXAMPLE_PC_DEFAULT_IP = "192.0.2.148"
 
         // This raises the cost of decoding captured payloads but is not a substitute for the
         // six-digit pairing code: any static value distributed in an APK can be recovered.
