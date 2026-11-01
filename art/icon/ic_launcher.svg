@@ -1,23 +1,104 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!-- Smarthome launcher icon: release artwork. Edit in Inkscape, then run `make icons`. See README.md. -->
-<svg xmlns="http://www.w3.org/2000/svg"
-     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-     width="108" height="108" viewBox="0 0 108 108">
-  <g id="background" inkscape:groupmode="layer" inkscape:label="background">
-    <rect id="background-fill" x="0" y="0" width="108" height="108" fill="#0F172A"/>
+
+<svg
+   width="108"
+   height="108"
+   viewBox="0 0 108 108"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="ic_launcher.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="5.7354217"
+     inkscape:cx="50.388623"
+     inkscape:cy="60.152508"
+     inkscape:window-width="1920"
+     inkscape:window-height="1131"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="foreground" />
+  <g
+     id="background"
+     inkscape:groupmode="layer"
+     inkscape:label="background">
+    <rect
+       id="background-fill"
+       x="0"
+       y="0"
+       width="108"
+       height="108"
+       fill="#0F172A" />
   </g>
-  <g id="foreground" inkscape:groupmode="layer" inkscape:label="foreground">
+  <g
+     id="foreground"
+     inkscape:groupmode="layer"
+     inkscape:label="foreground">
     <!-- Outer signal wave -->
-    <path id="wave-outer" d="M40,21 Q54,13 68,21" fill="none" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="2.5" stroke-linecap="round"/>
     <!-- Inner signal wave -->
-    <path id="wave-inner" d="M45,26.5 Q54,20 63,26.5" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
     <!-- Stylized house outline -->
-    <path id="house" d="M54,30 L30,50 L35,50 L35,76 L73,76 L73,50 L78,50 Z" fill="none" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- Screen background fill -->
-    <path id="screen-fill" d="M45.5,51 L62.5,51 A2.5,2.5 0 0 1 65,53.5 L65,65 A2.5,2.5 0 0 1 62.5,67.5 L45.5,67.5 A2.5,2.5 0 0 1 43,65 L43,53.5 A2.5,2.5 0 0 1 45.5,51 Z" fill="#1E293B"/>
     <!-- Screen stroke -->
-    <path id="screen-stroke" d="M45.5,51 L62.5,51 A2.5,2.5 0 0 1 65,53.5 L65,65 A2.5,2.5 0 0 1 62.5,67.5 L45.5,67.5 A2.5,2.5 0 0 1 43,65 L43,53.5 A2.5,2.5 0 0 1 45.5,51 Z" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- Status / power dot -->
-    <circle id="status-dot" cx="54" cy="59.25" r="3.5" fill="#14B8A6"/>
+    <g
+       id="g1"
+       transform="matrix(0.93357801,0,0,0.93357801,3.5867876,7.1228671)">
+      <path
+         id="wave-outer"
+         d="m 40,21 q 14,-8 28,0"
+         fill="none"
+         stroke="#38bdf8"
+         stroke-opacity="0.6"
+         stroke-width="2.5"
+         stroke-linecap="round" />
+      <path
+         id="wave-inner"
+         d="m 45,26.5 q 9,-6.5 18,0"
+         fill="none"
+         stroke="#38bdf8"
+         stroke-width="3"
+         stroke-linecap="round" />
+      <path
+         id="house"
+         d="M 54,30 30,50 h 5 V 76 H 73 V 50 h 5 z"
+         fill="none"
+         stroke="#38bdf8"
+         stroke-width="4.5"
+         stroke-linecap="round"
+         stroke-linejoin="round" />
+      <path
+         id="screen-fill"
+         d="m 45.5,51 h 17 A 2.5,2.5 0 0 1 65,53.5 V 65 a 2.5,2.5 0 0 1 -2.5,2.5 h -17 A 2.5,2.5 0 0 1 43,65 V 53.5 A 2.5,2.5 0 0 1 45.5,51 Z"
+         fill="#1e293b" />
+      <path
+         id="screen-stroke"
+         d="m 45.5,51 h 17 A 2.5,2.5 0 0 1 65,53.5 V 65 a 2.5,2.5 0 0 1 -2.5,2.5 h -17 A 2.5,2.5 0 0 1 43,65 V 53.5 A 2.5,2.5 0 0 1 45.5,51 Z"
+         fill="none"
+         stroke="#38bdf8"
+         stroke-width="3"
+         stroke-linecap="round"
+         stroke-linejoin="round" />
+      <circle
+         id="status-dot"
+         cx="54"
+         cy="59.25"
+         r="3.5"
+         fill="#14b8a6" />
+    </g>
   </g>
 </svg>
