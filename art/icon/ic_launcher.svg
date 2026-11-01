@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Smarthome launcher icon: release artwork. Edit in Inkscape, then run `make icons`. See README.md. -->
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     width="108" height="108" viewBox="0 0 108 108">
+  <g id="background" inkscape:groupmode="layer" inkscape:label="background">
+    <rect id="background-fill" x="0" y="0" width="108" height="108" fill="#0F172A"/>
+  </g>
+  <g id="foreground" inkscape:groupmode="layer" inkscape:label="foreground">
+    <!-- Outer signal wave -->
+    <path id="wave-outer" d="M40,21 Q54,13 68,21" fill="none" stroke="#38BDF8" stroke-opacity="0.6" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Inner signal wave -->
+    <path id="wave-inner" d="M45,26.5 Q54,20 63,26.5" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+    <!-- Stylized house outline -->
+    <path id="house" d="M54,30 L30,50 L35,50 L35,76 L73,76 L73,50 L78,50 Z" fill="none" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Screen background fill -->
+    <path id="screen-fill" d="M45.5,51 L62.5,51 A2.5,2.5 0 0 1 65,53.5 L65,65 A2.5,2.5 0 0 1 62.5,67.5 L45.5,67.5 A2.5,2.5 0 0 1 43,65 L43,53.5 A2.5,2.5 0 0 1 45.5,51 Z" fill="#1E293B"/>
+    <!-- Screen stroke -->
+    <path id="screen-stroke" d="M45.5,51 L62.5,51 A2.5,2.5 0 0 1 65,53.5 L65,65 A2.5,2.5 0 0 1 62.5,67.5 L45.5,67.5 A2.5,2.5 0 0 1 43,65 L43,53.5 A2.5,2.5 0 0 1 45.5,51 Z" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Status / power dot -->
+    <circle id="status-dot" cx="54" cy="59.25" r="3.5" fill="#14B8A6"/>
+  </g>
+</svg>
