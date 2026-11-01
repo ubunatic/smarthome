@@ -3,7 +3,11 @@ title: Canary-First Development
 weight: 20
 ---
 
+<!-- harnez:bundled -->
 # Canary-First Development
+
+For broader feature-prototyping framing and its limits, consult the optional
+`PrototypingFeatures.md` practice when it is installed in the project.
 
 A **canary** is a minimal, standalone test that validates one external
 mechanism before any feature code is built on top of it. It is not a
@@ -129,8 +133,8 @@ These findings shaped that project's OCR implementation in the
 has a 3-minute build/install/tap cycle per probe, which makes ad hoc canary scripts too
 slow to write for every mechanism worth checking.
 
-**Canary:** `smarthome` (see `docs/studies/2026-09-04-three-days-to-a-public-release.md`)
-built a standalone Go CLI (`cmd/example-tv`) as a *host-side peer* speaking the same
+**Canary:** One Android/network-appliance project built a standalone Go CLI as a
+*host-side peer* speaking the same
 wire protocols (SSAP, TR-064, Wake-on-LAN) as the Android app, instead of writing one-off
 canary scripts per mechanism. `make example-tv-off` / `make fritzbox-status` became a
 standing, reusable canary harness rather than a disposable probe.
@@ -162,6 +166,14 @@ Canaries are intentionally distinct from full integration test suites:
 
 ---
 
+## Code Fixtures in Tests
+
+- **Import, don't copy.** Put code a test needs in an `internal/` package and import it; do not copy repository code into a temporary module or directory.
+- **Sunset covered canaries.** Remove a canary when regular tests already cover its behavior; mature projects with broad tests need few canaries.
+- **Isolation means a container test.** When a canary must prove behavior away from the host, make it a container test with a minimal image containing only what it needs.
+
+---
+
 ## Anti-patterns
 
 **Building first, then discovering the mechanism doesn't work.** If the
@@ -183,3 +195,22 @@ on the one mechanism you are validating.
 **Confusing canaries with integration test suites.** Expecting a canary script
 to continuously import production abstractions or mirror end-to-end feature logic
 defeats its purpose as an isolated, stable probe of an environment mechanism.
+
+**Taking a model's text reply as proof.** A model saying "Compacted." or
+"Done." proves nothing about the mechanism. Assert the side effect instead:
+a record in a log, a file on disk, a measured number that changed. (harnez
+issue 594: `/compact` sent as a Codex prompt only produced the reply text.)
+The same holds for a tool's own status field: Claude reports a failed `/compact`
+as `result` subtype `success` with an error in the text (harnez issue 673).
+
+**Probing agent CLIs with an expensive model.** Live probes and verification runs
+of an agent CLI test the mechanism, not the model. Use the provider's cheapest
+model: `haiku` for Claude (`claude:haiku:low` in harnez). Use a stronger model
+only when the mechanism itself depends on the model.
+
+**Probing with a hand-written command line.** Run the exact argv the code sends,
+copied from the code or a debug log, not an equivalent you typed. (harnez issue
+673: probes with `--model sonnet` worked, while the code sent `--model ""` and
+every Claude `/compact` failed with a 400 that Claude reported as success.)
+
+<!-- harnez:stop -->

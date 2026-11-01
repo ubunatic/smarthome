@@ -1,8 +1,7 @@
+**Once per session, before your first task, read all Harnez rules in one call: `harnez read .harnez/rules/Tools.md .harnez/rules/Issues.md .harnez/rules/Quota.md .harnez/rules/Subagents.md .harnez/rules/Output.md .harnez/rules/Local.md`. Skip this if you already read them in this session. This follows Index.md order; Local.md overrides the other rules.**
+
 Adhere to the following conventions.
 
-<!-- harnez:begin Local Overlays -->
-- Local ephemeral overrides: @AGENTS.local.md
-<!-- harnez:end Local Overlays -->
 
 <!-- harnez:begin Project Summary -->
 <!-- harnez:end Project Summary -->
@@ -56,27 +55,36 @@ Adhere to the following conventions.
 
 Docs in `./docs/` are managed by harnez. <!-- harnez:bundled -->
 
-- Go/Golang @docs/Go.md,
-  Modern Go, avoid deps but use Cobra, add tests
+- Agentic Loop Practices @docs/AgenticLoop.md,
+  5-phase loop (Advisory -> Dev -> Review -> Hygiene -> Retro), zero zombie guarantee
 - Bash/Shell @docs/Bash.md,
   Read before multi-line shell: Make recipes, embedded scripts
   No ";", break before then/else/docs
   No "if [[]]", No "if []", Use "if test"
   smart indent!
-- Make/Makefile @docs/Make.md,
-  ⚙️ phony sentinel, self-doc help, build dependency pattern
-- Markdown @docs/Markdown.md,
-  PascalCase for evergreens, kebab-case for ephemeral docs; ASCII art in chat, Mermaid only in docs/
-- Git @docs/Git.md,
-  conventional commits, work on the default branch, don't push unless asked
+  Use git -C/make -C, not cd
 - Canary-first development @docs/Canary.md,
   probe external mechanisms before building features on them
-- Spec system @docs/Spec.md,
-  YAML spec files as single source of truth; Go code must not duplicate spec values
-- Agentic Loop Practices @docs/AgenticLoop.md,
-  5-phase loop (Advisory -> Dev -> Review -> Hygiene -> Retro), zero zombie guarantee
+- Git @docs/Git.md,
+  conventional commits, work on the default branch, don't push unless asked
+- Go/Golang @docs/Go.md,
+  Modern Go; substantive features and tests in internal/<feature>, thin cmd/<app> for test caching; avoid deps, use runes and display width
+- Release Pipeline @docs/GoRelease.md,
+  harnez release, version.yaml spec, GoReleaser v2, non-interactive minisign (-W), Forgejo has_releases, language-agnostic (Go/Python/Zig/Rust/scripted)
 - Issue Tracking Practices @docs/IssueTracking.md,
   P0-P3 priorities, metadata headers (Status, Priority, Severity, Category), tracker sync
+- Make/Makefile @docs/Make.md,
+  ⚙️ phony sentinel, self-doc help, build dependency pattern
+- Man Pages for Go CLIs @docs/ManPages.md,
+  cobra/doc GenManTree; <cmd> man / man --install; XDG ~/.local/share/man/man1
+- Markdown @docs/Markdown.md,
+  PascalCase for evergreens, kebab-case for ephemeral docs; ASCII art in chat, Mermaid only in docs/
+- Search Practices @docs/Search.md,
+  harnez find code/docs, finder configuration, partial results, and rg fallback
+- Spec system @docs/Spec.md,
+  YAML spec files as single source of truth; Go code must not duplicate spec values
+- Test Tiers @docs/TestTiers.md,
+  make lint / test-pkg / test-short / test / container-test; no sleeps, raceFactor budgets, PTY tests in the full tier
 <!-- harnez:end Language Conventions -->
 <!-- harnez:begin Repo Setup -->
 ## Repo Setup
