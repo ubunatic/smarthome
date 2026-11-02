@@ -8,7 +8,6 @@
 |---|------|-------|--------|
 | 062 | [062-add-generic-fritz-box-tr-064-and-lua-api-explorer-commands-to-companion-cli.md](062-add-generic-fritz-box-tr-064-and-lua-api-explorer-commands-to-companion-cli.md) | Add generic FRITZ!Box TR-064 and Lua API explorer commands to companion CLI | Open |
 | 065 | [065-import-fritz-box-account-into-the-go-cli-via-pasted-qr-payload.md](065-import-fritz-box-account-into-the-go-cli-via-pasted-qr-payload.md) | Import FRITZ!Box account into the Go CLI via pasted QR payload | Open |
-| 070 | [070-make-secret-scan-still-fails-on-git-history-after-024.md](070-make-secret-scan-still-fails-on-git-history-after-024.md) | make secret-scan still fails on git history after 024 | Open |
 | 071 | [071-flaky-terminalqrscanintegrationtest-quadrants-notfoundexception.md](071-flaky-terminalqrscanintegrationtest-quadrants-notfoundexception.md) | Flaky TerminalQrScanIntegrationTest: QUADRANTS NotFoundException | Open |
 | 072 | [072-configure-the-fritz-box-pc-device-in-the-app-and-cli-after-removing-the-built-in-entry.md](072-configure-the-fritz-box-pc-device-in-the-app-and-cli-after-removing-the-built-in-entry.md) | Configure the FRITZ!Box PC device in the app and CLI after removing the built-in entry | Open |
 | 073 | [073-warn-in-make-icons-when-artwork-leaves-the-adaptive-icon-safe-zone.md](073-warn-in-make-icons-when-artwork-leaves-the-adaptive-icon-safe-zone.md) | Warn in make icons when artwork leaves the adaptive icon safe zone | Open |
