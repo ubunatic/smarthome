@@ -35,3 +35,10 @@
 - 2026-11-02 owner chose (a): rewrite history with `git filter-repo --replace-text` and force push.
 - Execution plan: the rewrite is prepared and verified in a separate fresh mirror clone (never in the working checkout); `make secret-scan` must pass fully there. Values are replaced with the same placeholders as 064 (`02:00:00:00:00:xx`, `192.0.2.x`, a neutral hostname); commit messages included. Tags v0.1.1/v0.1.2 are rewritten too.
 - Force push happens only after the owner lifts branch protection on `main` and gives a separate go for the push. Afterwards: re-sync the working clone, the other machine and the GitHub mirror; ask Forgejo/Codeberg support or delete PR refs if old objects must go.
+- 2026-11-02 scope widened by owner: also the household TV name "Example TV" (all case/spacing variants), the PC name "example-pc", and the other private IPv4 ranges seen in history (192.168.0/1/179.x, 198.19.0.x) are replaced with neutral values (e.g. `example-tv`, `example-pc`, 192.0.2.x / 198.51.100.x). The scanner gets these patterns so they cannot return.
+
+## M2 Pre-Work / Required Refinements
+
+1. In the working checkout first: rename these names/IPs in current code, tests and docs (neutral names; keep the build green), and add the patterns to `scripts/check-secret-scan.sh` (working tree + history steps), including spaced/hyphenated hostname variants. Commit "(issue 070)". `make secret-scan` working-tree steps pass; `make test` green.
+2. Then rebuild the mirror from the new local HEAD and re-run filter-repo with the widened replacement file (also --replace-message). Verify in a fresh clone: full `make secret-scan` passes, zero hits for every pattern in history and messages, commit count unchanged, tip tree identical to the working checkout's HEAD after the rewrite (no diff).
+3. Report updated push and re-sync commands. No push.
