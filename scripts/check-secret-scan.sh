@@ -25,13 +25,16 @@ then fail "Found forbidden file types tracked in git: $forbidden_tracked"
 fi
 pass "No sensitive or binary artifact files tracked in git"
 
-# Patterns constructed to avoid self-matching
-mac_pat='b''0[:\-]37[:\-]95[:\-]3b[:\-]1c[:\-]9b'
-host_pat='home''example-tv|192\.168\.178\.'
-msg_pat='home''example-tv\|192\.168\.178\.\|b0:37:95'
+# Patterns constructed to avoid self-matching (ERE, case-insensitive; separators optional)
+mac_pat='b''0[:\-]?37[:\-]?95[:\-]?3b[:\-]?1c[:\-]?9b'
+mac_wifi_pat='dc''03[:-]?98[:-]?2f[:-]?63[:-]?0c'
+mac_pc_pat='58''cd[:-]?c9[:-]?6a[:-]?52[:-]?bb'
+mac_all="$mac_pat|$mac_wifi_pat|$mac_pc_pat"
+host_pat='flim''merkasten|ott''opc|192\.168\.(1|178|179)\.'
+msg_pat="$host_pat|$mac_all"
 
 # 2. Check for private MAC address patterns in working tree
-mac_findings=$(git grep -i -E -e "$mac_pat" -- ':!scripts/check-secret-scan.sh' || true)
+mac_findings=$(git grep -i -E -e "$mac_all" -- ':!scripts/check-secret-scan.sh' || true)
 if test -n "$mac_findings"
 then fail "Found household MAC address in working tree: $mac_findings"
 fi
@@ -54,7 +57,7 @@ pass "No private key blocks found in working tree"
 # 5. Check git commit history if git is available
 if command -v git >/dev/null && test -d ".git"
 then
-   history_macs=$(git log --all -p -i -E -G "$mac_pat" --oneline || true)
+   history_macs=$(git log --all -p -i -E -G "$mac_all" --oneline || true)
    if test -n "$history_macs"
    then fail "Found household MAC in git history: $history_macs"
    fi
@@ -64,7 +67,7 @@ then
    then fail "Found household hostnames/IPs in git history: $history_hosts"
    fi
 
-   history_messages=$(git log --all --grep="$msg_pat" --oneline || true)
+   history_messages=$(git log --all -i -E --grep="$msg_pat" --oneline || true)
    if test -n "$history_messages"
    then fail "Found household identifiers in git commit messages: $history_messages"
    fi

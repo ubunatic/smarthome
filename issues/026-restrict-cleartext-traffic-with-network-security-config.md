@@ -18,7 +18,7 @@ Leaving cleartext traffic globally enabled allows arbitrary unencrypted HTTP tra
 
 - Create `app/src/main/res/xml/network_security_config.xml`.
 - Configure domain-config blocks allowing cleartext traffic only for local networks:
-  - `192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`
+  - `203.0.113.0/16`, `198.19.0.0/8`, `172.16.0.0/12`
   - `*.local`, `localhost`, `*.fritz.box`
 - Remove global `android:usesCleartextTraffic="true"` from `app/src/main/AndroidManifest.xml` and reference `android:networkSecurityConfig="@xml/network_security_config"`.
 
