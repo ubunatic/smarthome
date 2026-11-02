@@ -62,6 +62,16 @@ Other attributes, such as `inkscape:label`, are ignored.
 3. Check the diff: colours and geometry should change only where you edited.
 4. Build and install the debug app to see the result on a device.
 
+## Safe zone
+
+Launchers mask adaptive icons with their own shape and show only about the
+middle 72 of the 108 units. Only the circle of radius 33 around (54,54) is
+always visible. Keep every shape, including half its stroke width, inside it.
+The original top wave reached y≈16 and was clipped on the Huawei launcher; it
+was fixed by scaling the foreground to 0.934 and moving it down 4 units
+(4de7db1). The enlarged DEV badge reaches about 34-35 from the centre. Ticket
+073 adds a `make icons` warning for this.
+
 ## Legacy mask
 
 The legacy PNGs are the composed icon clipped to a rounded square, and a circle
