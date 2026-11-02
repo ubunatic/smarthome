@@ -694,9 +694,9 @@ func TestBuildMagicPacketInvalidMac(t *testing.T) {
 }
 
 func TestWakeOnLanMulti(t *testing.T) {
-	// Test empty list (should be no-op success)
-	if err := webos.WakeOnLanMulti(webos.DefaultBroadcast); err != nil {
-		t.Errorf("expected nil error on empty macs, got %v", err)
+	// Test empty list: nothing is sent and the caller is told no MAC is configured
+	if err := webos.WakeOnLanMulti(webos.DefaultBroadcast); !errors.Is(err, webos.ErrNoMAC) {
+		t.Errorf("expected ErrNoMAC on empty macs, got %v", err)
 	}
 
 	// Test with invalid MAC

@@ -10,9 +10,10 @@ import java.util.concurrent.CompletableFuture
  */
 object WakeOnLan {
 
-    const val DEFAULT_MAC = "00:11:22:33:44:55"
-    const val DEFAULT_OLED_WIRED_MAC = "02:00:00:00:00:01"
-    const val DEFAULT_OLED_WIFI_MAC = "02:00:00:00:00:02"
+    /** Shown when no MAC address is known. Discover the TV (or enter its MAC) first. */
+    const val NO_MAC_HINT =
+        "No TV MAC configured: run TV discovery with the TV on, or set the MAC in TV settings"
+
     const val DEFAULT_BROADCAST_ADDRESS = "255.255.255.255"
     const val DEFAULT_PORT = 9
     val DEFAULT_PORTS = listOf(9, 7)
@@ -49,16 +50,27 @@ object WakeOnLan {
     }
 
     /**
+     * Returns the distinct, non-blank MAC addresses in [macs] in their given order.
+     * Throws [IllegalStateException] with [NO_MAC_HINT] when none are given, so nothing is sent.
+     */
+    fun wakeTargets(macs: List<String?>): List<String> {
+        val targets = macs.mapNotNull { it?.trim()?.ifBlank { null } }.distinct()
+        check(targets.isNotEmpty()) { NO_MAC_HINT }
+        return targets
+    }
+
+    /**
      * Sends a Wake-on-LAN magic packet asynchronously via UDP broadcast.
      */
     fun send(
-        mac: String = DEFAULT_MAC,
+        mac: String,
         broadcastAddress: String = DEFAULT_BROADCAST_ADDRESS,
         port: Int = DEFAULT_PORT,
     ): CompletableFuture<Unit> = send(listOf(mac), broadcastAddress, port)
 
     /**
      * Sends Wake-on-LAN magic packets for multiple MAC addresses asynchronously via UDP broadcast across ports 9 and 7.
+     * Completes exceptionally with [NO_MAC_HINT] when no MAC address is given.
      */
     fun send(
         macs: List<String>,
@@ -69,11 +81,7 @@ object WakeOnLan {
         val future = CompletableFuture<Unit>()
         Thread({
             try {
-                val validMacs = macs.filter { it.isNotBlank() }.distinct()
-                if (validMacs.isEmpty()) {
-                    future.complete(Unit)
-                    return@Thread
-                }
+                val validMacs = wakeTargets(macs)
 
                 val packets = validMacs.map { buildMagicPacket(it) }
 

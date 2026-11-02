@@ -39,6 +39,22 @@ keytool -genkeypair \
   -keyalg RSA -keysize 4096 -validity 10000
 ```
 
+### Debug and release builds
+
+Debug and release builds use different keys and different application IDs, so they never conflict:
+
+- **Debug** (`make install`, `:app:assembleDebug`): signed with Gradle's local
+  `~/.android/debug.keystore` (auto-created). It never uses the release keystore, so `make install`
+  works on a machine without `smarthome-release.jks`. The appId is `com.ubunatic.smarthome.app.debug`
+  and the launcher label is "Smarthome (dev)", so it installs side by side with the release app.
+  Debug data (pairing keys, encrypted credentials) does not carry over from older debug installs,
+  which used the release appId.
+- **Release** (`make release`, `:app:assembleRelease`, `:app:bundleRelease`): requires the keystore
+  variables above and the keystore file. Without them, `make release` fails with an explicit error;
+  the Gradle build also refuses to package an unsigned release.
+- Both builds accept the `smarthome://` deep-link scheme. If both apps are installed, Android may
+  show a chooser when a `smarthome://` link is opened.
+
 ### Signature Schemes (v1 JAR + v2 APK Scheme)
 For standalone distribution and sideloading on Android devices, release APKs must be signed using
 both **v1 (JAR signing)** and **v2 (APK Signature Scheme v2)**. If only v2 is enabled, Android's

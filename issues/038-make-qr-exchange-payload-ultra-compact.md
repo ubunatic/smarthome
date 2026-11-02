@@ -20,7 +20,7 @@ The smaller the QR code payload (fewer characters / bytes), the lower the QR mat
 2. **Optimization Options Implemented**:
    - **Delimited Compact Encodings**:
      - FRITZ!Box: Compact `sh1:<YYYYMMDD>.<salt>.<iv>.<ciphertext>` with RawURLEncoding (no padding) reducing payload size by ~65% over legacy JSON envelopes while keeping backwards compatibility.
-     - TV Configuration: Ultra-compact `tv1:<host>/<compactMAC>[/<name>]` format (e.g. `tv1:192.0.2.120/02:00:00:00:00:02`), as well as supporting dot/plus/semicolon delimiters and `smarthome://tv` deep links.
+     - TV Configuration: Ultra-compact `tv1:<host>/<compactMAC>[/<name>]` format (e.g. `tv1:192.0.2.120/0200000000002`), as well as supporting dot/plus/semicolon delimiters and `smarthome://tv` deep links.
    - **Terminal Density & Fit**: Combined with `termqr` quadrant and sextant renderers, these payloads comfortably fit within $21\times21$ to $33\times33$ QR matrices, producing crisp scans without terminal line-wrapping.
 
 ## 3. Implementation & Verification Plan

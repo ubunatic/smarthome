@@ -12,7 +12,7 @@
 
 When the LG webOS TV is in deep standby or cold off, waking the TV from the mobile app can fail if the app only sends a single UDP Magic Packet to the Wi-Fi MAC address (`02:00:00:00:00:02`), because the TV cuts power to its Wi-Fi card during deep sleep.
 However, our live testing in ticket 054 proved that:
-1. The TV's wired Ethernet interface (`02:00:00:00:00:01`) maintains link power and wakes reliably from deep sleep.
+1. The TV's wired Ethernet interface (`02:00:00:00:00:03`) maintains link power and wakes reliably from deep sleep.
 2. Sending a router-level Wake-on-LAN request via FRITZ!Box TR-064 (`X_AVM-DE_WakeOnLANByMACAddress`) directly from the router switch wakes the TV even when wireless broadcast packets are dropped.
 
 The Android mobile app needs these improvements so "Turn on TV" works reliably in all power states.
@@ -20,7 +20,7 @@ The Android mobile app needs these improvements so "Turn on TV" works reliably i
 ## 2. Technical Findings & Implementation Strategy
 
 1. **Dual-Target MAC Broadcasting (`core/`)**:
-   - In `WakeOnLan.kt` and `WebOsTvClient.kt`: Ensure Magic Packets are constructed and transmitted for all candidate MAC addresses (configured MAC, discovered Wi-Fi MAC `02:00:00:00:00:02`, and wired MAC `02:00:00:00:00:01`).
+   - In `WakeOnLan.kt` and `WebOsTvClient.kt`: Ensure Magic Packets are constructed and transmitted for all candidate MAC addresses (configured MAC, discovered Wi-Fi MAC `02:00:00:00:00:02`, and wired MAC `02:00:00:00:00:03`).
    - Send packet bursts to ports 9 and 7 across local broadcast addresses.
 2. **Router-Assisted WoL Fallback via FRITZ!Box TR-064 (`app/` & `core/`)**:
    - Add `wakeOnLANByMACAddress(mac: String)` to `FritzboxClient.kt` in Kotlin `core/` using TR-064 `Hosts:1` (`X_AVM-DE_WakeOnLANByMACAddress`).

@@ -138,7 +138,7 @@ class TerminalQrScanIntegrationTest {
 
     @Test
     fun `scans TV config payload rendered with sextants and quadrants`() {
-        val tvConfigPayload = """{"type":"smarthome_tv_config","version":1,"host":"192.0.2.120","mac":"02:00:00:00:00:02"}"""
+        val tvConfigPayload = """{"type":"smarthome_tv_config","version":1,"host":"192.0.2.120","mac":"02:00:00:00:00:01"}"""
         val matrix = encodePayloadToMatrix(tvConfigPayload)
 
         for (format in listOf(TerminalQrRasterizer.Format.SEXTANTS, TerminalQrRasterizer.Format.QUADRANTS, TerminalQrRasterizer.Format.HALF_BLOCKS)) {
@@ -149,15 +149,15 @@ class TerminalQrScanIntegrationTest {
             assertEquals(tvConfigPayload, decoded)
             val (tvSettings, _) = TvConfigQrCodec.decode(decoded)
             assertEquals("192.0.2.120", tvSettings.host)
-            assertEquals("02:00:00:00:00:02", tvSettings.mac)
+            assertEquals("02:00:00:00:00:01", tvSettings.mac)
         }
     }
 
     @Test
     fun `scans ultra-compact TV config format tv1 with all terminal formats`() {
-        val tvSettings = TvSettings(host = "192.0.2.120", mac = "02:00:00:00:00:02")
+        val tvSettings = TvSettings(host = "192.0.2.120", mac = "02:00:00:00:00:01")
         val compactPayload = TvConfigQrCodec.encodeCompact(tvSettings, "Living Room TV")
-        assertEquals("tv1:192.0.2.120/02:00:00:00:00:02/Living Room TV", compactPayload)
+        assertEquals("tv1:192.0.2.120/020000000001/Living Room TV", compactPayload)
 
         val matrix = encodePayloadToMatrix(compactPayload)
 

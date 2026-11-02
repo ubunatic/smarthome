@@ -67,21 +67,36 @@ class WakeOnLanTest {
     }
 
     @Test
-    fun `verifies companion OLED MAC address constants`() {
-        assertEquals("02:00:00:00:00:01", WakeOnLan.DEFAULT_OLED_WIRED_MAC)
-        assertEquals("02:00:00:00:00:02", WakeOnLan.DEFAULT_OLED_WIFI_MAC)
+    fun `default ports are 9 and 7`() {
         assertEquals(listOf(9, 7), WakeOnLan.DEFAULT_PORTS)
     }
 
     @Test
-    fun `send with multiple MACs and default ports completes normally`() {
-        val future = WakeOnLan.send(listOf("00:11:22:33:44:55", "02:00:00:00:00:02", "02:00:00:00:00:01"))
-        future.get()
+    fun `wakeTargets keeps distinct non-blank MACs in order`() {
+        val targets = WakeOnLan.wakeTargets(
+            listOf(null, " ", "02:00:00:00:00:01", "02:00:00:00:00:02", "02:00:00:00:00:01"),
+        )
+        assertEquals(listOf("02:00:00:00:00:01", "02:00:00:00:00:02"), targets)
     }
 
     @Test
-    fun `send with empty MACs completes normally`() {
+    fun `wakeTargets without any MAC fails with the discovery hint`() {
+        val error = assertThrows(IllegalStateException::class.java) {
+            WakeOnLan.wakeTargets(listOf(null, ""))
+        }
+        assertEquals(WakeOnLan.NO_MAC_HINT, error.message)
+    }
+
+    @Test
+    fun `send with empty MACs fails and sends nothing`() {
         val future = WakeOnLan.send(emptyList())
+        val error = assertThrows(java.util.concurrent.ExecutionException::class.java) { future.get() }
+        assertEquals(WakeOnLan.NO_MAC_HINT, error.cause?.message)
+    }
+
+    @Test
+    fun `send with a placeholder MAC completes normally`() {
+        val future = WakeOnLan.send(listOf("02:00:00:00:00:01", "02:00:00:00:00:02"))
         future.get()
     }
 }

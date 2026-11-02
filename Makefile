@@ -108,8 +108,12 @@ license-lint: ⚙️  # verify REUSE license compliance
 legal-check: ⚙️ license-lint  # verify legal compliance (REUSE, Impressum, AGPL source links, security config)
 	./scripts/check-legal-compliance.sh
 
-# Headless core/ tests — no Android SDK, no emulator, no real TV needed.
-check: ⚙️ legal-check test-core test-go  # run static analysis and tests
+# Android lint (NewApi is an error for app/) needs the Android SDK; core/ API level is enforced by its compiler flags.
+lint: ⚙️  # run Android lint for app/ (NewApi as error, guards minSdk 26 API use)
+	$(GRADLE_ENV) ./gradlew :app:lintDebug
+
+# Headless core/ tests — no emulator, no real TV needed. Lint needs the Android SDK.
+check: ⚙️ legal-check lint test-core test-go  # run static analysis and tests
 
 test: ⚙️ check  # alias for check
 
@@ -153,14 +157,18 @@ fritzbox-block: ⚙️  # block the configured TV through FRITZ!Box
 fritzbox-unblock: ⚙️  # unblock the configured TV through FRITZ!Box
 	go run ./cmd/smarthome fritzbox unblock
 
+icons: ⚙️  # regenerate launcher icon resources from art/icon/*.svg (needs rsvg-convert)
+	go run ./cmd/icons
+
 # Build and install the Go companion CLI binary.
 install-go: ⚙️  # install the Go binary to GOPATH/bin
 	@go install ./cmd/smarthome
 	@echo "Installed Go binary 'smarthome' to $(shell go env GOPATH)/bin/smarthome"
 
-# Build the debug APK (signed with the release key when present) and push it to a connected device.
+# Build the debug APK (signed with the local debug key, appId com.ubunatic.smarthome.app.debug) and push it
+# to a connected device. Needs no release keystore; only the JDK selection from GRADLE_ENV applies.
 install-app: ⚙️  # build and install the APK on a connected device
-	@$(RELEASE_ENV) ./gradlew -q --console=plain :app:assembleDebug
+	@$(GRADLE_ENV) ./gradlew -q --console=plain :app:assembleDebug
 	@DEVICE=$$(adb devices 2>/dev/null | grep -E '\s+device$$' | head -n 1 | awk '{print $$1}'); \
 	if test -n "$$DEVICE"; then \
 		if adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null 2>&1; then \

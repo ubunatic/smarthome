@@ -17,6 +17,9 @@ type TvConfig struct {
 	Host string `json:"host"`
 	MAC  string `json:"mac"`
 	Name string `json:"name,omitempty"`
+	// WifiMAC and WiredMAC are discovered from the TV (SSAP getinfo) by `tv discover`.
+	WifiMAC  string `json:"wifiMac,omitempty"`
+	WiredMAC string `json:"wiredMac,omitempty"`
 }
 
 // DeviceConfig defines configuration parameters for a network device (e.g. PC, tablet, console).
@@ -117,21 +120,10 @@ func SaveTvConfig(customPath string, cfg *TvConfig) error {
 	return os.WriteFile(path, outBytes, 0o600)
 }
 
-// Known default secondary devices
-const (
-	DefaultExample PCMAC = "02:00:00:00:00:03"
-	DefaultExample PCIP  = "192.0.2.148"
-)
-
-// DefaultDevices returns the built-in device definitions (such as example-pc).
+// DefaultDevices returns the built-in device definitions. None are hardcoded:
+// devices such as example-pc must be saved to config.json before they can be used.
 func DefaultDevices() map[string]*DeviceConfig {
-	return map[string]*DeviceConfig{
-		"example-pc": {
-			Name: "example-pc",
-			MAC:  DefaultExample PCMAC,
-			IP:   DefaultExample PCIP,
-		},
-	}
+	return map[string]*DeviceConfig{}
 }
 
 // LoadDevicesConfig loads the configured devices from config.json merged with DefaultDevices.
@@ -269,6 +261,12 @@ func EncodeTvConfigURI(cfg *TvConfig) string {
 	if cfg.MAC != "" {
 		v.Set("m", CanonicalMAC(cfg.MAC))
 	}
+	if cfg.WifiMAC != "" {
+		v.Set("w", CanonicalMAC(cfg.WifiMAC))
+	}
+	if cfg.WiredMAC != "" {
+		v.Set("r", CanonicalMAC(cfg.WiredMAC))
+	}
 	if cfg.Name != "" {
 		v.Set("n", cfg.Name)
 	}
@@ -285,6 +283,12 @@ func EncodeTvConfigJSON(cfg *TvConfig) (string, error) {
 		"version": 1,
 		"host":    strings.TrimSpace(cfg.Host),
 		"mac":     CanonicalMAC(cfg.MAC),
+	}
+	if cfg.WifiMAC != "" {
+		envelope["wifiMac"] = CanonicalMAC(cfg.WifiMAC)
+	}
+	if cfg.WiredMAC != "" {
+		envelope["wiredMac"] = CanonicalMAC(cfg.WiredMAC)
 	}
 	if cfg.Name != "" {
 		envelope["name"] = cfg.Name
@@ -334,7 +338,7 @@ func DecodeTvConfig(payload string) (*TvConfig, error) {
 				name = parts[2]
 			}
 		} else if strings.Contains(rest, ".") {
-			// Dot delimited: e.g. 192.0.2.120.02:00:00:00:00:02[.Name]
+			// Dot delimited: e.g. 192.0.2.120.020000000001[.Name]
 			// The MAC is a 12-hex string (or 6 octets with colons/dashes)
 			parts := strings.Split(rest, ".")
 			// Look for part with 12 hex chars or MAC format
@@ -389,22 +393,32 @@ func DecodeTvConfig(payload string) (*TvConfig, error) {
 		if host == "" && mac == "" {
 			return nil, errors.New("deep link has empty host and mac")
 		}
-		return &TvConfig{Host: host, MAC: mac, Name: name}, nil
+		return &TvConfig{
+			Host:     host,
+			MAC:      mac,
+			Name:     name,
+			WifiMAC:  CanonicalMAC(q.Get("w")),
+			WiredMAC: CanonicalMAC(q.Get("r")),
+		}, nil
 	}
 
 	// Try JSON parsing
 	var env struct {
-		Type    string `json:"type"`
-		Version int    `json:"version"`
-		Host    string `json:"host"`
-		MAC     string `json:"mac"`
-		Name    string `json:"name"`
+		Type     string `json:"type"`
+		Version  int    `json:"version"`
+		Host     string `json:"host"`
+		MAC      string `json:"mac"`
+		Name     string `json:"name"`
+		WifiMAC  string `json:"wifiMac"`
+		WiredMAC string `json:"wiredMac"`
 	}
 	if err := json.Unmarshal([]byte(clean), &env); err == nil && (env.Host != "" || env.MAC != "") {
 		return &TvConfig{
-			Host: env.Host,
-			MAC:  CanonicalMAC(env.MAC),
-			Name: env.Name,
+			Host:     env.Host,
+			MAC:      CanonicalMAC(env.MAC),
+			Name:     env.Name,
+			WifiMAC:  CanonicalMAC(env.WifiMAC),
+			WiredMAC: CanonicalMAC(env.WiredMAC),
 		}, nil
 	}
 

@@ -172,12 +172,13 @@ func (c *Client) TurnOff(ctx context.Context) error {
 }
 
 // TurnOn sends a Wake-on-LAN Magic Packet to wake the TV.
-// If mac is empty, DefaultMAC is used.
+// It returns ErrNoMAC when mac is empty; nothing is sent in that case.
 func (c *Client) TurnOn(mac string) error {
-	if mac == "" {
-		mac = DefaultMAC
+	targets, err := WakeTargets(mac)
+	if err != nil {
+		return err
 	}
-	return WakeOnLan(mac, DefaultBroadcast)
+	return WakeOnLan(targets[0], DefaultBroadcast)
 }
 
 // Play pairs (reusing a stored key when available) and sends
@@ -474,5 +475,3 @@ func (c *Client) GetNowPlaying(ctx context.Context) (*NowPlayingInfo, error) {
 		Subtitle: appID,
 	}, nil
 }
-
-

@@ -258,7 +258,7 @@ func TestTR064_GetSpecificHostEntryByMAC(t *testing.T) {
 		if err != nil {
 			t.Fatalf("reading body: %v", err)
 		}
-		if !strings.Contains(string(body), "<NewMACAddress>02:00:00:00:00:02</NewMACAddress>") {
+		if !strings.Contains(string(body), "<NewMACAddress>02:00:00:00:00:01</NewMACAddress>") {
 			t.Errorf("Expected MAC in body, got: %s", string(body))
 		}
 
@@ -269,7 +269,7 @@ func TestTR064_GetSpecificHostEntryByMAC(t *testing.T) {
 <NewIPAddress>198.51.100.50</NewIPAddress>
 <NewAddressSource>DHCP</NewAddressSource>
 <NewLeaseTimeRemaining>86400</NewLeaseTimeRemaining>
-<NewMACAddress>02:00:00:00:00:02</NewMACAddress>
+<NewMACAddress>02:00:00:00:00:01</NewMACAddress>
 <NewHostName>LG-webOS-TV</NewHostName>
 <NewInterfaceType>Ethernet</NewInterfaceType>
 <NewActive>1</NewActive>
@@ -283,7 +283,7 @@ func TestTR064_GetSpecificHostEntryByMAC(t *testing.T) {
 	defer ts.Close()
 
 	client := fritzbox.NewTR064Client(ts.URL, "admin", "secret")
-	hostEntry, err := client.GetSpecificHostEntryByMAC(context.Background(), "02:00:00:00:00:02")
+	hostEntry, err := client.GetSpecificHostEntryByMAC(context.Background(), "02:00:00:00:00:01")
 	if err != nil {
 		t.Fatalf("GetSpecificHostEntryByMAC failed: %v", err)
 	}
@@ -291,8 +291,8 @@ func TestTR064_GetSpecificHostEntryByMAC(t *testing.T) {
 	if hostEntry.IPAddress != "198.51.100.50" {
 		t.Errorf("Expected IP 198.51.100.50, got %s", hostEntry.IPAddress)
 	}
-	if hostEntry.MACAddress != "02:00:00:00:00:02" {
-		t.Errorf("Expected MAC 02:00:00:00:00:02, got %s", hostEntry.MACAddress)
+	if hostEntry.MACAddress != "02:00:00:00:00:01" {
+		t.Errorf("Expected MAC 02:00:00:00:00:01, got %s", hostEntry.MACAddress)
 	}
 	if hostEntry.HostName != "LG-webOS-TV" {
 		t.Errorf("Expected HostName LG-webOS-TV, got %s", hostEntry.HostName)

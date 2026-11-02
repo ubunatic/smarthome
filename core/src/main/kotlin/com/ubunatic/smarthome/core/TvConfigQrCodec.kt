@@ -9,8 +9,9 @@ import java.net.URLEncoder
  * Codec to encode and decode TV configuration payloads for QR sharing and deep links.
  * Supports:
  * 1. Compact format: `tv1:host/mac[/name]`, `tv1:host+mac[+name]`, `tv1:host;mac[;name]`, `tv1:host.mac[.name]`
- * 2. Deep link URI: `smarthome://tv?h=...&m=...[&n=...]`
- * 3. JSON envelope: `{"type":"smarthome_tv_config","version":1,"host":"...","mac":"...","name":"..."}`
+ *    (primary MAC only; keeps the QR short)
+ * 2. Deep link URI: `smarthome://tv?h=...&m=...[&w=...][&r=...][&n=...]` (w = Wi-Fi MAC, r = wired MAC)
+ * 3. JSON envelope: `{"type":"smarthome_tv_config","version":1,"host":"...","mac":"...","wifiMac":"...","wiredMac":"...","name":"..."}`
  */
 object TvConfigQrCodec {
 
@@ -42,6 +43,12 @@ object TvConfigQrCodec {
         if (settings.mac.isNotBlank()) {
             params.add("m=${URLEncoder.encode(canonicalMac(settings.mac), "UTF-8")}")
         }
+        settings.wifiMac?.takeIf { it.isNotBlank() }?.let {
+            params.add("w=${URLEncoder.encode(canonicalMac(it), "UTF-8")}")
+        }
+        settings.wiredMac?.takeIf { it.isNotBlank() }?.let {
+            params.add("r=${URLEncoder.encode(canonicalMac(it), "UTF-8")}")
+        }
         if (!name.isNullOrBlank()) {
             params.add("n=${URLEncoder.encode(name.trim(), "UTF-8")}")
         }
@@ -57,6 +64,8 @@ object TvConfigQrCodec {
             .put("version", VERSION)
             .put("host", settings.host.trim())
             .put("mac", canonicalMac(settings.mac))
+        settings.wifiMac?.takeIf { it.isNotBlank() }?.let { json.put("wifiMac", canonicalMac(it)) }
+        settings.wiredMac?.takeIf { it.isNotBlank() }?.let { json.put("wiredMac", canonicalMac(it)) }
         if (!name.isNullOrBlank()) {
             json.put("name", name.trim())
         }
@@ -123,7 +132,7 @@ object TvConfigQrCodec {
             }
 
             require(host.isNotBlank() || mac.isNotBlank()) { "TV config payload has empty host and mac" }
-            return TvSettings(host = host, mac = mac.ifBlank { TvSettings.DEFAULT_MAC }) to name
+            return TvSettings(host = host, mac = mac) to name
         }
 
         // 2. Deep link URI (smarthome://tv?...)
@@ -138,10 +147,12 @@ object TvConfigQrCodec {
             }
             val host = params["h"] ?: params["host"] ?: ""
             val mac = canonicalMac(params["m"] ?: params["mac"] ?: "")
+            val wifiMac = canonicalMac(params["w"] ?: params["wifiMac"] ?: "").ifBlank { null }
+            val wiredMac = canonicalMac(params["r"] ?: params["wiredMac"] ?: "").ifBlank { null }
             val name = (params["n"] ?: params["name"])?.ifBlank { null }
 
             require(host.isNotBlank() || mac.isNotBlank()) { "TV deep link has empty host and mac" }
-            return TvSettings(host = host, mac = mac.ifBlank { TvSettings.DEFAULT_MAC }) to name
+            return TvSettings(host = host, mac = mac, wifiMac = wifiMac, wiredMac = wiredMac) to name
         }
 
         // 3. JSON envelope
@@ -149,9 +160,11 @@ object TvConfigQrCodec {
             val json = JSONObject(clean)
             val host = json.optString("host", "")
             val mac = canonicalMac(json.optString("mac", ""))
+            val wifiMac = canonicalMac(json.optString("wifiMac", "")).ifBlank { null }
+            val wiredMac = canonicalMac(json.optString("wiredMac", "")).ifBlank { null }
             val name = if (json.has("name")) json.getString("name").ifBlank { null } else null
             require(host.isNotBlank() || mac.isNotBlank()) { "JSON TV config has empty host and mac" }
-            TvSettings(host = host, mac = mac.ifBlank { TvSettings.DEFAULT_MAC }) to name
+            TvSettings(host = host, mac = mac, wifiMac = wifiMac, wiredMac = wiredMac) to name
         } catch (e: Exception) {
             throw IllegalArgumentException("Unrecognized TV config payload format: $clean", e)
         }

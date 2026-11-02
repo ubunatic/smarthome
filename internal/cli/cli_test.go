@@ -354,8 +354,10 @@ func TestFritzboxCommand(t *testing.T) {
 			t.Errorf("expected bonus time output, got: %s", buf.String())
 		}
 
-		// Status with --device example-pc
-		// (Mock server expects 02:00:00:00:00:03 for example-pc, or returns the mock response)
+		// Status with --device example-pc: the device must be saved first, no built-in default exists
+		if err := webos.SaveDeviceConfig(mockCredsPath, "example-pc", &webos.DeviceConfig{Name: "example-pc", MAC: "02:00:00:00:00:03", IP: "192.0.2.10"}); err != nil {
+			t.Fatalf("SaveDeviceConfig failed: %v", err)
+		}
 		buf.Reset()
 		cmd = NewRootCmd()
 		cmd.SetOut(buf)

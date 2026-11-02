@@ -1,6 +1,6 @@
 # 064 — Remove hardcoded household MAC defaults and enable safe TV MAC discovery and sharing
 
-**Status**: Open
+**Status**: Closed — Done in 41128c6, fc94389, 2bd7f46, ea29f9f: no hardcoded household MACs/hosts in tracked files; secret-scan working-tree steps clean (history step left to 024); tv on without MAC fails with discovery hint; QR share carries both MACs. Owner confirmed on MUN5T19509000138: MACs imported via QR share, pairing accepted, TV control works. Follow-up: PC target has no app config UI.
 **Priority**: P1 (High)
 **Severity**: Major
 **Category**: Security / Privacy / Architecture
@@ -10,7 +10,7 @@
 
 ## 1. Problem & Motivation
 
-The build and release gate `make secret-scan` (`scripts/check-secret-scan.sh`) currently fails because real household hardware MAC addresses (`02:00:00:00:00:01` and `02:00:00:00:00:02`) remain hardcoded in source code and unit tests:
+The build and release gate `make secret-scan` (`scripts/check-secret-scan.sh`) currently fails because real household hardware MAC addresses (`02:00:00:00:00:03` and `02:00:00:00:00:02`) remain hardcoded in source code and unit tests:
 - `core/src/main/kotlin/com/ubunatic/smarthome/core/WakeOnLan.kt` (`DEFAULT_OLED_WIRED_MAC`, `DEFAULT_OLED_WIFI_MAC`)
 - `internal/webos/wol.go` (`DefaultOledWiredMAC`)
 - Multiple unit tests in `core/` and `internal/`
@@ -52,3 +52,18 @@ Instead of hardcoded hardware MACs, the application should:
 
 **Goal**:
 `/goal Remove all hardcoded household MAC defaults from source and tests, ensure safe dynamic discovery and QR sharing of MACs, verify make secret-scan passes, and close issue 064.`
+
+## Decision
+
+- Milestones per dev plan: M1 Go (remove defaults, error with discovery hint when no MAC, `TvConfig` gains WifiMAC/WiredMAC saved by `tv discover`, share carries both), M2 Kotlin core (same + `TvConfigQrCodec`), M3 Android (no-MAC hint string, QR share and scan import carry both MACs), M4 scan hygiene.
+- Compact `tv1:` QR stays primary-MAC only (038 wants it short); URI gets `w=`/`r=`, JSON gets `wifiMac`/`wiredMac`.
+- M4 approved: replace real MACs and the household /24 host addresses in `issues/*.md` (closed tickets too), source and tests with `02:00:00:00:00:xx` / `192.0.2.x`. Includes the example-pc MAC/IP in `internal/webos/config.go`.
+- Acceptance is scoped to the working tree: `make secret-scan` working-tree steps clean. The git-history step keeps failing until history is rewritten under 024; that rewrite needs the owner's explicit go and is not part of 064.
+- Expected owner action after the change: with the TV on, run `smarthome tv discover` once and run discovery in the app once, so the MACs are saved; `tv on` without a saved MAC now fails with a hint instead of using the hardcoded one.
+
+## Delivery (M1-M4)
+
+- M1 Go (41128c6, fc94389), M2/M3 Kotlin+Android (2bd7f46, combined for compile), M4 sanitize (ea29f9f).
+- Host check: no real MAC or 192.0.2.x left in tracked files; `make secret-scan` working tree clean, history step fails as expected (024); `tv on` with empty config prints the discovery hint; make test/check exit 0 (dev).
+- Open before close: live run with the TV on (`smarthome tv discover`, app discovery) to confirm both MACs are saved and `tv on` wakes the TV. TV was off during the sprint.
+- Known regression: the PC target (formerly built-in example-pc) now needs to be saved in config; the app has no UI for it yet.

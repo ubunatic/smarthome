@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     width="108" height="108" viewBox="0 0 108 108">
+  <metadata id="meta"><rdf:RDF/></metadata>
+  <defs id="defs"/>
+  <g id="base" inkscape:groupmode="layer" inkscape:label="base" transform="translate(2,4)">
+    <path id="stroked" d="m10 10 l5 0 h-5 z" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-opacity="0.5"/>
+    <g id="scaled" transform="scale(2)" style="stroke:#fff;fill:none">
+      <circle id="ring" cx="5" cy="5" r="2" stroke-width="1"/>
+    </g>
+    <rect id="box" x="1" y="1" width="4" height="3" style="fill:#14b8a6;stroke:none"/>
+    <path id="hidden" d="M0 0 L1 1" style="display:none" stroke="#000"/>
+    <path id="curves" d="M20,20 c 5,0 5,5 0,5 s -5,5 -10,0 Q 1 1 2 2 t 3 3 A 2 2 0 0 1 9 9" stroke="#ff0000" fill="none"/>
+  </g>
+  <g id="empty"/>
+</svg>

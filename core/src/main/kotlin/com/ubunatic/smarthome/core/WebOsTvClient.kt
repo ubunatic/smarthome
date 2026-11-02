@@ -93,14 +93,13 @@ class WebOsTvClient(
     /** Pairs (reusing a stored key when available), then sends `ssap://system/turnOff`. */
     fun turnOff(): CompletableFuture<Unit> = sendRequest("turnOff", SsapProtocol.URI_TURN_OFF)
 
-    /** Sends a Wake-on-LAN Magic Packet to turn the TV on. */
-    fun turnOn(mac: String = WakeOnLan.DEFAULT_MAC): CompletableFuture<Unit> =
-        WakeOnLan.send(mac = mac)
+    /** Sends a Wake-on-LAN Magic Packet to turn the TV on. Fails with [WakeOnLan.NO_MAC_HINT] if [mac] is blank. */
+    fun turnOn(mac: String): CompletableFuture<Unit> =
+        WakeOnLan.send(macs = WakeOnLan.wakeTargets(listOf(mac)))
 
     /** Sends Wake-on-LAN Magic Packets for multiple MAC addresses to turn the TV on. */
     fun turnOn(macs: List<String>): CompletableFuture<Unit> =
         WakeOnLan.send(macs = macs)
-
 
     /** Pairs (reusing a stored key when available), then sends `ssap://media.controls/play`. */
     fun play(): CompletableFuture<Unit> = sendRequest("play", SsapProtocol.URI_PLAY)

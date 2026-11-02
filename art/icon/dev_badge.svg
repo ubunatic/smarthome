@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- DEV badge overlay for debug builds. Composed onto the release foreground by `make icons`. See README.md. -->
+
+<svg
+   width="108"
+   height="108"
+   viewBox="0 0 108 108"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="dev_badge.svg"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="8.1111111"
+     inkscape:cx="58.006849"
+     inkscape:cy="67.315068"
+     inkscape:window-width="1920"
+     inkscape:window-height="1131"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="badge" />
+  <g
+     id="badge"
+     inkscape:groupmode="layer"
+     inkscape:label="badge">
+    <!-- Amber disc at the lower right, centre (69,69) radius 11, inside the adaptive safe zone. -->
+    <path
+       id="badge-disc"
+       d="m 55.917493,69 a 13.082507,13.082507 0 1 0 26.165014,0 13.082507,13.082507 0 1 0 -26.165014,0 z"
+       fill="#f59e0b"
+       stroke="#0f172a"
+       stroke-width="1.58448" />
+    <!-- Thick dark "DEV" letters drawn as strokes. -->
+    <g
+       id="g1">
+      <path
+         id="badge-d"
+         d="m 60.2,65.5 v 7 h 2.2 q 2.2,0 2.2,-3.5 0,-3.5 -2.2,-3.5 z"
+         fill="none"
+         stroke="#0f172a"
+         stroke-width="2.2"
+         stroke-linejoin="round"
+         style="stroke-linecap:round" />
+      <path
+         id="badge-e"
+         d="m 70.860272,65.5 h -3.3 v 7 h 3.3 m -3.3,-3.5 h 2.7"
+         fill="none"
+         stroke="#0f172a"
+         stroke-width="2.2"
+         style="stroke-linecap:round;stroke-linejoin:round" />
+      <path
+         id="badge-v"
+         d="m 73.78356,65.5 2.5,7 2.5,-7"
+         fill="none"
+         stroke="#0f172a"
+         stroke-width="2.2"
+         stroke-linejoin="round"
+         style="stroke-linecap:round;stroke-linejoin:round" />
+    </g>
+  </g>
+</svg>
