@@ -29,3 +29,9 @@
 - Exposure is privacy only (device MACs, private LAN subnet, home hostname), no credentials.
 - Options: (a) filter-repo rewrite + force push (owner must lift branch protection; ~158 hashes and both tags change; PR ref, mirror and clones keep old objects); (b) scanner allowlist of the 31 known historical commits so new leaks still fail.
 - Advisor recommendation: (b). Awaiting owner decision.
+
+## Decision
+
+- 2026-11-02 owner chose (a): rewrite history with `git filter-repo --replace-text` and force push.
+- Execution plan: the rewrite is prepared and verified in a separate fresh mirror clone (never in the working checkout); `make secret-scan` must pass fully there. Values are replaced with the same placeholders as 064 (`02:00:00:00:00:xx`, `192.0.2.x`, a neutral hostname); commit messages included. Tags v0.1.1/v0.1.2 are rewritten too.
+- Force push happens only after the owner lifts branch protection on `main` and gives a separate go for the push. Afterwards: re-sync the working clone, the other machine and the GitHub mirror; ask Forgejo/Codeberg support or delete PR refs if old objects must go.
