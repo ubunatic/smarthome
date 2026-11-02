@@ -64,6 +64,6 @@ Instead of hardcoded hardware MACs, the application should:
 ## Delivery (M1-M4)
 
 - M1 Go (41128c6, fc94389), M2/M3 Kotlin+Android (2bd7f46, combined for compile), M4 sanitize (ea29f9f).
-- Host check: no real MAC or 192.0.2.x left in tracked files; `make secret-scan` working tree clean, history step fails as expected (024); `tv on` with empty config prints the discovery hint; make test/check exit 0 (dev).
+- Host check: no real MAC or household LAN address left in tracked files; `make secret-scan` working tree clean, history step fails as expected (024); `tv on` with empty config prints the discovery hint; make test/check exit 0 (dev).
 - Open before close: live run with the TV on (`smarthome tv discover`, app discovery) to confirm both MACs are saved and `tv on` wakes the TV. TV was off during the sprint.
 - Known regression: the PC target (formerly built-in example-pc) now needs to be saved in config; the app has no UI for it yet.
