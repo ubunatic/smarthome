@@ -19,3 +19,13 @@
 - Report: commit ranges and whether they are already on origin.
 - Owner decision recorded under `## Decision`.
 - After the chosen fix, `make secret-scan` passes fully.
+
+## Findings (2026-11-02, read-only audit adv070)
+
+- Working tree: one subnet literal in the 064 delivery note (written by the host) made step 3 fail first; fixed in dbb90c1. Working-tree steps now pass.
+- History: 31 distinct commits match (MAC 13, host 23, one commit message: ea29f9f). 27 add values, 4 only remove them (accddba, 41128c6, 2bd7f46, ea29f9f).
+- 024's rewrite was complete: nothing before its close (0075951, 2026-09-04) matches. The values were re-introduced afterwards (030-033, 051-057, 061, 064, 065 work), from a1f379d onward.
+- All 31 are on origin/main and in tags v0.1.1 and v0.1.2; Forgejo PR ref refs/pull/1/head also holds them.
+- Exposure is privacy only (device MACs, private LAN subnet, home hostname), no credentials.
+- Options: (a) filter-repo rewrite + force push (owner must lift branch protection; ~158 hashes and both tags change; PR ref, mirror and clones keep old objects); (b) scanner allowlist of the 31 known historical commits so new leaks still fail.
+- Advisor recommendation: (b). Awaiting owner decision.
