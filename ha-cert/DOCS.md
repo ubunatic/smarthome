@@ -18,18 +18,23 @@ ports are needed. The certificate is written to `/ssl/fullchain.pem` and
 ## Use
 
 1. Start with `staging` on and check the log.
-2. Turn `staging` off and start again.
+2. Turn `staging` off and restart the app. Once it has installed the
+   certificate, it restarts Home Assistant.
 3. In Settings > System > Network > HTTP server, set the two files and port 443.
    Home Assistant restarts. Open it over HTTPS and confirm the settings within
    5 minutes, or they are reverted.
-4. Renewal needs two automations:
-   - Restart this app every night. It renews when less than a third of the
-     lifetime is left.
-   - Restart Home Assistant once a week, because it only loads the certificate
-     when it starts.
-5. A failed renewal only shows in this app's log, and Let's Encrypt sends no
-   expiry emails. Add the **Certificate Expiry** integration for your host and
-   port 443, with an automation that notifies you below 14 days.
+4. Leave the app running, with **Start on boot** on. It checks when it starts
+   and every night at 03:00, and renews when less than a third of the lifetime
+   is left. No automations are needed.
+
+After installing a new certificate the app restarts Home Assistant, which only
+loads certificates when it starts. If renewal fails, a notification appears in
+Home Assistant. It does not warn you if the app itself is stopped.
+
+### Updating from 0.1.0
+
+Turn **Start on boot** on and start the app; it restarts Home Assistant once.
+Delete any automations that restart this app or Home Assistant for renewal.
 
 ## Command line
 

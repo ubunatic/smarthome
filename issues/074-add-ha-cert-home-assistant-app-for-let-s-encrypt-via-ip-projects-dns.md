@@ -23,4 +23,5 @@ the DNS challenge. The official Let's Encrypt app has no IP-Projects provider.
 - [x] Image build on amd64, arm64 cross-compile
 - [x] Push, add the repository in Home Assistant, staging run on the Pi
 - [x] Real certificate installed and served over HTTPS (2026-12-29)
+- [x] 0.2.0: nightly check, Home Assistant restart after renewal, failure notification
 - [ ] Check that a renewal is picked up (first due about 2027-02-27)

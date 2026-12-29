@@ -10,11 +10,13 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -149,5 +151,51 @@ func TestLoad(t *testing.T) {
 	want := config{Domain: "ha.xn--bcher-kva.example", PropagationSeconds: 120, Staging: true}
 	if cfg != want {
 		t.Errorf("got %+v, want %+v", cfg, want)
+	}
+}
+
+func TestReport(t *testing.T) {
+	var calls []string
+	var fail bool
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls = append(calls, r.URL.Path)
+		if r.Header.Get("Authorization") != "Bearer t" {
+			t.Errorf("Authorization %q", r.Header.Get("Authorization"))
+		}
+		if fail && r.URL.Path == "/homeassistant/restart" {
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+	}))
+	defer api.Close()
+	ha := homeAssistant{url: api.URL + "/", token: "t"}
+	dir := t.TempDir()
+	installed, loaded := filepath.Join(dir, "fullchain.pem"), filepath.Join(dir, "loaded.pem")
+	const restart, create, dismiss = "/homeassistant/restart", "/persistent_notification/create", "/persistent_notification/dismiss"
+	step := func(name string, failure error, want ...string) {
+		calls = nil
+		ha.report(context.Background(), failure, installed, loaded)
+		if !slices.Equal(calls, want) {
+			t.Errorf("%s: calls %q, want %q", name, calls, want)
+		}
+	}
+	step("nothing installed", nil, dismiss)
+	if err := os.WriteFile(installed, []byte("new"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	step("renewal failed", errors.New("boom"), create)
+	fail = true
+	step("restart fails", nil, restart, create)
+	fail = false
+	step("restart is retried", nil, restart, dismiss)
+	step("already loaded", nil, dismiss)
+}
+
+func TestNext(t *testing.T) {
+	at := time.Date(0, 1, 1, 3, 0, 0, 0, time.UTC)
+	day := func(d, h int) time.Time { return time.Date(2027, 1, d, h, 0, 0, 0, time.UTC) }
+	for now, want := range map[time.Time]time.Time{day(1, 1): day(1, 3), day(1, 3): day(2, 3), day(1, 9): day(2, 3)} {
+		if got := next(now, at); !got.Equal(want) {
+			t.Errorf("next(%v) = %v, want %v", now, got, want)
+		}
 	}
 }

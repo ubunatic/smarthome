@@ -1,13 +1,14 @@
 name: "Let's Encrypt (IP-Projects)"
-version: "0.1.0"
+version: "0.2.0"
 slug: ipp_letsencrypt
 url: https://codeberg.org/ubunatic/smarthome/src/branch/main/ha-cert
 description: Get and renew a certificate using the IP-Projects ACME DNS API
 arch:
   - aarch64
   - amd64
-startup: once
-boot: manual
+startup: application
+boot: auto
+homeassistant_api: true
 map:
   - type: ssl
     read_only: false

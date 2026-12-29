@@ -1,5 +1,5 @@
 // Command ha-cert gets or renews a Let's Encrypt certificate using the
-// IP-Projects ACME DNS API, installs it and exits.
+// IP-Projects ACME DNS API and installs it, once or daily.
 package main
 
 import (
@@ -14,10 +14,13 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
+	_ "time/tzdata" // the image has no time zone database
 
 	"github.com/go-acme/lego/v5/acme"
 	"github.com/go-acme/lego/v5/certcrypto"
@@ -198,10 +201,20 @@ func install(bundle, out string) error {
 	if chain == nil || key == nil {
 		return fmt.Errorf("incomplete bundle %s", bundle)
 	}
-	if err := replace(filepath.Join(out, "privkey.pem"), key); err != nil {
+	keyPath, chainPath := filepath.Join(out, "privkey.pem"), filepath.Join(out, "fullchain.pem")
+	if holds(keyPath, key) && holds(chainPath, chain) {
+		return nil
+	}
+	if err := replace(keyPath, key); err != nil {
 		return err
 	}
-	return replace(filepath.Join(out, "fullchain.pem"), chain)
+	return replace(chainPath, chain)
+}
+
+// holds reports whether the file has exactly this content.
+func holds(path string, data []byte) bool {
+	old, err := os.ReadFile(path)
+	return err == nil && bytes.Equal(old, data)
 }
 
 func run(ctx context.Context, cfg config, ep endpoints, state, out string) error {
@@ -252,34 +265,52 @@ func load(path string) (config, error) {
 }
 
 func command() *cobra.Command {
-	var path, state, out string
+	var path, state, out, at string
 	cmd := &cobra.Command{
 		Use:          "ha-cert",
 		Short:        "Get or renew a certificate using the IP-Projects ACME DNS API",
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg, err := load(path)
+			once := func() error {
+				cfg, err := load(path)
+				if err != nil {
+					return err
+				}
+				ep := endpoints{ca: lego.DirectoryURLLetsEncrypt, dns: ipProjectsAPI}
+				if cfg.Staging {
+					ep.ca = lego.DirectoryURLLetsEncryptStaging
+				}
+				ctx, cancel := context.WithTimeout(cmd.Context(), 30*time.Minute)
+				defer cancel()
+				return run(ctx, cfg, ep, state, out)
+			}
+			if at == "" {
+				return once()
+			}
+			clock, err := time.Parse("15:04", at)
 			if err != nil {
-				return err
+				return fmt.Errorf("--daily: %w", err)
 			}
-			ep := endpoints{ca: lego.DirectoryURLLetsEncrypt, dns: ipProjectsAPI}
-			if cfg.Staging {
-				ep.ca = lego.DirectoryURLLetsEncryptStaging
-			}
-			ctx, cancel := context.WithTimeout(cmd.Context(), 30*time.Minute)
-			defer cancel()
-			return run(ctx, cfg, ep, state, out)
+			ha := homeAssistant{url: supervisorServices, token: os.Getenv("SUPERVISOR_TOKEN")}
+			daily(cmd.Context(), clock, func() {
+				ha.report(cmd.Context(), once(), filepath.Join(out, "fullchain.pem"), filepath.Join(state, "loaded.pem"))
+			})
+			return nil
 		},
 	}
 	cmd.Flags().StringVar(&path, "config", "/data/options.json", "JSON configuration file")
 	cmd.Flags().StringVar(&state, "state", "/data", "directory for the account key and certificates")
 	cmd.Flags().StringVar(&out, "out", "/ssl", "directory for fullchain.pem and privkey.pem")
+	cmd.Flags().StringVar(&at, "daily", "", "keep running and check every day at this time (HH:MM)")
 	return cmd
 }
 
 func main() {
-	if err := command().Execute(); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := command().ExecuteContext(ctx); err != nil {
+		stop()
 		os.Exit(1)
 	}
 }
