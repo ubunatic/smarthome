@@ -21,5 +21,6 @@ the DNS challenge. The official Let's Encrypt app has no IP-Projects provider.
 ## 3. Implementation & Verification Plan
 - [x] Issue and reuse test against a local Pebble server and a fake DNS API (`PEBBLE_URL`)
 - [x] Image build on amd64, arm64 cross-compile
-- [ ] Push, add the repository in Home Assistant, staging run on the Pi
-- [ ] Real certificate, and check that a renewal is picked up
+- [x] Push, add the repository in Home Assistant, staging run on the Pi
+- [x] Real certificate installed and served over HTTPS (2026-12-29)
+- [ ] Check that a renewal is picked up (first due about 2027-02-27)
