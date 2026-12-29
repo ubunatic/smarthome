@@ -17,3 +17,7 @@ local.properties
 # harnez issue-index lock files
 /issues/README.md.lock
 /issues/.reserve.lock
+
+# ha-cert binary and local config with the API key
+/ha-cert/ha-cert
+/ha-cert/options.json
