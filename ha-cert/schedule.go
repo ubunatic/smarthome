@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -15,6 +16,27 @@ const (
 	supervisorServices = "http://supervisor/core/api/services/"
 	notificationID     = "ha_cert"
 )
+
+// statusError is an unsuccessful answer to a service call.
+type statusError struct {
+	service string
+	code    int
+}
+
+func (e statusError) Error() string {
+	return fmt.Sprintf("%s: %d %s", e.service, e.code, http.StatusText(e.code))
+}
+
+// restarting reports whether a failed restart call means that Home Assistant
+// went down before it could answer, which the Supervisor reports as a gateway
+// error.
+func restarting(err error) bool {
+	var status statusError
+	if errors.As(err, &status) {
+		return status.code == http.StatusBadGateway || status.code == http.StatusGatewayTimeout
+	}
+	return errors.Is(err, context.DeadlineExceeded)
+}
 
 // homeAssistant calls Home Assistant services through the Supervisor. Without a
 // token, as on the command line, it does nothing.
@@ -42,7 +64,7 @@ func (h homeAssistant) call(ctx context.Context, service string, data map[string
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: %s", service, res.Status)
+		return statusError{service, res.StatusCode}
 	}
 	return nil
 }
@@ -73,7 +95,8 @@ func (h homeAssistant) report(ctx context.Context, failure error, installed, loa
 	cert, err := os.ReadFile(installed)
 	if err == nil && !holds(loaded, cert) {
 		log.Print("Restarting Home Assistant to load the certificate.")
-		if err := h.call(ctx, "homeassistant/restart", nil); err != nil {
+		err := h.call(ctx, "homeassistant/restart", nil)
+		if err != nil && !restarting(err) {
 			log.Printf("Restart failed: %v", err)
 			h.notify(ctx, "A new certificate is installed. Restart Home Assistant to load it.")
 			return
@@ -81,6 +104,8 @@ func (h homeAssistant) report(ctx context.Context, failure error, installed, loa
 		if err := replace(loaded, cert); err != nil {
 			log.Printf("Error: %v", err)
 		}
+		// Home Assistant is going down, which also drops its notifications.
+		return
 	}
 	if err := h.call(ctx, "persistent_notification/dismiss", map[string]string{"notification_id": notificationID}); err != nil {
 		log.Printf("Dismissing notification failed: %v", err)

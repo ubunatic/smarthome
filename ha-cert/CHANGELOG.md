@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Fixes a nightly restart of Home Assistant: a `502` answer to the restart
+  call now counts as restarting. Restarts once more after this update.
+
 ## 0.2.0
 
 - Keeps running and checks every night at 03:00.

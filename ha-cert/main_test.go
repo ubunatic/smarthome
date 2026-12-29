@@ -156,14 +156,14 @@ func TestLoad(t *testing.T) {
 
 func TestReport(t *testing.T) {
 	var calls []string
-	var fail bool
+	var status int // answer to a restart call
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls = append(calls, r.URL.Path)
 		if r.Header.Get("Authorization") != "Bearer t" {
 			t.Errorf("Authorization %q", r.Header.Get("Authorization"))
 		}
-		if fail && r.URL.Path == "/homeassistant/restart" {
-			w.WriteHeader(http.StatusInternalServerError)
+		if status != 0 && r.URL.Path == "/homeassistant/restart" {
+			w.WriteHeader(status)
 		}
 	}))
 	defer api.Close()
@@ -183,11 +183,17 @@ func TestReport(t *testing.T) {
 		t.Fatal(err)
 	}
 	step("renewal failed", errors.New("boom"), create)
-	fail = true
+	status = http.StatusInternalServerError
 	step("restart fails", nil, restart, create)
-	fail = false
-	step("restart is retried", nil, restart, dismiss)
+	status = 0
+	step("restart is retried", nil, restart)
 	step("already loaded", nil, dismiss)
+	if err := os.WriteFile(installed, []byte("newer"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	status = http.StatusBadGateway // Home Assistant stopped before answering
+	step("restart under way", nil, restart)
+	step("not restarted again", nil, dismiss)
 }
 
 func TestNext(t *testing.T) {
