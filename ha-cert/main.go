@@ -112,7 +112,7 @@ func accountKey(path string) (crypto.Signer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return key, os.WriteFile(path, certcrypto.PEMEncode(key), 0o600)
+	return key, replace(path, certcrypto.PEMEncode(key))
 }
 
 // current reports whether the stored certificate covers domain and has more
@@ -132,7 +132,13 @@ func current(path, domain string) bool {
 
 // replace writes a file through a temporary one, so readers never see half of it.
 func replace(path string, data []byte) error {
-	if err := os.WriteFile(path+".new", data, 0o600); err != nil {
+	f, err := os.OpenFile(path+".new", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	// Sync before the rename, so a power cut cannot leave an empty file.
+	if err := errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return err
 	}
 	return os.Rename(path+".new", path)

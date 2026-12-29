@@ -3,8 +3,14 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // Runs against a local Pebble ACME server (go install
@@ -89,6 +96,44 @@ func TestSendRejects(t *testing.T) {
 			t.Errorf("status %d: no error", status)
 		}
 		api.Close()
+	}
+}
+
+func TestCurrent(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const day = 24 * time.Hour
+	path := filepath.Join(t.TempDir(), "bundle.pem")
+	for _, c := range []struct {
+		name, domain string
+		left         time.Duration // of a 90 day lifetime
+		want         bool
+	}{
+		{"fresh", "ha.example.com", 80 * day, true},
+		{"above a third", "ha.example.com", 31 * day, true},
+		{"below a third", "ha.example.com", 29 * day, false},
+		{"expired", "ha.example.com", -day, false},
+		{"other domain", "new.example.com", 80 * day, false},
+	} {
+		end := time.Now().Add(c.left)
+		tmpl := &x509.Certificate{
+			SerialNumber: big.NewInt(1),
+			DNSNames:     []string{"ha.example.com"},
+			NotBefore:    end.Add(-90 * day),
+			NotAfter:     end,
+		}
+		der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := replace(path, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})); err != nil {
+			t.Fatal(err)
+		}
+		if got := current(path, c.domain); got != c.want {
+			t.Errorf("%s: current = %v, want %v", c.name, got, c.want)
+		}
 	}
 }
 
