@@ -24,6 +24,22 @@ a 75 ms tap.
   total CPU. Not a measure of speed in play.
 - Unverified: capture mode over Waypipe on the Alpine build.
 
+Measured on the Pi 4, 2026-12-30, terminal mode, truecolor, player turning
+(`loom-doom --debug` readout, one short run each):
+
+| Terminal | Render | tmux, detached | Direct SSH |
+|---|---|---|---|
+| 100x30 | six | 33 fps | 35 fps |
+| 100x30 | half | 34 fps | 35 fps, one reading of 20 |
+| 160x50 | six | 12 fps | 5 to 19 fps, falling |
+| 160x50 | half | 10 fps | not measured |
+| 220x65 | six / half | 6.5 / 6 fps | not measured |
+
+Output stayed near 3 MB/s in tmux and 2.5 MB/s over SSH at 160x50, about
+250 KB per frame. The tmux server used up to about one core, but direct SSH was
+not clearly faster, so tmux is not shown to be the limit. Not measured: the
+browser terminal, Waypipe, 256-colour output.
+
 ## 3. Implementation & Verification Plan
 - [ ] Confirm keys and frame rate in the current sidebar terminal
 - [ ] Check xterm.js and tmux support for the protocol
