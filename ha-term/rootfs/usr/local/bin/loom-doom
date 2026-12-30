@@ -1,0 +1,7 @@
+#!/bin/sh
+# Only terminal mode works on Alpine; the game's own default needs a display.
+# A later --mode from the user still wins.
+case "${1:-}" in
+    "" | -*) exec /usr/libexec/ha-term/loom-doom --mode terminal "$@" ;;
+    *) exec /usr/libexec/ha-term/loom-doom "$@" ;;
+esac

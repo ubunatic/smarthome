@@ -15,6 +15,11 @@ Nerd Font in the web terminal, UTF-8 and Waypipe.
 Zsh settings of your own go into `~/.zshrc`, which is kept across restarts, as
 is the history.
 
+## Loom Doom
+
+Run `loom-doom`. It starts in terminal mode, the only mode that works on Alpine.
+The doom1 shareware WAD is downloaded when the image is built.
+
 ## SSH and Waypipe
 
 SSH listens on port 2222, so the official app can stay installed.

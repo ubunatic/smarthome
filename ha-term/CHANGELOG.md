@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Loom Doom 0.4.0 is built in, with the doom1 shareware WAD, a SoundFont and
+  Zsh completion. Run `loom-doom`.
+
 ## 0.1.0
 
 - First version, on top of Terminal & SSH 10.6.0: `shell` option, Zsh setup,

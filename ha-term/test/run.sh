@@ -49,6 +49,8 @@ if test "$want" = zsh; then
     test "$(run "zsh -lic 'print -r -- \$PROMPT \$PS1'" | grep -cF '\[')" = 0
 fi
 test -z "$(run "$want -lic true" 2>&1 | grep -iv 'banner\|^ha' | grep -i 'error\|not found\|bad ' || true)"
+run 'loom-doom wad list' | grep -F /usr/share/games/doom/doom1.wad > /dev/null
+run 'loom-doom --help' > /dev/null
 curl -sf http://127.0.0.1:8099/ | grep -c 'Workspace Mono' > /dev/null
 if command -v waypipe > /dev/null; then
     test -n "$(timeout 30 waypipe --no-gpu ssh -i "$tmp/key" -p 2222 -o StrictHostKeyChecking=no \

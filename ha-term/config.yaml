@@ -1,5 +1,5 @@
 name: "Workspace Terminal"
-version: "0.1.0"
+version: "0.2.0"
 slug: workspace_terminal
 url: https://codeberg.org/ubunatic/smarthome/src/branch/main/ha-term
 description: Web and SSH terminal with Zsh, a Nerd Font and Waypipe
