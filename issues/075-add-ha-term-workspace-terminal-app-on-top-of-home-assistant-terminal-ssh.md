@@ -24,6 +24,8 @@ prints as raw escape codes, and a slow web terminal for full-screen programs.
 ## 3. Implementation & Verification Plan
 - [x] App, `shell` and `screen_reader` options, web font, Waypipe
 - [x] `make test-term` passes for Zsh and Bash (amd64)
-- [ ] Image build and use on the Pi (arm64)
-- [ ] Doom speed on the real setup
+- [x] Image build and use on the Pi (arm64): 0.1.0 and 0.2.0, login over SSH
+- [x] 0.2.0 builds in Loom Doom 0.4.0; the game starts on the Pi over SSH
+- [ ] Use the sidebar (ingress) terminal and Waypipe on the Pi
+- [ ] Doom speed and controls on the real setup (see 076)
 - [ ] Upstream pull request for the Zsh prompt
