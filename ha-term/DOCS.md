@@ -1,0 +1,36 @@
+# Workspace Terminal
+
+The official Terminal & SSH app with a few additions: Zsh as login shell, a
+Nerd Font in the web terminal, UTF-8 and Waypipe.
+
+## Configuration
+
+- `authorized_keys`: public keys for SSH login.
+- `shell`: `zsh` or `bash`.
+- `screen_reader`: makes the web terminal readable by screen readers. It is on,
+  as in the official app. In a test with Chromium, turning it off made no
+  measurable difference in speed.
+- `apks`: more Alpine packages, installed on every start.
+
+Zsh settings of your own go into `~/.zshrc`, which is kept across restarts, as
+is the history.
+
+## SSH and Waypipe
+
+SSH listens on port 2222, so the official app can stay installed.
+
+```sh
+ssh -p 2222 root@homeassistant.local
+waypipe --no-gpu ssh -p 2222 root@homeassistant.local foot
+```
+
+## Differences in access
+
+The app only gets the `share` folder and the default Supervisor role. It can
+not read the Home Assistant configuration, backups or certificates.
+
+## Speed of the web terminal
+
+The browser's renderer matters most. With WebGL, a full-screen colour animation
+kept the page about 10% busy at 60 fps. The DOM renderer needed 75% and reached
+34 fps. Check that your browser has WebGL and hardware acceleration turned on.

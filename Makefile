@@ -120,6 +120,9 @@ test: ⚙️ check  # alias for check
 test-core: ⚙️  # run headless Kotlin core tests
 	./gradlew :core:test
 
+test-term: ⚙️  # build the ha-term image and check SSH and shells (needs docker)
+	./ha-term/test/run.sh
+
 test-go: ⚙️  # vet and test Go packages
 	go vet ./...
 	go test -v ./...

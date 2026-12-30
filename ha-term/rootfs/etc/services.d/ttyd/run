@@ -1,0 +1,24 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+# ==============================================================================
+# Start ttyd service for ingress
+# Based on home-assistant/app-ssh (Apache-2.0); changed: font, shell and
+# screen reader option.
+# ==============================================================================
+bashio::log.info "Starting Web Terminal..."
+cd /root || bashio::exit.nok "Can't find root folder!"
+
+screen_reader=false
+if bashio::config.true 'screen_reader'; then
+    screen_reader=true
+fi
+SHELL="/bin/$(bashio::config 'shell')"
+export SHELL
+export XDG_RUNTIME_DIR=/run/user/0
+
+exec ttyd --writable -p 8099 \
+    -I /usr/share/ha-term/index.html \
+    -t "screenReaderMode=${screen_reader}" \
+    -t 'fontFamily="Workspace Mono", monospace' \
+    -t fontSize=15 \
+    tmux -u new -A -s homeassistant "${SHELL} -l"

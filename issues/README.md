@@ -12,4 +12,5 @@
 | 072 | [072-configure-the-fritz-box-pc-device-in-the-app-and-cli-after-removing-the-built-in-entry.md](072-configure-the-fritz-box-pc-device-in-the-app-and-cli-after-removing-the-built-in-entry.md) | Configure the FRITZ!Box PC device in the app and CLI after removing the built-in entry | Open |
 | 073 | [073-warn-in-make-icons-when-artwork-leaves-the-adaptive-icon-safe-zone.md](073-warn-in-make-icons-when-artwork-leaves-the-adaptive-icon-safe-zone.md) | Warn in make icons when artwork leaves the adaptive icon safe zone | Open |
 | 074 | [074-add-ha-cert-home-assistant-app-for-let-s-encrypt-via-ip-projects-dns.md](074-add-ha-cert-home-assistant-app-for-let-s-encrypt-via-ip-projects-dns.md) | Add ha-cert Home Assistant app for Let's Encrypt via IP-Projects DNS | In Progress |
+| 075 | [075-add-ha-term-workspace-terminal-app-on-top-of-home-assistant-terminal-ssh.md](075-add-ha-term-workspace-terminal-app-on-top-of-home-assistant-terminal-ssh.md) | Add ha-term: workspace terminal app on top of Home Assistant Terminal & SSH | In Progress |
 <!-- harnez:end issues-active-index -->

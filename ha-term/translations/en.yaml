@@ -1,0 +1,22 @@
+---
+configuration:
+  authorized_keys:
+    name: Authorized Keys
+    description: Public keys accepted for SSH login.
+  password:
+    name: Password
+    description: Password for SSH login. Keys are safer.
+  apks:
+    name: Packages
+    description: More Alpine packages, installed on every start.
+  server:
+    name: Server
+    description: SSH server settings
+  shell:
+    name: Login shell
+    description: Shell for SSH and the web terminal.
+  screen_reader:
+    name: Screen reader mode
+    description: Makes the web terminal readable by screen readers. It slows down output.
+network:
+  22/tcp: SSH Port
