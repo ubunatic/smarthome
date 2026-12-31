@@ -40,6 +40,7 @@ not read the Home Assistant configuration, backups or certificates.
 
 ## Speed of the web terminal
 
-The browser's renderer matters most. With WebGL, a full-screen colour animation
-kept the page about 10% busy at 60 fps. The DOM renderer needed 75% and reached
-34 fps. Check that your browser has WebGL and hardware acceleration turned on.
+The app ships its own character-only web terminal page built on
+`@xterm/xterm` 6.0.0 and `@xterm/addon-webgl` 0.19.0 (with automatic fallback
+to the DOM renderer if WebGL is unavailable). Check that your browser has WebGL
+and hardware acceleration turned on.

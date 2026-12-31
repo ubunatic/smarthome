@@ -56,10 +56,21 @@ no browser, no network, isolated `tmux -L bench`):
 output scales linearly with cell count. (`ha-term` 0.3.0 makes `tmux` optional
 and defaults it to `false`.)
 
+Local Chromium mid-movement captures (2026-12-31, direct `:8099`):
+- `ttyd 1.7.7` old WebGL + `six`: corrupted viewport blocks and plain ASCII
+  status line (`HP 100%...`) turned into block glyphs.
+- `ha-term 0.4.0` (`@xterm/xterm 6.0.0` + `@xterm/addon-webgl 0.19.0`) + `half`
+  at 35 fps: clean.
+- `ha-term 0.4.0` WebGL + `six` at 35 fps: status line clean, but still shows
+  scattered stale/wrong specks and a horizontal mid-frame tear.
+- `ha-term 0.4.0` DOM + `six` at 35 fps: zero specks, only mild horizontal tear.
+- `loom-doom 0.4.0` emits zero `CSI ? 2026` synchronized-output sequences.
+
 ## 3. Implementation & Verification Plan
 - [x] Confirm `tmux` is a bottleneck in a controlled PTY benchmark
 - [x] Make `tmux` optional in `ha-term` (default `false`, v0.3.0)
-- [ ] Deploy `ha-term` 0.3.0 and confirm keys and frame rate in the HA sidebar
+- [x] Ship our own character-only web terminal page with `@xterm/xterm 6.0.0` (v0.4.0)
+- [ ] Deploy `ha-term` 0.4.0 and confirm keys and frame rate in the HA sidebar
 - [ ] Check xterm.js support for the Kitty keyboard protocol
-- [ ] If needed: ship our own character-only web terminal page with a current xterm.js
 - [ ] Verify held keys and measure the frame rate through HA ingress
+- [ ] Consider `CSI ? 2026` synchronized output in `loom-doom` to eliminate mid-frame tearing

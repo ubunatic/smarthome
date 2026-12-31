@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Replaced `ttyd`'s bundled older web terminal page with our own character-only
+  page using `@xterm/xterm` 6.0.0, `@xterm/addon-webgl` 0.19.0, `FitAddon` and
+  `Unicode11Addon`, with flow control and automatic DOM fallback. Fixes status
+  bar glyph corruption in WebGL and renders `--render-mode half` cleanly at
+  35 fps. (Supports `?rendererType=dom` for speck-free `--render-mode six`.)
+
 ## 0.3.0
 
 - The web terminal no longer wraps sessions in `tmux` by default, removing its

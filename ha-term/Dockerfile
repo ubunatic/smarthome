@@ -5,6 +5,11 @@ ARG LOOM_GAMES_VERSION=v0.4.0
 RUN CGO_ENABLED=0 go install "ubunatic.com/loom-games/cmd/loom-doom@${LOOM_GAMES_VERSION}" \
     && /go/bin/loom-doom wad fetch doom1
 
+FROM docker.io/library/node:22-alpine AS web
+WORKDIR /web
+COPY web/package.json web/build.mjs web/index.html web/main.js ./
+RUN npm install --no-audit --no-fund && npm run build
+
 FROM ghcr.io/home-assistant/app-ssh:10.6.0
 
 RUN apk add --no-cache \
@@ -24,6 +29,7 @@ RUN apk add --no-cache \
 ENV LANG=C.UTF-8
 
 COPY rootfs /
+COPY --from=web /web/dist/template.html /usr/share/ha-term/template.html
 COPY --from=doom /go/bin/loom-doom /usr/libexec/ha-term/loom-doom
 # The shareware WAD, fetched at build time and never stored in this repository.
 COPY --from=doom /root/.local/share/games/doom/doom1.wad /usr/share/games/doom/doom1.wad
