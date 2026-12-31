@@ -16,8 +16,8 @@ trap cleanup EXIT
 
 docker build -q -t ha-term:test . > /dev/null
 ssh-keygen -q -t ed25519 -N '' -f "$tmp/key"
-printf '{"authorized_keys":["%s"],"password":"","apks":[],"server":{"tcp_forwarding":false},"shell":"%s","screen_reader":%s}' \
-    "$(cat "$tmp/key.pub")" "${TERM_SHELL:-zsh}" "${SCREEN_READER:-true}" > "$tmp/data/options.json"
+printf '{"authorized_keys":["%s"],"password":"","apks":[],"server":{"tcp_forwarding":false},"shell":"%s","screen_reader":%s,"tmux":%s}' \
+    "$(cat "$tmp/key.pub")" "${TERM_SHELL:-zsh}" "${SCREEN_READER:-true}" "${TERM_TMUX:-false}" > "$tmp/data/options.json"
 
 docker network create "$net" > /dev/null
 docker run -d --name ha-term-supervisor --network "$net" --network-alias supervisor \
@@ -52,6 +52,11 @@ test -z "$(run "$want -lic true" 2>&1 | grep -iv 'banner\|^ha' | grep -i 'error\
 run 'loom-doom wad list' | grep -F /usr/share/games/doom/doom1.wad > /dev/null
 run 'loom-doom --help' > /dev/null
 curl -sf http://127.0.0.1:8099/ | grep -c 'Workspace Mono' > /dev/null
+if test "${TERM_TMUX:-false}" = true; then
+    run 'ps -o args= | grep -q "[t]tyd .* tmux -u new"'
+else
+    run '! ps -o args= | grep -q "[t]tyd .* tmux -u new"'
+fi
 if command -v waypipe > /dev/null; then
     test -n "$(timeout 30 waypipe --no-gpu ssh -i "$tmp/key" -p 2222 -o StrictHostKeyChecking=no \
         -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR root@127.0.0.1 printenv WAYLAND_DISPLAY)"

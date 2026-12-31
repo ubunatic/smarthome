@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- The web terminal no longer wraps sessions in `tmux` by default, removing its
+  ~1.3 MB/s output ceiling on the Pi 4 (up to 5× faster for Loom Doom at
+  160×50). Set `tmux: true` to restore persistent sessions across reloads.
+
 ## 0.2.0
 
 - Loom Doom 0.4.0 is built in, with the doom1 shareware WAD, a SoundFont and

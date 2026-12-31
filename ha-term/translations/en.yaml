@@ -18,5 +18,8 @@ configuration:
   screen_reader:
     name: Screen reader mode
     description: Makes the web terminal readable by screen readers. It slows down output.
+  tmux:
+    name: Use tmux in web terminal
+    description: Keeps the web terminal session alive across reloads, but limits fast full-screen output (such as Loom Doom) to ~1.3 MB/s on a Pi 4.
 network:
   22/tcp: SSH Port

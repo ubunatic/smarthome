@@ -1,5 +1,5 @@
 name: "Workspace Terminal"
-version: "0.2.0"
+version: "0.3.0"
 slug: workspace_terminal
 url: https://codeberg.org/ubunatic/smarthome/src/branch/main/ha-term
 description: Web and SSH terminal with Zsh, a Nerd Font and Waypipe
@@ -25,6 +25,7 @@ options:
     tcp_forwarding: false
   shell: zsh
   screen_reader: true
+  tmux: false
 schema:
   authorized_keys:
     - str
@@ -35,3 +36,4 @@ schema:
     tcp_forwarding: bool
   shell: list(bash|zsh)
   screen_reader: bool
+  tmux: bool

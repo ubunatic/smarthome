@@ -10,6 +10,10 @@ Nerd Font in the web terminal, UTF-8 and Waypipe.
 - `screen_reader`: makes the web terminal readable by screen readers. It is on,
   as in the official app. In a test with Chromium, turning it off made no
   measurable difference in speed.
+- `tmux`: wrap the web terminal in a persistent `tmux` session (`homeassistant`).
+  Off by default because `tmux` caps fast full-screen output at ~1.3 MB/s on a
+  Pi 4. Turn it on if you want sessions to survive browser reloads, or run
+  `tmux` manually inside the shell.
 - `apks`: more Alpine packages, installed on every start.
 
 Zsh settings of your own go into `~/.zshrc`, which is kept across restarts, as

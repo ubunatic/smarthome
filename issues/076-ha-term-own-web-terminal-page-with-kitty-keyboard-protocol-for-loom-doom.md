@@ -42,8 +42,24 @@ Output stayed near 3 MB/s in tmux and 2.5 MB/s over SSH at 160x50, about
 not clearly faster, so tmux is not shown to be the limit. Not measured: the
 browser terminal, Waypipe frame rate, 256-colour output.
 
+Later on 2026-12-30, the owner tested `waypipe -> tmux -> loom-doom` and found
+it slow too (unlike direct `waypipe -> loom-doom`, which was fast). Controlled
+fast-draining PTY benchmark on the Pi 4 (`--render-mode six --color truecolor`,
+no browser, no network, isolated `tmux -L bench`):
+
+| Terminal | Direct PTY | `tmux` | Speedup without tmux |
+|---|---:|---:|---:|
+| 100x30 | 2.56 MB/s | 1.20 MB/s | 2.1× |
+| 160x50 | 6.71 MB/s | 1.33 MB/s | 5.0× |
+
+`tmux` hits a ~1.2–1.3 MB/s ceiling independent of grid size, whereas direct
+output scales linearly with cell count. (`ha-term` 0.3.0 makes `tmux` optional
+and defaults it to `false`.)
+
 ## 3. Implementation & Verification Plan
-- [ ] Confirm keys and frame rate in the current sidebar terminal
-- [ ] Check xterm.js and tmux support for the protocol
-- [ ] If supported: ship our own web terminal page with a current xterm.js
+- [x] Confirm `tmux` is a bottleneck in a controlled PTY benchmark
+- [x] Make `tmux` optional in `ha-term` (default `false`, v0.3.0)
+- [ ] Deploy `ha-term` 0.3.0 and confirm keys and frame rate in the HA sidebar
+- [ ] Check xterm.js support for the Kitty keyboard protocol
+- [ ] If needed: ship our own character-only web terminal page with a current xterm.js
 - [ ] Verify held keys and measure the frame rate through HA ingress
