@@ -63,14 +63,20 @@ Local Chromium mid-movement captures (2026-12-31, direct `:8099`):
   at 35 fps: clean.
 - `ha-term 0.4.0` WebGL + `six` at 35 fps: status line clean, but still shows
   scattered stale/wrong specks and a horizontal mid-frame tear.
-- `ha-term 0.4.0` DOM + `six` at 35 fps: zero specks, only mild horizontal tear.
+- `ha-term 0.4.0` WebGL + `half` at 1920×1080: same scattered specks
+  (`@xterm/addon-webgl` texture-atlas exhaustion under rapid truecolor blocks).
+- `ha-term 0.4.0` DOM + `half` and `six` at 1920×1080: zero specks.
+- `ha-term 0.4.1` atlas-free 2D `<canvas>` renderer at 1920×1080 (`half` and
+  `six`, 35 fps): zero specks, zero garbling; `CLIENT_PAUSE`/`CLIENT_RESUME`
+  removed after triggering a 15 s `ttyd` idle disconnect under burst output.
 - `loom-doom 0.4.0` emits zero `CSI ? 2026` synchronized-output sequences.
 
 ## 3. Implementation & Verification Plan
 - [x] Confirm `tmux` is a bottleneck in a controlled PTY benchmark
 - [x] Make `tmux` optional in `ha-term` (default `false`, v0.3.0)
 - [x] Ship our own character-only web terminal page with `@xterm/xterm 6.0.0` (v0.4.0)
-- [ ] Deploy `ha-term` 0.4.0 and confirm keys and frame rate in the HA sidebar
+- [x] Add atlas-free 2D `<canvas>` renderer as default with `?rendererType=dom|webgl` overrides (v0.4.1)
+- [ ] Deploy `ha-term` 0.4.1 and confirm clean output, speed and keys in the HA sidebar
 - [ ] Check xterm.js support for the Kitty keyboard protocol
 - [ ] Verify held keys and measure the frame rate through HA ingress
 - [ ] Consider `CSI ? 2026` synchronized output in `loom-doom` to eliminate mid-frame tearing

@@ -7,7 +7,7 @@ RUN CGO_ENABLED=0 go install "ubunatic.com/loom-games/cmd/loom-doom@${LOOM_GAMES
 
 FROM docker.io/library/node:22-alpine AS web
 WORKDIR /web
-COPY web/package.json web/build.mjs web/index.html web/main.js ./
+COPY web/package.json web/build.mjs web/index.html web/main.js web/canvas-renderer.js ./
 RUN npm install --no-audit --no-fund && npm run build
 
 FROM ghcr.io/home-assistant/app-ssh:10.6.0

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- Added an atlas-free 2D `<canvas>` character-grid renderer as the default
+  (avoiding `@xterm/addon-webgl`'s truecolor texture-atlas specks in both
+  `half` and `six` modes at 1080p+). `?rendererType=dom` and
+  `?rendererType=webgl` remain available.
+
 ## 0.4.0
 
 - Replaced `ttyd`'s bundled older web terminal page with our own character-only

@@ -41,6 +41,6 @@ not read the Home Assistant configuration, backups or certificates.
 ## Speed of the web terminal
 
 The app ships its own character-only web terminal page built on
-`@xterm/xterm` 6.0.0 and `@xterm/addon-webgl` 0.19.0 (with automatic fallback
-to the DOM renderer if WebGL is unavailable). Check that your browser has WebGL
-and hardware acceleration turned on.
+`@xterm/xterm` 6.0.0 with an atlas-free 2D `<canvas>` renderer by default
+(avoiding WebGL texture-atlas specks on rapid truecolor block updates).
+`?rendererType=dom` and `?rendererType=webgl` are available as overrides.

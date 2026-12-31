@@ -2,6 +2,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebglAddon } from "@xterm/addon-webgl";
+import { CanvasGridRenderer } from "./canvas-renderer.js";
 
 const CMD_OUTPUT = 0x30; // '0'
 const CMD_TITLE = 0x31;  // '1'
@@ -9,11 +10,6 @@ const CMD_PREFS = 0x32;  // '2'
 
 const CLIENT_INPUT = 0x30;  // '0'
 const CLIENT_RESIZE = 0x31; // '1'
-const CLIENT_PAUSE = 0x32;  // '2'
-const CLIENT_RESUME = 0x33; // '3'
-
-const FLOW_HIGH = 512 * 1024;
-const FLOW_LOW = 64 * 1024;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -37,24 +33,50 @@ term.unicode.activeVersion = "11";
 
 let activeRenderer = "dom";
 let webglAddon = null;
+let canvasRenderer = null;
+
+function disposeRenderers() {
+  if (webglAddon) {
+    webglAddon.dispose();
+    webglAddon = null;
+  }
+  if (canvasRenderer) {
+    canvasRenderer.dispose();
+    canvasRenderer = null;
+  }
+}
 
 function enableRenderer(requested) {
-  const mode = (params.get("rendererType") || requested || "webgl").toLowerCase();
+  const mode = (params.get("rendererType") || requested || "canvas").toLowerCase();
   if (mode === "dom") {
-    if (webglAddon) {
-      webglAddon.dispose();
-      webglAddon = null;
-    }
+    disposeRenderers();
     activeRenderer = "dom";
     return;
   }
+  if (mode === "canvas") {
+    if (canvasRenderer) return;
+    disposeRenderers();
+    try {
+      canvasRenderer = new CanvasGridRenderer(term);
+      activeRenderer = canvasRenderer.ctx ? "canvas" : "dom";
+      if (!canvasRenderer.ctx) {
+        canvasRenderer.dispose();
+        canvasRenderer = null;
+      }
+    } catch {
+      canvasRenderer = null;
+      activeRenderer = "dom";
+    }
+    return;
+  }
   if (webglAddon) return;
+  disposeRenderers();
   try {
     const addon = new WebglAddon();
     addon.onContextLoss(() => {
       addon.dispose();
       if (webglAddon === addon) webglAddon = null;
-      activeRenderer = "dom";
+      enableRenderer("dom");
     });
     term.loadAddon(addon);
     webglAddon = addon;
@@ -73,25 +95,11 @@ function encodePacket(cmd, payload) {
 }
 
 let ws = null;
-let paused = false;
-let pendingBytes = 0;
 
 function sendResize() {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   const msg = JSON.stringify({ columns: term.cols, rows: term.rows });
   ws.send(encodePacket(CLIENT_RESIZE, msg));
-}
-
-function updateFlow(delta) {
-  pendingBytes += delta;
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  if (!paused && pendingBytes >= FLOW_HIGH) {
-    paused = true;
-    ws.send(new Uint8Array([CLIENT_PAUSE]));
-  } else if (paused && pendingBytes <= FLOW_LOW) {
-    paused = false;
-    ws.send(new Uint8Array([CLIENT_RESUME]));
-  }
 }
 
 function applyPrefs(prefs) {
@@ -105,7 +113,7 @@ function applyPrefs(prefs) {
   if (typeof prefs.screenReaderMode === "boolean" && !params.has("screenReaderMode")) {
     term.options.screenReaderMode = prefs.screenReaderMode;
   }
-  if (prefs.rendererType || !webglAddon) {
+  if (prefs.rendererType || (!webglAddon && !canvasRenderer)) {
     enableRenderer(prefs.rendererType);
   }
   fitAddon.fit();
@@ -119,8 +127,6 @@ function wsUrl() {
 }
 
 function connect() {
-  paused = false;
-  pendingBytes = 0;
   const socket = new WebSocket(wsUrl(), ["tty"]);
   socket.binaryType = "arraybuffer";
   ws = socket;
@@ -138,9 +144,7 @@ function connect() {
     const cmd = raw[0];
     const payload = raw.subarray(1);
     if (cmd === CMD_OUTPUT) {
-      const n = payload.length;
-      updateFlow(n);
-      term.write(payload, () => updateFlow(-n));
+      term.write(payload);
     } else if (cmd === CMD_TITLE) {
       document.title = decoder.decode(payload);
     } else if (cmd === CMD_PREFS) {
@@ -185,7 +189,7 @@ async function start() {
   }
   const container = document.getElementById("terminal");
   term.open(container);
-  enableRenderer(params.get("rendererType") || "webgl");
+  enableRenderer(params.get("rendererType") || "canvas");
   fitAddon.fit();
   term.focus();
 
